@@ -81,15 +81,120 @@ async function register() {
                     <i class="fa-solid fa-industry" aria-hidden="true"></i>
                     {{ t('QuotationManagementSystem', '报价管理系统') }}
                 </div>
-                <div class="drawing" aria-hidden="true">
-                    <div class="beam">
-                        <div v-for="part in ['upper', 'web', 'lower']" :key="part" class="beam-part" :class="part">
-                            <span class="front"></span>
-                            <span class="face-top"></span>
-                            <span class="face-side"></span>
-                        </div>
-                    </div>
+                <div class="brand-intro">
+                    <span class="brand-kicker">CUSTOMERBOT / PROCUREMENT</span>
+                    <h2>{{ t('QuotationManagementSystem', '报价管理系统') }}</h2>
+                    <p>PROCUREMENT · QUOTATION · COLLABORATION</p>
                 </div>
+                <div class="drawing production-drawing" aria-hidden="true">
+                    <svg class="production-scene" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                        <defs>
+                            <linearGradient id="cb-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f1f8"/><stop offset="0.48" stop-color="#91a9bd"/><stop offset="1" stop-color="#526f88"/></linearGradient>
+                            <linearGradient id="cb-machine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#395a79"/><stop offset="1" stop-color="#142b43"/></linearGradient>
+                            <linearGradient id="cb-hot" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff2bc"/><stop offset="0.45" stop-color="#ffb34c"/><stop offset="1" stop-color="#e75c25"/></linearGradient>
+                            <radialGradient id="cb-heat"><stop stop-color="#ffb04b" stop-opacity="0.55"/><stop offset="1" stop-color="#ff7b24" stop-opacity="0"/></radialGradient>
+                            <clipPath id="cb-production-track"><rect x="96" y="201" width="487" height="50" rx="3"/></clipPath>
+                            <pattern id="cb-floor-grid" width="30" height="22" patternUnits="userSpaceOnUse"><path d="M30 0H0V22" stroke="#8fbcdf" stroke-opacity="0.12" fill="none"/></pattern>
+                        </defs>
+                        <rect x="20" y="283" width="600" height="55" rx="5" fill="url(#cb-floor-grid)"/>
+                        <g stroke="#82b2d8" stroke-opacity="0.19" fill="none">
+                            <path d="M35 279V52L320 12L605 52V279M35 52H605M35 93H605M85 52V278M555 52V278M180 52V278M460 52V278M320 12V93"/>
+                            <path d="M35 52L180 93L320 52L460 93L605 52M35 279H605"/>
+                            <rect x="105" y="104" width="72" height="70" rx="3"/><rect x="475" y="104" width="72" height="70" rx="3"/>
+                        </g>
+                        <ellipse cx="320" cy="303" rx="278" ry="24" fill="#071727" opacity="0.4"/>
+                        <!-- Overhead crane and moving trolley -->
+                        <rect x="62" y="66" width="516" height="13" rx="3" fill="#456681" stroke="#87abc8" stroke-opacity="0.55"/>
+                        <path d="M62 72H578" stroke="#d3e3f1" stroke-opacity="0.35"/>
+                        <g class="production-crane">
+                            <rect x="282" y="61" width="42" height="23" rx="4" fill="#d7a24c" stroke="#ffe1a0" stroke-opacity="0.6"/>
+                            <circle cx="292" cy="83" r="5" fill="#172c41"/><circle cx="314" cy="83" r="5" fill="#172c41"/>
+                            <path d="M303 84V117" stroke="#bcd2e4" stroke-width="2"/>
+                            <path d="M303 117V123Q303 131 311 128Q317 126 314 120" fill="none" stroke="#e9bc6d" stroke-width="4" stroke-linecap="round"/>
+                        </g>
+                        <!-- Heating furnace -->
+                        <ellipse class="production-heat" cx="102" cy="214" rx="90" ry="74" fill="url(#cb-heat)"/>
+                        <rect x="34" y="141" width="114" height="130" rx="7" fill="url(#cb-machine)" stroke="#7296b4"/>
+                        <rect x="44" y="151" width="94" height="15" rx="3" fill="#57758d"/>
+                        <path d="M45 174H137M45 181H137" stroke="#97b5cc" stroke-opacity="0.35"/>
+                        <rect x="55" y="190" width="72" height="63" rx="5" fill="#081522" stroke="#c88e49" stroke-width="3"/>
+                        <rect class="production-furnace" x="61" y="196" width="60" height="51" rx="3" fill="url(#cb-hot)"/>
+                        <path d="M75 246Q61 225 80 209Q76 226 93 229Q108 218 102 204Q126 226 109 246Z" fill="#fff2c6" opacity="0.75" class="production-flame"/>
+                        <rect x="49" y="270" width="15" height="21" fill="#385570"/><rect x="121" y="270" width="15" height="21" fill="#385570"/>
+                        <circle class="production-indicator" cx="126" cy="158" r="3.5" fill="#80e8b4"/>
+                        <!-- Steel roller conveyor -->
+                        <rect x="102" y="241" width="490" height="24" rx="4" fill="#203b54" stroke="#6d8da7"/>
+                        <rect x="102" y="247" width="490" height="4" fill="#b8cedf" opacity="0.35"/>
+                        <g v-for="n in 12" :key="'roller-'+n" :transform="`translate(${116 + (n - 1) * 41}, 246)`">
+                            <circle r="11" fill="#6d8ca5" stroke="#b4c9da"/>
+                            <g class="production-roller"><path d="M-7 0H7M0 -7V7" stroke="#243c52" stroke-width="2" stroke-linecap="round"/><circle r="3" fill="#d3e3ef"/></g>
+                        </g>
+                        <g fill="#314e68" stroke="#7393ad" stroke-opacity="0.65"><path d="M139 265H153L149 291H143ZM272 265H286L282 291H276ZM405 265H419L415 291H409ZM548 265H562L558 291H552Z"/></g>
+                        <g clip-path="url(#cb-production-track)">
+                            <g class="production-material">
+                                <g v-for="n in 7" :key="'steel-'+n" :transform="`translate(${16 + (n - 1) * 112}, 216)`">
+                                    <path d="M0 0L85 0L98 -8L13 -8Z" fill="#c7d9e7" stroke="#e3edf5" stroke-width="0.6"/>
+                                    <path d="M0 0H85V7H49V21H85V28H0V21H36V7H0Z" fill="url(#cb-steel)" stroke="#b5ccde" stroke-width="0.8"/>
+                                    <path d="M85 0L98 -8V-1L85 7M49 7L62 0V13L49 21M85 21L98 13V20L85 28" fill="#5f809c" stroke="#a1bace" stroke-width="0.6"/>
+                                </g>
+                            </g>
+                        </g>
+                        <!-- Automated rolling and cutting station -->
+                        <g>
+                            <rect x="182" y="141" width="23" height="141" rx="4" fill="url(#cb-machine)" stroke="#83a3bc"/>
+                            <rect x="277" y="141" width="23" height="141" rx="4" fill="url(#cb-machine)" stroke="#83a3bc"/>
+                            <rect x="177" y="137" width="128" height="27" rx="5" fill="#496983" stroke="#91b0c8"/>
+                            <rect x="187" y="144" width="54" height="6" rx="2" fill="#a1bed2" opacity="0.5"/>
+                            <circle class="production-indicator" cx="289" cy="150" r="4" fill="#83edb3"/>
+                            <g class="production-press">
+                                <rect x="228" y="164" width="27" height="25" rx="3" fill="#8ca9be"/>
+                                <rect x="237" y="187" width="9" height="19" fill="#d3e3ee"/>
+                                <path d="M213 204H270L259 215H224Z" fill="url(#cb-steel)" stroke="#d4e3ee"/>
+                            </g>
+                            <g class="production-sparks" fill="#ffd18a" stroke="#ffbf61" stroke-width="1.6" stroke-linecap="round">
+                                <path d="M241 219L217 199M244 219L268 196M242 220L207 216M246 220L279 215M244 218V193"/>
+                                <circle cx="215" cy="191" r="1.8"/><circle cx="276" cy="205" r="2"/><circle cx="253" cy="186" r="1.8"/>
+                            </g>
+                        </g>
+                        <!-- Industrial robotic arm -->
+                        <g transform="translate(471 271)">
+                            <ellipse cx="0" cy="18" rx="48" ry="9" fill="#081725" opacity="0.45"/>
+                            <rect x="-38" y="0" width="76" height="17" rx="4" fill="#405f78" stroke="#82a1b9"/>
+                            <rect x="-22" y="-17" width="44" height="20" rx="7" fill="#c98b36" stroke="#f5d497"/>
+                            <g transform="translate(0 -18)">
+                                <g class="production-arm">
+                                    <path d="M-12 0L-46 -69Q-49 -82 -36 -87L-27 -89Q-16 -90 -10 -77L15 -7Z" fill="#d79b45" stroke="#f4d294" stroke-width="1.4"/>
+                                    <path d="M-3 -8L-34 -72" stroke="#f8d99f" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+                                    <circle r="15" fill="#b37931" stroke="#f3cd88" stroke-width="2"/><circle r="6" fill="#425b70"/>
+                                    <g transform="translate(-31 -79)">
+                                        <g class="production-forearm">
+                                            <path d="M-4 -11L-74 -32Q-84 -35 -88 -23L-89 -17Q-90 -8 -77 -5L-4 12Z" fill="#e3aa51" stroke="#f5d79e" stroke-width="1.4"/>
+                                            <path d="M-15 -4L-74 -22" stroke="#ffdfa0" stroke-width="3" stroke-linecap="round"/>
+                                            <circle r="13" fill="#bc853c" stroke="#f3cd88" stroke-width="2"/><circle r="5" fill="#425b70"/>
+                                            <g transform="translate(-83 -17)">
+                                                <circle r="8" fill="#b0c6d7" stroke="#405b71" stroke-width="3"/>
+                                                <path d="M-5 6V19M5 6V19M-5 19L-13 27M5 19L13 27" stroke="#c9dce9" stroke-width="4" stroke-linecap="round" fill="none"/>
+                                                <circle class="production-indicator" cy="27" r="2.5" fill="#8be6ff"/>
+                                            </g>
+                                        </g>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+                        <!-- Finished steel and inspection station -->
+                        <g transform="translate(555 182)">
+                            <rect x="-14" y="-25" width="28" height="78" rx="4" fill="#28475f" stroke="#86a7c0"/>
+                            <rect x="-24" y="-28" width="48" height="20" rx="4" fill="#42647f" stroke="#8badc7"/>
+                            <rect x="-18" y="-23" width="36" height="9" rx="2" fill="#0f2539"/>
+                            <circle class="production-indicator" cx="12" cy="-18" r="2.5" fill="#81eab0"/>
+                            <path class="production-scan" d="M0 -8L-27 51H27Z" fill="#77e4ff" opacity="0.18"/>
+                        </g>
+                        <g class="production-flow" stroke="#91c7ed" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M153 315H215M208 309L215 315L208 321"/><path d="M289 315H351M344 309L351 315L344 321"/><path d="M425 315H487M480 309L487 315L480 321"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="brand-footer"><span class="brand-status"></span> CUSTOMERBOT <span class="brand-divider">/</span> INDUSTRIAL PROCUREMENT</div>
             </section>
             <section class="form-stage">
                 <div class="account-tools">
@@ -107,6 +212,7 @@ async function register() {
                     </el-select>
                 </div>
                 <div class="account-card">
+                    <div class="account-emblem" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></div>
                     <div class="account-heading">
                         <h1>{{ page === 'login' ? t('LogIn', '登录') : t('Register', '注册') }}</h1>
                     </div>
@@ -142,7 +248,9 @@ async function register() {
                             <el-input
                                 v-model="form.userNameOrEmailAddress"
                                 autocomplete="username"
-                                :placeholder="t('UserNameOrEmail', '用户名或邮箱')" />
+                                :placeholder="t('UserNameOrEmail', '用户名或邮箱')">
+                                <template #prefix><i class="fa-regular fa-user" aria-hidden="true"></i></template>
+                            </el-input>
                         </el-form-item>
                         <el-form-item prop="password" :label="t('Password', '密码')">
                             <el-input
@@ -150,7 +258,9 @@ async function register() {
                                 type="password"
                                 :autocomplete="page === 'login' ? 'current-password' : 'new-password'"
                                 show-password
-                                :placeholder="t('Password', '密码')" />
+                                :placeholder="t('Password', '密码')">
+                                <template #prefix><i class="fa-solid fa-lock" aria-hidden="true"></i></template>
+                            </el-input>
                         </el-form-item>
                         <el-checkbox v-if="page === 'login'" v-model="form.rememberMe">
                             {{ t('RememberMe', '记住我') }}
@@ -349,5 +459,364 @@ async function register() {
         top: 16px;
         right: 24px;
     }
+}
+/* Modern industrial enterprise theme */
+.account-shell {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    background: #f4f7fb;
+}
+.brand-stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: #10243d;
+    background-image: linear-gradient(90deg, #a3c6e80c 1px, transparent 1px), linear-gradient(#a3c6e80c 1px, transparent 1px), radial-gradient(ellipse at 75% 65%, #315c85, transparent 60%), linear-gradient(145deg, #0b1b2e, #17395a);
+    background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+}
+.brand-wordmark {
+    padding: 42px clamp(32px, 5vw, 78px);
+    font-size: 20px;
+    letter-spacing: 0.02em;
+}
+.brand-wordmark i {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid #ffffff30;
+    border-radius: 12px;
+    background: #ffffff12;
+    color: #d7e9ff;
+}
+.brand-intro {
+    position: relative;
+    z-index: 2;
+    margin: clamp(24px, 6vh, 85px) clamp(32px, 5vw, 78px) 0;
+}
+.brand-kicker {
+    font-size: 11px;
+    letter-spacing: 0.19em;
+    color: #a7c8e8;
+    font-weight: 600;
+}
+.brand-intro h2 {
+    margin: 18px 0;
+    font-size: clamp(30px, 3.8vw, 58px);
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+}
+.brand-intro p {
+    margin: 0;
+    color: #a9c0d6;
+    font-size: clamp(10px, 1vw, 13px);
+    letter-spacing: 0.12em;
+    line-height: 1.8;
+}
+.drawing {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 280px;
+    margin: 20px 0;
+    perspective: 1100px;
+}
+.drawing::before {
+    content: '';
+    position: absolute;
+    width: 76%;
+    height: 74%;
+    border: 1px solid #c2ddfa20;
+    background: radial-gradient(ellipse, #81b0dd16, transparent 65%);
+    border-radius: 50%;
+}
+.beam {
+    --width: clamp(120px, 30cqw, 250px);
+    --length: calc(var(--width) * 1.6);
+    transform: rotateX(-22deg) rotateY(-38deg);
+    animation: account-beam-float 9s ease-in-out infinite;
+    will-change: transform;
+}
+.front { background: linear-gradient(110deg, #edf3f8, #8da5ba 48%, #c6d6e3); }
+.face-top { background: linear-gradient(100deg, #b5c9da, #eff5fa 45%, #91a9bc); }
+.face-side { background: linear-gradient(110deg, #465e74, #8ea9c0); }
+.brand-footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 24px clamp(32px, 5vw, 78px) 36px;
+    color: #9fb7cc;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+}
+.brand-status { width: 7px; height: 7px; border-radius: 50%; background: #7dd3b5; }
+.brand-divider { opacity: 0.5; }
+.form-stage {
+    padding: 92px clamp(28px, 5vw, 80px) 64px;
+    background: radial-gradient(ellipse at top right, #e7eff9, transparent 65%), #f5f7fa;
+}
+.account-tools { top: 28px; inset-inline-end: clamp(24px, 3vw, 56px); right: auto; }
+.language-picker { width: 150px; }
+.account-card {
+    max-width: 440px;
+    padding: clamp(26px, 3.2vw, 44px);
+    background: #fff;
+    border: 1px solid #e0e7f0;
+    border-radius: 18px;
+    box-shadow: 0 24px 70px #183b6410, 0 3px 12px #183b6408;
+}
+.account-emblem {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    background: #edf3fc;
+    color: #245dc1;
+    font-size: 21px;
+}
+.account-heading h1 { margin-bottom: 25px; color: #142b43; font-size: 32px; letter-spacing: -0.02em; }
+.tenant-line {
+    min-height: 46px;
+    padding: 10px 13px;
+    margin-bottom: 24px;
+    background: #f3f6fb;
+    border: 1px solid #e1e8f2;
+    border-radius: 8px;
+    color: #526579;
+}
+.account-card :deep(.el-form-item) { margin-bottom: 23px; }
+.account-card :deep(.el-form-item__label) { color: #354a61; font-weight: 600; }
+.account-card :deep(.el-input__wrapper) {
+    min-height: 50px;
+    border-radius: 8px;
+    padding-inline: 14px;
+    box-shadow: 0 0 0 1px #d5deea inset;
+    transition: box-shadow 160ms ease;
+}
+.account-card :deep(.el-input__wrapper.is-focus) { box-shadow: 0 0 0 1px #245dc1 inset, 0 0 0 3px #245dc112; }
+.account-card :deep(.el-form-item.is-error .el-input__wrapper) { box-shadow: 0 0 0 1px var(--el-color-danger) inset; }
+.account-card :deep(.el-input__prefix-inner) { color: #8496aa; }
+.login-button {
+    height: 50px;
+    margin-top: 16px;
+    border-radius: 8px;
+    border-color: #245dc1;
+    background: #245dc1;
+    font-size: 15px;
+    box-shadow: 0 5px 14px #245dc126;
+}
+.login-button:hover:not(.is-disabled) { background: #194fae; border-color: #194fae; }
+.login-links {
+    margin-top: 23px;
+}
+
+/* Animated steel manufacturing line */
+.production-drawing {
+    min-width: 0;
+    min-height: 260px;
+    padding: 0 clamp(12px, 2.5vw, 40px);
+    isolation: isolate;
+}
+.production-drawing::before {
+    width: 88%;
+    height: 82%;
+    z-index: -1;
+    border: 0;
+}
+.production-scene {
+    display: block;
+    width: 100%;
+    max-width: 760px;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 18px 26px #05132455);
+    animation: production-reveal 1.1s 200ms ease-out both;
+}
+@keyframes production-reveal {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes production-conveyor {
+    from { transform: translateX(0); }
+    to { transform: translateX(112px); }
+}
+@keyframes production-roller-spin {
+    to { transform: rotate(360deg); }
+}
+@keyframes production-crane-travel {
+    0%, 100% { transform: translateX(-85px); }
+    50% { transform: translateX(110px); }
+}
+@keyframes production-arm-work {
+    0%, 100% { transform: rotate(-8deg); }
+    24%, 38% { transform: rotate(13deg); }
+    65%, 80% { transform: rotate(-18deg); }
+}
+@keyframes production-forearm-work {
+    0%, 100% { transform: rotate(5deg); }
+    24%, 38% { transform: rotate(-24deg); }
+    65%, 80% { transform: rotate(22deg); }
+}
+@keyframes production-press-work {
+    0%, 25%, 65%, 100% { transform: translateY(-8px); }
+    40%, 50% { transform: translateY(6px); }
+}
+@keyframes production-spark-flash {
+    0%, 37%, 53%, 100% { opacity: 0; transform: scale(0.65); }
+    42%, 48% { opacity: 1; transform: scale(1); }
+    45% { opacity: 0.55; transform: scale(1.15); }
+}
+@keyframes production-heat-breathe {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+@keyframes production-flame-flicker {
+    0%, 100% { opacity: 0.55; transform: scaleY(0.85); }
+    50% { opacity: 0.95; transform: scaleY(1.05); }
+}
+@keyframes production-scan-pass {
+    0%, 100% { opacity: 0.08; transform: scaleX(0.75); }
+    50% { opacity: 0.35; transform: scaleX(1.15); }
+}
+@keyframes production-flow-pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.95; }
+}
+.production-material { animation: production-conveyor 4s linear infinite; }
+.production-roller { transform-origin: 0 0; animation: production-roller-spin 2.47s linear infinite; }
+.production-crane { animation: production-crane-travel 12s ease-in-out infinite; }
+.production-arm { transform-origin: 0 0; animation: production-arm-work 8s ease-in-out infinite; }
+.production-forearm { transform-origin: 0 0; animation: production-forearm-work 8s ease-in-out infinite; }
+.production-press { animation: production-press-work 4s ease-in-out infinite; }
+.production-sparks { opacity: 0; transform-origin: 243px 219px; animation: production-spark-flash 4s ease-in-out infinite; }
+.production-heat, .production-furnace { animation: production-heat-breathe 3s ease-in-out infinite; }
+.production-flame { transform-box: fill-box; transform-origin: center bottom; animation: production-flame-flicker 1.8s ease-in-out infinite; }
+.production-indicator { animation: production-flow-pulse 2.4s ease-in-out infinite; }
+.production-scan { transform-origin: 0 -8px; animation: production-scan-pass 3s ease-in-out infinite; }
+.production-flow { animation: production-flow-pulse 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .production-scene, .production-scene * { animation: none !important; }
+}
+
+/* Industrial motion effects */
+@keyframes account-enter {
+    from { opacity: 0; transform: translateY(22px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes account-card-enter {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes account-beam-float {
+    0%, 100% { transform: translateY(0) rotateX(-22deg) rotateY(-38deg); }
+    50% { transform: translateY(-16px) rotateX(-16deg) rotateY(-24deg); }
+}
+@keyframes account-halo-breathe {
+    0%, 100% { opacity: 0.45; transform: scale(0.96); }
+    50% { opacity: 0.85; transform: scale(1.04); }
+}
+@keyframes account-light-sweep {
+    0%, 15% { transform: translateX(-145%) skewX(-18deg); opacity: 0; }
+    28% { opacity: 0.65; }
+    55%, 100% { transform: translateX(145%) skewX(-18deg); opacity: 0; }
+}
+@keyframes account-status-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.8); }
+}
+.brand-stage::after {
+    content: '';
+    position: absolute;
+    inset: -15%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 30%, #8ac9ff12 50%, transparent 70%);
+    animation: account-light-sweep 14s ease-in-out infinite;
+}
+.brand-wordmark {
+    animation: account-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.brand-intro {
+    animation: account-enter 850ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.brand-footer {
+    animation: account-enter 750ms 300ms ease-out both;
+}
+.drawing::before {
+    animation: account-halo-breathe 6s ease-in-out infinite;
+}
+.brand-status {
+    box-shadow: 0 0 10px #7dd3b570;
+    animation: account-status-pulse 3s ease-in-out infinite;
+}
+.account-tools {
+    animation: account-enter 500ms 100ms ease-out both;
+}
+.account-card {
+    animation: account-card-enter 750ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.account-emblem {
+    transition: transform 220ms ease, background-color 220ms ease;
+}
+.account-card:focus-within .account-emblem {
+    transform: translateY(-2px);
+    background-color: #dfeaff;
+}
+.account-card :deep(.el-input__wrapper) {
+    transition: box-shadow 180ms ease, background-color 180ms ease;
+}
+.account-card :deep(.el-input__wrapper:hover) {
+    background-color: #fafcff;
+}
+.login-button {
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+    .login-button:hover:not(.is-disabled):not(.is-loading) {
+        transform: translateY(-2px);
+        box-shadow: 0 9px 22px #245dc138;
+    }
+}
+.login-button:active:not(.is-disabled):not(.is-loading) {
+    transform: translateY(1px) scale(0.99);
+    box-shadow: 0 2px 6px #245dc126;
+}
+@media (prefers-reduced-motion: reduce) {
+    .brand-stage::after,
+    .brand-wordmark,
+    .brand-intro,
+    .brand-footer,
+    .drawing::before,
+    .beam,
+    .brand-status,
+    .account-tools,
+    .account-card {
+        animation: none;
+        will-change: auto;
+    }
+    .account-emblem,
+    .account-card :deep(.el-input__wrapper),
+    .login-button {
+        transition: none;
+    }
+    .account-card:focus-within .account-emblem,
+    .login-button:hover:not(.is-disabled):not(.is-loading),
+    .login-button:active:not(.is-disabled):not(.is-loading) {
+        transform: none;
+    }
+}
+@media (max-width: 760px) {
+    .account-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .brand-wordmark { padding: 18px 24px; font-size: 18px; }
+    .brand-wordmark i { width: 36px; height: 36px; }
+    .brand-intro, .brand-footer, .drawing { display: none; }
+    .form-stage { padding: 78px 18px 32px; align-items: start; }
+    .account-tools { top: 20px; inset-inline-end: 24px; }
+    .account-card { max-width: 440px; padding: 26px; border-radius: 14px; }
+    .account-heading h1 { font-size: 28px; }
 }
 </style>
