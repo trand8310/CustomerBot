@@ -19,10 +19,6 @@ public class CreateUserDto : IShouldNormalize
     public string Name { get; set; }
 
     [Required]
-    [StringLength(AbpUserBase.MaxSurnameLength)]
-    public string Surname { get; set; }
-
-    [Required]
     [EmailAddress]
     [StringLength(AbpUserBase.MaxEmailAddressLength)]
     public string EmailAddress { get; set; }

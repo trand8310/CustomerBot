@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <localizationDictionary culture="en">
   <texts>
     <text name="HomePage" value="Home page" />
@@ -120,5 +120,9 @@
     <text name="403PageHeader">Forbidden</text>
     <text name="403PageDescription">You don't have permission to access this resource. Please contact your administrator.</text>
     <text name="403PageButton">Go back to Dashboard</text>
+    <text name="Products">Product list</text>
+    <text name="Suppliers">Supplier list</text>
+    <text name="PersonName">Full name</text>
+    <text name="PurchaseInquiries">Purchase inquiries</text>
   </texts>
 </localizationDictionary>

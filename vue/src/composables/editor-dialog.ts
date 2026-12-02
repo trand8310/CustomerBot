@@ -1,25 +1,19 @@
-import { ref, type Ref } from 'vue';
+import { ref } from 'vue';
 import { ElMessage, type FormInstance } from 'element-plus';
 import { t } from '../api';
-import type { CrudApi } from '../api/crud';
+import type { crudApi } from '../api/crud';
 import { useValidation } from './validation';
 
-export interface EditorData<TForm, TOption> {
-    form: TForm;
-    options?: TOption[];
-}
-
-export function useEditorDialog<TDto, TForm extends object, TOption = never>(
-    api: CrudApi<TDto, TForm>,
-    prepare: (id?: number) => Promise<EditorData<TForm, TOption>>,
-    onSaved: () => void,
-    emptyForm: () => TForm
+export function useEditorDialog(
+    api: ReturnType<typeof crudApi>,
+    prepare: (id?: number) => Promise<{ form: any; options?: any[] }>,
+    onSaved: () => void
 ) {
     const visible = ref(false);
     const busy = ref(false);
     const formRef = ref<FormInstance>();
-    const form = ref(emptyForm()) as Ref<TForm>;
-    const choices = ref([]) as Ref<TOption[]>;
+    const form = ref<any>({});
+    const choices = ref<any[]>([]);
     const tab = ref('details');
     const edit = ref(false);
     const { rules } = useValidation(form);
@@ -31,7 +25,7 @@ export function useEditorDialog<TDto, TForm extends object, TOption = never>(
         try {
             const result = await prepare(id);
             form.value = result.form;
-            choices.value = result.options ?? [];
+            choices.value = result.options || [];
             tab.value = 'details';
             edit.value = id !== undefined;
             visible.value = true;
@@ -46,7 +40,7 @@ export function useEditorDialog<TDto, TForm extends object, TOption = never>(
         try {
             if (!(await formRef.value.validate().catch(() => false))) return;
             await (edit.value ? api.update(form.value) : api.create(form.value));
-            ElMessage.success(t('SavedSuccessfully'));
+            ElMessage.success(t('SavedSuccessfully', '保存成功'));
             visible.value = false;
             onSaved();
         } finally {

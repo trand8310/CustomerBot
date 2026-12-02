@@ -1,9 +1,25 @@
-import type { HubConnection } from '@microsoft/signalr';
+import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr';
 import { ElNotification } from 'element-plus';
-import { apiBaseUrl } from '../config';
-import { encryptedAccessToken } from '../api/auth';
+import { cookie, service } from '../api';
+import { useNotificationsStore } from '../store/notifications';
+import { pinia } from '../store';
 
 let connection: HubConnection | undefined;
+
+export async function refreshNotifications() {
+    const inbox = await service('ProcurementInbox', 'GetRecent', { background: true });
+    useNotificationsStore(pinia).setInbox(inbox);
+}
+
+export async function markNotificationRead(id: string) {
+    await service('ProcurementInbox', 'MarkRead', { method: 'POST', params: { id } });
+    await refreshNotifications();
+}
+
+export async function markAllNotificationsRead() {
+    await service('ProcurementInbox', 'MarkAllRead', { method: 'POST' });
+    await refreshNotifications();
+}
 
 interface HostNotification {
     notification?: {
@@ -14,33 +30,31 @@ interface HostNotification {
     };
 }
 
-export async function startNotifications(): Promise<void> {
+export async function startNotifications() {
+    await refreshNotifications().catch(() => {});
     if (connection) return;
-    // Loaded on demand so the SignalR client is not part of the initial bundle.
-    const { HubConnectionBuilder, LogLevel } = await import('@microsoft/signalr');
-    if (connection) return;
-    const encrypted = encodeURIComponent(encryptedAccessToken());
-    if (!encrypted) return;
-    const current = new HubConnectionBuilder()
-        .withUrl(`${apiBaseUrl}/signalr?enc_auth_token=${encrypted}`)
+    const base = (import.meta.env.VITE_API_BASE_URL || 'https://localhost:44311').replace(/\/$/, '');
+    const encrypted = cookie('enc_auth_token');
+    connection = new HubConnectionBuilder()
+        .withUrl(`${base}/signalr?enc_auth_token=${encrypted}`)
         .withAutomaticReconnect()
         .configureLogging(LogLevel.Warning)
         .build();
-    connection = current;
-    current.on('getNotification', (notification: HostNotification) => {
+    connection.on('getNotification', (notification: HostNotification) => {
         const data = notification?.notification?.data;
         const message = data?.properties?.Message || data?.message;
         if (!message) return;
+        void refreshNotifications().catch(() => {});
         ElNotification({ title: 'CustomerBot', message });
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted')
             new Notification('CustomerBot', { body: message });
     });
-    current.onreconnected(() => current.invoke('register').catch(() => {}));
+    connection.onreconnected(() => connection?.invoke('register').catch(() => {}));
     try {
-        await current.start();
-        await current.invoke('register');
+        await connection.start();
+        await connection.invoke('register');
     } catch (error) {
-        console.warn('SignalR connection unavailable:', error instanceof Error ? error.message : error);
+        console.warn('SignalR connection unavailable:', error.message);
         connection = undefined;
     }
 }

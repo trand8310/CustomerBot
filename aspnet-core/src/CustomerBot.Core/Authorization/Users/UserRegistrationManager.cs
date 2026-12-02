@@ -1,4 +1,4 @@
-﻿using Abp.Authorization.Users;
+using Abp.Authorization.Users;
 using Abp.Domain.Services;
 using Abp.IdentityFramework;
 using Abp.Runtime.Session;
@@ -37,7 +37,7 @@ public class UserRegistrationManager : DomainService
         AbpSession = NullAbpSession.Instance;
     }
 
-    public async Task<User> RegisterAsync(string name, string surname, string emailAddress, string userName, string plainPassword, bool isEmailConfirmed)
+    public async Task<User> RegisterAsync(string name, string emailAddress, string userName, string plainPassword, bool isEmailConfirmed)
     {
         CheckForTenant();
 
@@ -46,8 +46,7 @@ public class UserRegistrationManager : DomainService
         var user = new User
         {
             TenantId = tenant.Id,
-            Name = name,
-            Surname = surname,
+            Name = name.Trim(),
             EmailAddress = emailAddress,
             IsActive = true,
             UserName = userName,

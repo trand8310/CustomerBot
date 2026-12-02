@@ -19,10 +19,6 @@ public class UserDto : EntityDto<long>
     public string Name { get; set; }
 
     [Required]
-    [StringLength(AbpUserBase.MaxSurnameLength)]
-    public string Surname { get; set; }
-
-    [Required]
     [EmailAddress]
     [StringLength(AbpUserBase.MaxEmailAddressLength)]
     public string EmailAddress { get; set; }
@@ -34,6 +30,8 @@ public class UserDto : EntityDto<long>
     public DateTime? LastLoginTime { get; set; }
 
     public DateTime CreationTime { get; set; }
+
+    public UserSupplierAccountDto SupplierAccount { get; set; }
 
     public string[] RoleNames { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using CustomerBot.Sessions;
+using CustomerBot.Sessions;
 using Shouldly;
 using System.Threading.Tasks;
 using Xunit;
@@ -26,8 +26,7 @@ public class SessionAppService_Tests : CustomerBotTestBase
         // Assert
         var currentUser = await GetCurrentUserAsync();
         output.User.ShouldNotBe(null);
-        output.User.Name.ShouldBe(currentUser.Name);
-        output.User.Surname.ShouldBe(currentUser.Surname);
+        output.User.Name.ShouldBe(currentUser.GetDisplayName());
 
         output.Tenant.ShouldBe(null);
     }
@@ -43,7 +42,7 @@ public class SessionAppService_Tests : CustomerBotTestBase
         var currentTenant = await GetCurrentTenantAsync();
 
         output.User.ShouldNotBe(null);
-        output.User.Name.ShouldBe(currentUser.Name);
+        output.User.Name.ShouldBe(currentUser.GetDisplayName());
 
         output.Tenant.ShouldNotBe(null);
         output.Tenant.Name.ShouldBe(currentTenant.Name);

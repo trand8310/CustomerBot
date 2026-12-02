@@ -1,54 +1,110 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useWindowSize } from '@vueuse/core';
+import { computed, onScopeDispose, watch } from 'vue';
+import { useLocalStorage, useMediaQuery } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
+import WorkspaceTabs from '../components/workspace-tabs/workspace-tabs.vue';
+import { useWorkspaceTabs } from '../store/workspace-tabs';
 import dayjs from 'dayjs';
-import { ArrowDown, ChatDotRound, Expand, Fold, HomeFilled, OfficeBuilding } from '@element-plus/icons-vue';
-import { state, permitted, logout, t, tOr } from '../api';
-import { useLanguages } from '../composables/language';
+import { state, permitted, logout, t } from '../api';
+import { usePermissionSync } from '../composables/permission-sync';
+import TopbarActions from '../components/topbar-actions/topbar-actions.vue';
+import NavigationBreadcrumb from '../components/navigation-breadcrumb/navigation-breadcrumb.vue';
 import NavigationMenuItem from '../components/navigation-menu/navigation-menu-item.vue';
 import { useNavigationStore } from '../store/navigation';
 
 const route = useRoute(),
-    router = useRouter(),
-    sidebarOpen = ref(true);
+    router = useRouter();
 
+usePermissionSync();
+const workspace = useWorkspaceTabs();
 const navigation = useNavigationStore();
-const { languages, currentLanguage, changeLanguage } = useLanguages();
-const topbarPages = computed(() =>
-    navigation.pages.filter((page) => {
-        if (!page.topbar || page.menu === false) return false;
-        const permission = router.resolve({ name: page.page }).meta.permission;
-        return !permission || permitted(permission);
-    })
+const pages = computed(
+    () =>
+        new Map(
+            navigation.pages
+                .filter((page) => {
+                    const permission = router.resolve({ name: page.page }).meta.permission;
+                    return !permission || permitted(String(permission));
+                })
+                .map((page) => [page.page, page])
+        )
 );
 
-const currentTitle = computed(() => {
-    // The home page needs no breadcrumb; the house icon alone would repeat it.
-    if (route.name === 'home') return '';
-    const page = navigation.pages.find((entry) => entry.page === route.name);
-    return page ? tOr(page.titleKey, page.title) : '';
+const storageKey =
+    'customerbot:workspace:v1:' +
+    JSON.stringify([
+        state.session?.tenant?.id ?? state.session?.tenant?.tenancyName ?? null,
+        state.session?.user?.id ?? state.session?.user?.userName,
+    ]);
+workspace.visit('home', router.resolve({ name: 'home' }).fullPath);
+workspace.restore(
+    storageKey,
+    (tab) => pages.value.has(tab.name) && tab.fullPath.startsWith('/') && router.resolve(tab.fullPath).name === tab.name
+);
+const stopSaving = workspace.$subscribe(
+    () => {
+        try {
+            sessionStorage.setItem(storageKey, JSON.stringify(workspace.tabs));
+        } catch {
+            // Keep the live workspace usable when browser storage is full or disabled.
+        }
+    },
+    { flush: 'sync' }
+);
+onScopeDispose(() => {
+    stopSaving();
+    workspace.$reset();
 });
-
-const { width } = useWindowSize();
+function logoutWorkspace() {
+    try {
+        sessionStorage.removeItem(storageKey);
+    } finally {
+        logout();
+    }
+}
 
 watch(
-    width,
-    (value) => {
-        sidebarOpen.value = value > 700;
+    [pages, () => route.fullPath],
+    () => {
+        for (const tab of workspace.tabs) {
+            if (!pages.value.has(tab.name)) workspace.close(tab.name);
+        }
+        const name = String(route.name);
+        if (pages.value.has(name)) workspace.visit(name, route.fullPath);
+        else if (route.meta.permission && !permitted(String(route.meta.permission)))
+            void router.replace({ name: 'home' });
     },
     { immediate: true }
 );
 
+const topbarPages = computed(() =>
+    navigation.pages.filter((page) => {
+        if (page.page === 'home' || !page.topbar || page.menu === false) return false;
+        const permission = router.resolve({ name: page.page }).meta.permission;
+        return !permission || permitted(String(permission));
+    })
+);
+
+const mobile = useMediaQuery('(max-width: 700px)');
+const desktopSidebarOpen = useLocalStorage('customerbot:sidebar:desktop-open', true);
+const mobileSidebarOpen = useLocalStorage('customerbot:sidebar:mobile-open', false);
+const sidebarOpen = computed({
+    get: () => (mobile.value ? mobileSidebarOpen.value : desktopSidebarOpen.value),
+    set: (open: boolean) => {
+        if (mobile.value) mobileSidebarOpen.value = open;
+        else desktopSidebarOpen.value = open;
+    },
+});
+
 watch(
     () => route.path,
     () => {
-        if (width.value <= 700) sidebarOpen.value = false;
+        if (mobile.value) mobileSidebarOpen.value = false;
     }
 );
 </script>
 <template>
-    <div v-if="state.session?.user" class="app-wrapper customerbot-layout" :class="{ collapsed: !sidebarOpen }">
+    <div v-if="state.session?.user" class="customerbot-layout" :class="{ collapsed: !sidebarOpen }">
         <button
             v-if="sidebarOpen"
             class="sidebar-backdrop"
@@ -56,13 +112,20 @@ watch(
             @click="sidebarOpen = false"></button>
         <aside class="app-sidebar">
             <div class="sidebar-brand">
-                <router-link class="brand-link" :to="{ name: router.hasRoute('home') ? 'home' : 'app' }">
-                    <span class="brand-mark"><el-icon><ChatDotRound /></el-icon></span>
-                    <span class="brand-text">CustomerBot</span>
+                <router-link
+                    class="brand-link"
+                    :aria-label="t('QuotationManagementSystem', '报价管理系统')"
+                    :to="{ name: router.hasRoute('home') ? 'home' : 'app' }">
+                    <i class="fa-solid fa-industry" aria-hidden="true"></i>
+                    <span class="brand-text">{{ t('QuotationManagementSystem', '报价管理系统') }}</span>
                 </router-link>
             </div>
             <div class="sidebar-wrapper">
-                <el-menu router :default-active="route.path">
+                <el-menu
+                    router
+                    :collapse="!mobile && !sidebarOpen"
+                    :collapse-transition="false"
+                    :default-active="route.path">
                     <NavigationMenuItem
                         v-for="item in navigation.items || []"
                         :key="item.type === 'group' ? item.id : item.type === 'page' ? item.page : item.url"
@@ -70,68 +133,40 @@ watch(
                 </el-menu>
             </div>
         </aside>
-        <header class="app-header navbar topbar">
-            <button
-                type="button"
-                class="icon-button menu-toggle"
-                aria-label="Toggle sidebar"
-                @click="sidebarOpen = !sidebarOpen">
-                <el-icon><component :is="sidebarOpen ? Fold : Expand" /></el-icon>
-            </button>
-            <nav v-if="currentTitle" class="topbar-breadcrumb" aria-label="breadcrumb">
-                <router-link :to="{ name: router.hasRoute('home') ? 'home' : 'app' }" aria-label="Home">
-                    <el-icon><HomeFilled /></el-icon>
-                </router-link>
-                <span class="breadcrumb-separator">/</span>
-                <span class="breadcrumb-current">{{ currentTitle }}</span>
-            </nav>
-            <router-link v-for="page in topbarPages" :key="page.page" class="topbar-link" :to="{ name: page.page }">
-                {{ tOr(page.titleKey, page.title) }}
+        <header class="topbar">
+            <el-button
+                class="menu-toggle"
+                @click="sidebarOpen = !sidebarOpen"
+                :aria-expanded="sidebarOpen"
+                aria-label="Toggle sidebar">
+                <i class="fa-solid fa-bars" aria-hidden="true"></i>
+            </el-button>
+            <NavigationBreadcrumb />
+            <router-link v-for="page in topbarPages" :key="page.page" :to="{ name: page.page }">
+                {{ page.titleKey ? t(page.titleKey, page.title) : page.title }}
             </router-link>
             <span class="topbar-spacer"></span>
-            <el-select
-                v-if="languages.length"
-                :model-value="currentLanguage"
-                @change="changeLanguage"
-                class="topbar-language"
-                style="width: 140px">
-                <el-option v-for="l in languages" :key="l.name" :label="l.displayName" :value="l.name" />
-            </el-select>
-            <span v-if="state.session.tenant" class="tenant-chip">
-                <el-icon><OfficeBuilding /></el-icon>
-                {{ state.session.tenant.tenancyName }}
-            </span>
-            <el-dropdown>
-                <span class="profile-trigger">
-                    <span class="profile-avatar">
-                        {{ (state.session.user.name || state.session.user.userName || 'U').slice(0, 1).toUpperCase() }}
-                    </span>
-                    <span class="profile-text">
-                        <strong>{{ state.session.user.userName }}</strong>
-                    </span>
-                    <el-icon class="profile-caret"><ArrowDown /></el-icon>
-                </span>
-                <template #dropdown>
-                    <el-dropdown-menu>
-                        <el-dropdown-item
-                            v-if="router.hasRoute('update-password')"
-                            @click="router.push({ name: 'update-password' })">
-                            {{ t('UpdatePassword') }}
-                        </el-dropdown-item>
-                        <el-dropdown-item @click="logout">{{ t('Logout') }}</el-dropdown-item>
-                    </el-dropdown-menu>
-                </template>
-            </el-dropdown>
+            <TopbarActions @logout="logoutWorkspace" />
         </header>
+        <WorkspaceTabs />
         <main class="app-main">
-            <div class="app-content"><router-view /></div>
+            <div class="app-content">
+                <router-view v-slot="{ Component }">
+                    <template v-for="tab in workspace.tabs" :key="`${tab.name}:${tab.revision ?? 0}`">
+                        <keep-alive>
+                            <component :is="Component" v-if="route.name === tab.name" />
+                        </keep-alive>
+                    </template>
+                    <component :is="Component" v-if="route.name === 'app-not-found'" />
+                </router-view>
+            </div>
         </main>
         <footer class="app-footer">
-            <span>© {{ new Date().getFullYear() }} CustomerBot</span>
+            <strong>Copyright © {{ new Date().getFullYear() }} CustomerBot.</strong>
             <span class="footer-version">
-                {{ t('Version') }} {{ state.session.application?.version }}
+                {{ t('Version', '版本') }} {{ state.session.application?.version }}
                 <template v-if="state.session.application?.releaseDate">
-                    [{{ dayjs(state.session.application.releaseDate).format('YYYYMMDD') }}]
+                    [{{ dayjs(state.session.application.releaseDate).format('YYYYDDMM') }}]
                 </template>
             </span>
         </footer>
@@ -139,268 +174,195 @@ watch(
 </template>
 <style>
 .customerbot-layout {
-    --lte-sidebar-width: 220px;
-    --lte-app-header-height: 56px;
-    background-color: var(--app-bg);
+    --topbar-height: 64px;
+    --workspace-gutter: clamp(12px, 2vw, 24px);
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: var(--topbar-height) 36px 1fr auto;
+    grid-template-areas: 'sidebar topbar' 'sidebar tabs' 'sidebar main' 'sidebar footer';
+    min-height: 100dvh;
 }
-.customerbot-layout.collapsed {
-    grid-template-columns: 0 minmax(0, 1fr);
+@media (min-width: 701px) {
+    .customerbot-layout.collapsed {
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+    .collapsed .sidebar-brand {
+        justify-content: center;
+        padding: 0;
+    }
+    .collapsed .brand-text,
+    .collapsed .sidebar-wrapper .external-label {
+        display: none;
+    }
+    .collapsed .sidebar-wrapper {
+        padding: 10px 4px 0;
+    }
+    .collapsed .el-menu--collapse {
+        width: 100%;
+        --el-menu-base-level-padding: 18px;
+    }
+    .collapsed .menu-icon {
+        margin-inline-end: 0;
+    }
 }
-.customerbot-layout.collapsed .app-sidebar {
-    display: none;
+.app-sidebar {
+    grid-area: sidebar;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow: auto;
+    background: #162e50;
+    color: #b7c8d6;
 }
-.customerbot-layout .app-main > .app-content {
-    padding: 24px;
-}
-
-/* ---------- Sidebar ---------- */
-.customerbot-layout .app-sidebar {
-    background: var(--app-surface);
-    border-right: 1px solid var(--app-border);
-    box-shadow: none;
-}
-.customerbot-layout .sidebar-brand {
-    height: var(--lte-app-header-height);
+.sidebar-brand {
     display: flex;
     align-items: center;
-    padding: 0 16px 0 20px;
-    border-bottom: 0;
+    height: var(--topbar-height);
+    padding: 0 14px;
+    border-bottom: 1px solid #ffffff38;
 }
-.sidebar-brand .brand-link {
+.brand-link {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 0;
-    border: 0;
-    color: var(--app-text);
-    font-size: 18px;
-    font-weight: 600;
-    text-decoration: none;
+    gap: 11px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
 }
-.brand-mark {
+.brand-link:hover {
+    color: #fff;
+}
+.brand-link i {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
+    width: 34px;
+    height: 34px;
+    background: #3977d4;
     color: #fff;
-    font-size: 14px;
-    background: var(--app-primary);
+    border-radius: 9px;
 }
 .sidebar-wrapper {
-    padding: 4px 8px 16px;
+    padding: 10px 12px 0;
+}
+.sidebar-wrapper > .el-menu > .el-sub-menu > .el-sub-menu__title {
+    font-weight: 600;
+}
+.app-sidebar .el-sub-menu .el-menu-item {
+    margin-inline-start: 12px;
+    padding-inline-start: calc(
+        var(--el-menu-base-level-padding) + var(--el-menu-level) * var(--el-menu-level-padding) - 12px
+    );
+    height: 36px;
+    font-size: 13px;
+}
+.app-sidebar .el-sub-menu .el-menu-item .menu-icon {
+    font-size: 12px;
+}
+.app-sidebar .el-sub-menu .el-menu-item.is-active::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #c3ddff;
+    margin-inline-start: auto;
 }
 .app-sidebar .el-menu {
     --el-menu-bg-color: transparent;
-    --el-menu-text-color: var(--app-text);
-    --el-menu-hover-text-color: var(--app-text);
-    --el-menu-hover-bg-color: var(--app-fill-hover);
-    --el-menu-active-color: var(--app-primary);
-    --el-menu-item-height: 40px;
+    --el-menu-text-color: #b7c8d6;
+    --el-menu-hover-bg-color: #223e62;
+    --el-menu-active-color: #fff;
+    --el-menu-item-height: 42px;
     --el-menu-sub-item-height: 40px;
-    --el-menu-base-level-padding: 16px;
-    --el-menu-level-padding: 24px;
-    --el-menu-item-font-size: 14px;
     border: 0;
 }
 .app-sidebar .el-menu-item,
 .app-sidebar .el-sub-menu__title {
-    margin: 4px 0;
-    border-radius: 8px;
-    line-height: 40px;
-    transition:
-        background-color var(--app-transition),
-        color var(--app-transition);
+    border-radius: 5px;
+    margin-bottom: 4px;
 }
 .app-sidebar .el-menu-item.is-active {
-    background: var(--app-primary-soft);
-    color: var(--app-primary);
-}
-.app-sidebar .el-sub-menu.is-active > .el-sub-menu__title {
-    color: var(--app-primary);
+    background: #24599e;
+    font-weight: 650;
 }
 .app-sidebar a {
     color: inherit;
 }
-.app-sidebar .el-menu-item .menu-icon,
-.app-sidebar .el-sub-menu__title .menu-icon {
-    width: 16px;
-    margin-right: 10px;
-    font-size: 16px;
+.sidebar-brand .brand-link {
+    color: #fff;
 }
-
-/* ---------- Header ---------- */
-.customerbot-layout .app-header.topbar {
-    position: sticky;
-    top: 0;
-    z-index: 1030;
-    min-height: var(--lte-app-header-height);
-    justify-content: flex-start;
-    padding: 0 16px;
-    gap: 8px;
-    background-color: var(--app-surface);
-    border-bottom: 0;
-    box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+.menu-icon {
+    width: 20px;
+    margin-inline-end: 9px;
+    text-align: center;
 }
-.icon-button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 0;
-    border-radius: var(--app-radius-sm);
-    background: transparent;
-    color: var(--app-text-secondary);
-    font-size: 16px;
-    cursor: pointer;
-    transition: background-color var(--app-transition);
-}
-.icon-button:hover {
-    background: var(--app-fill-hover);
-}
-.icon-button:focus-visible {
-    outline: none;
-    box-shadow: var(--app-ring);
-}
-.topbar-breadcrumb {
+.topbar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-left: 4px;
-    font-size: 14px;
-    color: var(--app-text-muted);
+    grid-area: topbar;
+    gap: 14px;
+    padding: 0 var(--workspace-gutter);
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-border);
 }
-.topbar-breadcrumb a {
-    color: var(--app-text-muted);
+.topbar > a,
+.topbar .menu-toggle {
+    color: var(--app-muted);
 }
-.topbar-breadcrumb a:hover {
-    color: var(--app-text);
-}
-.breadcrumb-current {
-    color: var(--app-text);
-}
-.topbar-breadcrumb + .topbar-link {
-    position: relative;
-    margin-left: 17px;
-}
-.topbar-breadcrumb + .topbar-link::before {
-    content: '';
-    position: absolute;
-    left: -13px;
-    top: 50%;
-    width: 1px;
-    height: 14px;
-    transform: translateY(-50%);
-    background: var(--app-border-strong);
-}
-.topbar-link {
-    padding: 4px 12px;
-    border-radius: var(--app-radius-sm);
-    color: var(--app-text);
-}
-.topbar-link:hover {
-    background: var(--app-fill-hover);
-    color: var(--app-text);
+.topbar .menu-toggle {
+    border: 0;
 }
 .topbar-spacer {
     flex: 1;
 }
-.tenant-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 12px;
-    color: var(--app-text-secondary);
+.app-main {
+    grid-area: main;
+    min-width: 0;
 }
-.tenant-chip .el-icon {
-    color: var(--app-text-muted);
-    font-size: 12px;
+.app-content {
+    padding: clamp(12px, 1.5vw, 18px) var(--workspace-gutter);
 }
-.profile-trigger {
+.app-footer {
+    grid-area: footer;
+    padding: 14px var(--workspace-gutter);
     display: flex;
-    align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    height: 40px;
-    padding: 0 12px;
-    border-radius: var(--app-radius-sm);
-    cursor: pointer;
-    color: var(--app-text);
-    outline: none;
-    transition: background-color var(--app-transition);
-}
-.profile-trigger:hover {
-    background: var(--app-fill-hover);
-}
-.profile-caret {
+    flex-wrap: wrap;
+    color: var(--app-muted);
     font-size: 12px;
-    color: var(--app-text-muted);
 }
-.profile-text strong {
-    font-weight: 400;
-    font-size: 14px;
+.app-footer strong {
+    font-weight: 500;
 }
-.profile-avatar {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    font-size: 13px;
-    color: #fff;
-    background: var(--app-primary);
-}
-
-/* ---------- Footer ---------- */
-.customerbot-layout .app-footer {
-    display: flex;
-    justify-content: center;
-    gap: 16px;
-    padding: 16px 24px 24px;
-    border-top: 0;
-    background: transparent;
-    color: var(--app-text-muted);
-    font-size: 14px;
-}
-
 .sidebar-backdrop {
     display: none;
 }
 @media (max-width: 700px) {
+    .customerbot-layout.collapsed .app-sidebar {
+        display: none;
+    }
     .customerbot-layout {
         grid-template-columns: 0 minmax(0, 1fr);
     }
     .customerbot-layout .app-sidebar {
         position: fixed;
         inset: 0 auto 0 0;
-        z-index: 1037;
-        overflow-y: auto;
-        box-shadow: var(--app-shadow-popup);
+        width: 220px;
+        z-index: 31;
     }
     .sidebar-backdrop {
         display: block;
         position: fixed;
         inset: 0;
-        z-index: 1036;
+        z-index: 30;
         border: 0;
-        background: rgba(0, 0, 0, 0.45);
+        background: #10233580;
     }
-    .customerbot-layout .app-main > .app-content {
-        padding: 16px;
+    .topbar {
+        gap: 8px;
     }
-    .topbar-link,
-    .tenant-chip,
-    .profile-text,
-    .topbar-breadcrumb {
+    .topbar > a {
         display: none;
-    }
-    .topbar-language {
-        width: 110px !important;
-    }
-    .customerbot-layout .app-footer {
-        flex-direction: column;
-        align-items: center;
-        gap: 4px;
-        padding: 16px;
     }
 }
 </style>

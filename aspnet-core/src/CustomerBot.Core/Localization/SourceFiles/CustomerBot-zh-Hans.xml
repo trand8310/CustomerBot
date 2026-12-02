@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <localizationDictionary culture="zh-Hans">
   <texts>
     <text name="HomePage" value="主页" />
@@ -98,6 +98,10 @@
     <text name="EditTenant">编辑租户</text>
     <text name="SearchWithThreeDot">搜索...</text>
     
+    <text name="Products">产品列表</text>
+    <text name="Suppliers">厂商列表</text>
+    <text name="PersonName">姓名</text>
+    <text name="PurchaseInquiries">采购询价</text>
   </texts>
 </localizationDictionary>
 

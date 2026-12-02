@@ -1,4 +1,4 @@
-﻿using Abp.Auditing;
+using Abp.Auditing;
 using Abp.Authorization.Users;
 using Abp.Extensions;
 using CustomerBot.Validation;
@@ -12,10 +12,6 @@ public class RegisterInput : IValidatableObject
     [Required]
     [StringLength(AbpUserBase.MaxNameLength)]
     public string Name { get; set; }
-
-    [Required]
-    [StringLength(AbpUserBase.MaxSurnameLength)]
-    public string Surname { get; set; }
 
     [Required]
     [StringLength(AbpUserBase.MaxUserNameLength)]

@@ -1,0 +1,696 @@
+{
+  "info": {
+    "name": "询价与报价",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "采购端需要 Pages.PurchaseInquiries 权限。供应商使用已绑定厂商的账号。填写两种账号对应的访问令牌和业务 ID。首次报价的 ExpectedVersion 为 0，后续提交或撤回使用当前版本号。附件支持每次最多 3 个，每个 1 MB，内容使用 Base64。"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://localhost:44311"
+    },
+    {
+      "key": "buyerToken",
+      "value": ""
+    },
+    {
+      "key": "supplierToken",
+      "value": ""
+    },
+    {
+      "key": "inquiryId",
+      "value": "1"
+    },
+    {
+      "key": "lineId",
+      "value": "1"
+    },
+    {
+      "key": "quoteRevisionId",
+      "value": "1"
+    },
+    {
+      "key": "awardId",
+      "value": "1"
+    },
+    {
+      "key": "attachmentId",
+      "value": "1"
+    },
+    {
+      "key": "inquiryVersion",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "采购方",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{buyerToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "查询询价",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/GetAll?SkipCount=0&MaxResultCount=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "GetAll"
+              ],
+              "query": [
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                },
+                {
+                  "key": "MaxResultCount",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "询价详情",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Get?Id={{inquiryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Get"
+              ],
+              "query": [
+                {
+                  "key": "Id",
+                  "value": "{{inquiryId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "发布询价",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Create"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"钢板加工询价\",\n  \"closesAt\": \"2027-01-15T17:00:00+08:00\",\n  \"sealedBids\": false,\n  \"requiresInvoice\": true,\n  \"supplierIds\": [\n    1\n  ],\n  \"lines\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "按明细比价",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/GetComparison?Id={{lineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "GetComparison"
+              ],
+              "query": [
+                {
+                  "key": "Id",
+                  "value": "{{lineId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "定标",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Award",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Award"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quoteRevisionId\": {{quoteRevisionId}},\n  \"reason\": \"满足交期要求\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "读取附件",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/GetAttachment?Id={{attachmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "GetAttachment"
+              ],
+              "query": [
+                {
+                  "key": "Id",
+                  "value": "{{attachmentId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "报价历史",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/GetQuotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "GetQuotes"
+              ]
+            }
+          }
+        },
+        {
+          "name": "定标归档",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/GetAwards",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "GetAwards"
+              ]
+            }
+          }
+        },
+        {
+          "name": "采购首页统计",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/GetDashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "GetDashboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "修改询价",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Update",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Update"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{inquiryId}},\n  \"version\": \"{{inquiryVersion}}\",\n  \"title\": \"钢板加工询价\",\n  \"closesAt\": \"2027-01-15T17:00:00+08:00\",\n  \"sealedBids\": false,\n  \"requiresInvoice\": true,\n  \"supplierIds\": [\n    1\n  ],\n  \"lines\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "删除未响应询价",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Delete?Id={{inquiryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Delete"
+              ],
+              "query": [
+                {
+                  "key": "Id",
+                  "value": "{{inquiryId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "提前截止",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Close"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{inquiryId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "作废询价",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/PurchaseInquiry/Void",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "PurchaseInquiry",
+                "Void"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{inquiryId}},\n  \"reason\": \"需求取消\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "供应商",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{supplierToken}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "查询受邀询价",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/GetInvitations?SkipCount=0&MaxResultCount=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "GetInvitations"
+              ],
+              "query": [
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                },
+                {
+                  "key": "MaxResultCount",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "受邀明细",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/GetInquiry?Id={{inquiryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "GetInquiry"
+              ],
+              "query": [
+                {
+                  "key": "Id",
+                  "value": "{{inquiryId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "历史报价",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/GetHistory?SkipCount=0&MaxResultCount=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "GetHistory"
+              ],
+              "query": [
+                {
+                  "key": "SkipCount",
+                  "value": "0"
+                },
+                {
+                  "key": "MaxResultCount",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "提交报价",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/Submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "Submit"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lineId\": {{lineId}},\n  \"expectedVersion\": 0,\n  \"unit\": \"件\",\n  \"netPrice\": 20,\n  \"taxRate\": 13,\n  \"freight\": 50,\n  \"scope\": \"包工包料\",\n  \"deliveryDate\": \"2027-01-25\",\n  \"validUntil\": \"2027-01-31T23:59:59+08:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "撤回报价",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/Withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "Withdraw"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lineId\": {{lineId}},\n  \"expectedVersion\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "不参与明细",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/Decline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "Decline"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{lineId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "确认接单",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/ConfirmAward",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "ConfirmAward"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{awardId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "读取附件",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/GetAttachment?Id={{attachmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "GetAttachment"
+              ],
+              "query": [
+                {
+                  "key": "Id",
+                  "value": "{{attachmentId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "供应商首页统计",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/services/app/SupplierQuote/GetDashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "services",
+                "app",
+                "SupplierQuote",
+                "GetDashboard"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

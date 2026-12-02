@@ -36,7 +36,11 @@ public class CustomerBotCoreModule : AbpModule
 
         Configuration.Settings.Providers.Add<AppSettingProvider>();
 
-        Configuration.Localization.Languages.Add(new LanguageInfo("fa", "فارسی", "famfamfam-flags ir"));
+        Configuration.Localization.Languages.Add(new LanguageInfo("zh-Hans", "简体中文", "famfamfam-flags cn"));
+
+
+
+
 
         Configuration.Settings.SettingEncryptionConfiguration.DefaultPassPhrase = CustomerBotConsts.DefaultPassPhrase;
         SimpleStringCipher.DefaultPassPhrase = CustomerBotConsts.DefaultPassPhrase;

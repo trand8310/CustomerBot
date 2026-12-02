@@ -1,0 +1,97 @@
+<script setup lang="ts">
+import { onActivated, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { permitted, state } from '../../api';
+import { getSuppliers } from '../../api/catalog';
+import type { Supplier } from '../../api/procurement';
+import { purchaseInquiries, supplierQuotes } from '../../api/procurement-workflow';
+import { useProcurementPage } from '../../composables/procurement-page';
+import OfferTable from '../offer-table/offer-table.vue';
+import ProcurementPanel from '../procurement-panel/procurement-panel.vue';
+
+const props = defineProps<{ supplier?: boolean }>();
+const route = useRoute();
+const suppliers = ref<Supplier[]>([]);
+const supplierId = ref<number>();
+const filterLine = ref<number>();
+const { rows, page, total, keyword, loading, failed, pageSize, load, search } = useProcurementPage(
+    (query) =>
+        props.supplier
+            ? state.supplierAccess
+                ? supplierQuotes.history(query)
+                : Promise.resolve({ items: [], totalCount: 0 })
+            : purchaseInquiries.quotes(query),
+    () => (props.supplier ? {} : { LineId: filterLine.value, SupplierId: supplierId.value })
+);
+watch(
+    () => (route.name === 'offer-history' ? route.query.line : undefined),
+    (value) => {
+        if (props.supplier || route.name !== 'offer-history') return;
+        filterLine.value = Number(value) || undefined;
+        void search();
+    },
+    { immediate: true }
+);
+onActivated(async () => {
+    if (!props.supplier && permitted('Pages.Suppliers')) suppliers.value = await getSuppliers().catch(() => []);
+});
+</script>
+<template>
+    <ProcurementPanel>
+        <template #actions>
+            <el-tag
+                v-if="filterLine"
+                closable
+                @close="
+                    filterLine = undefined;
+                    search();
+                ">
+                明细 {{ filterLine }}
+            </el-tag>
+            <el-input
+                v-model="keyword"
+                clearable
+                placeholder="询价单号或主题"
+                style="width: 210px"
+                @keyup.enter="search"
+                @clear="search" />
+            <el-select
+                v-if="suppliers.length"
+                v-model="supplierId"
+                clearable
+                filterable
+                placeholder="全部厂商"
+                style="width: 180px"
+                @change="search">
+                <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="Number(s.id)" />
+            </el-select>
+            <el-button :loading="loading" @click="search">搜索</el-button>
+            <el-button @click="load">刷新</el-button>
+        </template>
+        <el-alert
+            v-if="supplier && !state.supplierAccess"
+            title="当前账号尚未关联厂商。"
+            :closable="false"
+            type="info" />
+        <OfferTable
+            v-else
+            v-loading="loading"
+            :offers="rows"
+            :supplier="supplier"
+            :empty-text="failed ? '报价记录加载失败' : undefined" />
+        <el-pagination
+            v-if="total"
+            class="pager"
+            v-model:current-page="page"
+            :page-size="pageSize"
+            :total="total"
+            layout="total, prev, pager, next"
+            @current-change="load" />
+    </ProcurementPanel>
+</template>
+<style scoped>
+.pager {
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+</style>

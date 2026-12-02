@@ -6,9 +6,9 @@ assumptions:
       status: supported
       claim: The client handles ABP response envelopes and sends the CRUD request shapes used by this repository.
       reason: The mock was authored from the Angular service proxies and backend DTOs, not from observed production traffic.
-      verification: On 2026-11-11 a browser run exercised login, listing, user creation and editing, sorting request, password reset, role and tenant CRUD, password change, tenant query resolution and registration against the local stand-in. Live backend behavior remains unverified.
+      verification: On 2026-11-11 a browser run exercised login, listing, user creation and editing, sorting request, password reset, role and tenant CRUD, password change, tenant query resolution and registration against the local stand-in. On 2026-12-01 the browser smoke suite passed again against the same stand-in after the layout redesign. This run covered the simulated HTTP flows. It did not exercise the live backend.
       source: ../../../angular/src/shared/service-proxies/service-proxies.ts; ../../../aspnet-core/src/CustomerBot.Application; ../../tests/smoke.mjs
-      updated_at: '2026-11-11'
+      updated_at: '2026-12-01'
     - id: session-and-permissions
       status: unknown
       claim: Authentication, permissions, tenant resolution and SignalR behave correctly with a real deployment.

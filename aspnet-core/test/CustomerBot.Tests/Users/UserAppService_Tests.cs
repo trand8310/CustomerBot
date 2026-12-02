@@ -1,4 +1,4 @@
-﻿using CustomerBot.Users;
+using CustomerBot.Users;
 using CustomerBot.Users.Dto;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
@@ -35,8 +35,7 @@ public class UserAppService_Tests : CustomerBotTestBase
             {
                 EmailAddress = "john@volosoft.com",
                 IsActive = true,
-                Name = "John",
-                Surname = "Nash",
+                Name = "John Nash",
                 Password = "123qwe",
                 UserName = "john.nash"
             });
@@ -45,6 +44,28 @@ public class UserAppService_Tests : CustomerBotTestBase
         {
             var johnNashUser = await context.Users.FirstOrDefaultAsync(u => u.UserName == "john.nash");
             johnNashUser.ShouldNotBeNull();
+            johnNashUser.Name.ShouldBe("John Nash");
+            johnNashUser.Surname.ShouldBeEmpty();
         });
+    }
+
+    [Fact]
+    public async Task Legacy_name_is_searchable_and_can_be_replaced_with_a_single_full_name()
+    {
+        await UsingDbContextAsync(async context =>
+        {
+            var admin = await context.Users.FirstAsync(user => user.UserName == "admin" && user.TenantId == AbpSession.TenantId);
+            admin.Name = "小明";
+            admin.Surname = "张";
+        });
+
+        var result = await _userAppService.GetAllAsync(new PagedUserResultRequestDto { Keyword = "张小明" });
+        var user = result.Items.ShouldHaveSingleItem();
+        user.Name.ShouldBe("张小明");
+        user.FullName.ShouldBe("张小明");
+
+        user.Name = "张明";
+        var updated = await _userAppService.UpdateAsync(user);
+        updated.FullName.ShouldBe("张明");
     }
 }

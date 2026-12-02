@@ -1,87 +1,92 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, onBeforeUnmount, watch } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
 import * as echarts from 'echarts/core';
-import { BarChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent } from 'echarts/components';
+import { LineChart, PieChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
-echarts.use([BarChart, GridComponent, TooltipComponent, CanvasRenderer]);
-
+echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 const props = defineProps<{
     title: string;
-    categories: string[];
-    values: number[];
-    ariaLabel: string;
+    trend?: { date: string; inquiries: number; offers: number }[];
+    distribution?: { name: string; value: number }[];
 }>();
-
 const container = ref<HTMLElement>();
-
 let chart: echarts.ECharts | undefined;
-
 function render() {
-    if (!chart || !container.value) return;
-    chart.setOption({
-        textStyle: { fontFamily: getComputedStyle(container.value).fontFamily, fontSize: 12 },
-        tooltip: {
-            trigger: 'axis',
-            axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(0, 0, 0, 0.03)' } },
-            backgroundColor: '#fff',
-            borderWidth: 0,
-            padding: [8, 12],
-            textStyle: { color: 'rgba(0, 0, 0, 0.88)', fontSize: 12 },
-            extraCssText: 'border-radius: 8px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12);',
-        },
-        grid: { left: 8, right: 8, top: 16, bottom: 8, containLabel: true },
-        xAxis: {
-            type: 'category',
-            data: props.categories,
-            axisTick: { show: false },
-            axisLabel: { color: 'rgba(0, 0, 0, 0.45)', margin: 12 },
-            axisLine: { lineStyle: { color: '#d9d9d9' } },
-        },
-        yAxis: {
-            type: 'value',
-            minInterval: 1,
-            axisLabel: { color: 'rgba(0, 0, 0, 0.45)' },
-            splitLine: { lineStyle: { color: '#f0f0f0', type: 'dashed' } },
-        },
-        series: [
-            {
-                type: 'bar',
-                data: props.values,
-                barMaxWidth: 32,
-                itemStyle: { borderRadius: [2, 2, 0, 0], color: '#1677ff' },
-                emphasis: { itemStyle: { color: '#0958d9' } },
-            },
-        ],
-    });
+    if (!container.value?.clientWidth) return;
+    chart ??= echarts.init(container.value);
+    const trend = props.trend;
+    const seriesNames = ['询价单数', '报价提交次数'];
+    const option = trend
+        ? {
+              color: ['#3268b8', '#168578'],
+              legend: { bottom: 0 },
+              grid: { left: 44, right: 22, top: 18, bottom: 56 },
+              tooltip: { trigger: 'axis' },
+              xAxis: { type: 'category', data: trend.map((x) => x.date) },
+              yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#e4eaf1' } } },
+              series: seriesNames.map((name, i) => ({
+                  name,
+                  type: 'line',
+                  symbolSize: 6,
+                  data: trend.map((x) => (i === 0 ? x.inquiries : x.offers)),
+              })),
+          }
+        : {
+              color: ['#d49a3d', '#3983ba', '#399481'],
+              tooltip: { trigger: 'item', formatter: '{b}：{c} 条（{d}%）' },
+              legend: { bottom: 0 },
+              series: [
+                  {
+                      type: 'pie',
+                      radius: ['46%', '70%'],
+                      center: ['50%', '44%'],
+                      label: { show: false },
+                      stillShowZeroSum: false,
+                      data: props.distribution,
+                  },
+              ],
+          };
+    chart.setOption({ ...option, textStyle: { fontFamily: getComputedStyle(container.value).fontFamily } }, true);
 }
-
-onMounted(() => {
-    if (!container.value) return;
-    chart = echarts.init(container.value);
-    render();
+watch(() => [props.trend, props.distribution], render, { flush: 'post' });
+useResizeObserver(container, () => {
+    if (container.value?.clientWidth) {
+        chart?.resize();
+        render();
+    }
 });
-
-watch(() => [props.categories, props.values], render);
-
-useResizeObserver(container, () => chart?.resize());
-
 onBeforeUnmount(() => chart?.dispose());
 </script>
 <template>
-    <div class="card mb-3">
-        <div class="card-header">
-            <h3 class="card-title">{{ title }}</h3>
-        </div>
-        <div class="card-body">
-            <div ref="container" class="dashboard-chart" role="img" :aria-label="ariaLabel"></div>
-        </div>
-    </div>
+    <section class="panel chart-panel">
+        <h2 class="card-heading">{{ title }}</h2>
+        <div v-if="distribution && !distribution.some((item) => item.value)" class="empty">暂无询价明细</div>
+        <div
+            v-show="!distribution || distribution.some((item) => item.value)"
+            ref="container"
+            class="chart"
+            role="img"
+            :aria-label="title"></div>
+    </section>
 </template>
-<style>
-.dashboard-chart {
-    height: 300px;
+<style scoped>
+.chart-panel {
+    min-width: 0;
+}
+.chart-panel h2 {
+    margin: 0;
+    font-size: 16px;
+}
+.chart,
+.empty {
     width: 100%;
+    height: 215px;
+}
+.empty {
+    display: grid;
+    place-items: center;
+    color: var(--app-muted);
 }
 </style>

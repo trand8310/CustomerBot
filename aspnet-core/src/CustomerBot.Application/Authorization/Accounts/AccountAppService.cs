@@ -39,7 +39,6 @@ public class AccountAppService : CustomerBotAppServiceBase, IAccountAppService
     {
         var user = await _userRegistrationManager.RegisterAsync(
             input.Name,
-            input.Surname,
             input.EmailAddress,
             input.UserName,
             input.Password,

@@ -1,259 +1,183 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, type Component } from 'vue';
+import { VxeColumn, VxeTable } from 'vxe-table';
+import dayjs from 'dayjs';
+import { computed, onActivated, ref, watch } from 'vue';
+import { purchaseInquiries, supplierQuotes, type ProcurementDashboard } from '../../api/procurement-workflow';
 import { useRouter } from 'vue-router';
-import { ArrowRight, Key, OfficeBuilding, User } from '@element-plus/icons-vue';
-import { permitted, state, t } from '../../api';
-import { userApi } from '../../api/users';
-import { roleApi } from '../../api/roles';
-import { tenantApi } from '../../api/tenants';
+import { useNavigationStore } from '../../store/navigation';
+import { hasSupplierRole, permitted, state, t } from '../../api';
 import DashboardChart from '../../components/dashboard-chart/dashboard-chart.vue';
 
-interface Counts {
-    activeUsers?: number;
-    inactiveUsers?: number;
-    roles?: number;
-    tenants?: number;
-}
-
-interface StatCard {
-    label: string;
-    value: number;
-    icon: Component;
-    route: string;
-}
-
+const supplierAccount = hasSupplierRole();
 const router = useRouter();
-const loading = ref(true);
-const counts = reactive<Counts>({});
+const navigation = useNavigationStore();
+const shortcuts = computed(() =>
+    navigation.pages.filter((page) => {
+        const permission = router.resolve({ name: page.page }).meta.permission;
+        return page.page !== 'home' && page.menu !== false && (!permission || permitted(String(permission)));
+    })
+);
 
-const user = computed(() => state.session?.user);
-const displayName = computed(() => {
-    const u = user.value;
-    if (!u) return '';
-    return [u.name, u.surname].filter(Boolean).join(' ') || u.userName;
-});
-
-/** Only the totalCount is needed, so each request asks for a single row. */
-async function total(load: () => Promise<{ totalCount: number }>): Promise<number | undefined> {
+const canSeeProcurement = computed(() =>
+    supplierAccount ? !!state.supplierAccess : permitted('Pages.PurchaseInquiries')
+);
+const dashboard = ref<ProcurementDashboard>();
+const loading = ref(false);
+const failed = ref(false);
+async function loadDashboard() {
+    if (!canSeeProcurement.value || loading.value) return;
+    loading.value = true;
     try {
-        return (await load()).totalCount;
+        dashboard.value = await (supplierAccount ? supplierQuotes : purchaseInquiries).dashboard();
+        failed.value = false;
     } catch {
-        return undefined;
+        dashboard.value = undefined;
+        failed.value = true;
+    } finally {
+        loading.value = false;
     }
 }
+watch(canSeeProcurement, loadDashboard);
+onActivated(loadDashboard);
 
-onMounted(async () => {
-    const one = { MaxResultCount: 1 };
-    const tasks: Promise<void>[] = [];
-    if (permitted('Pages.Users')) {
-        tasks.push(total(() => userApi.getAll({ ...one, IsActive: true })).then((v) => void (counts.activeUsers = v)));
-        tasks.push(
-            total(() => userApi.getAll({ ...one, IsActive: false })).then((v) => void (counts.inactiveUsers = v))
-        );
-    }
-    if (permitted('Pages.Roles')) tasks.push(total(() => roleApi.getAll(one)).then((v) => void (counts.roles = v)));
-    if (permitted('Pages.Tenants'))
-        tasks.push(total(() => tenantApi.getAll(one)).then((v) => void (counts.tenants = v)));
-    await Promise.all(tasks);
-    loading.value = false;
-});
-
-const cards = computed<StatCard[]>(() => {
-    const list: StatCard[] = [];
-    if (counts.activeUsers !== undefined || counts.inactiveUsers !== undefined)
-        list.push({
-            label: t('Users'),
-            value: (counts.activeUsers ?? 0) + (counts.inactiveUsers ?? 0),
-            icon: User,
-            route: 'users',
-        });
-    if (counts.roles !== undefined)
-        list.push({
-            label: t('Roles'),
-            value: counts.roles,
-            icon: Key,
-            route: 'roles',
-        });
-    if (counts.tenants !== undefined)
-        list.push({
-            label: t('Tenants'),
-            value: counts.tenants,
-            icon: OfficeBuilding,
-            route: 'tenants',
-        });
-    return list;
-});
-
-const chart = computed(() => {
-    const entries: [string, number | undefined][] = [
-        [t('ActiveUsers'), counts.activeUsers],
-        [t('InactiveUsers'), counts.inactiveUsers],
-        [t('Roles'), counts.roles],
-        [t('Tenants'), counts.tenants],
-    ];
-    const shown = entries.filter((entry): entry is [string, number] => entry[1] !== undefined);
-    return { categories: shown.map(([label]) => label), values: shown.map(([, value]) => value) };
-});
+const distribution = computed(() => [
+    { name: supplierAccount ? '待我报价' : '待收报价', value: dashboard.value?.waiting ?? 0 },
+    { name: supplierAccount ? '已报价' : '待比价定标', value: dashboard.value?.quoted ?? 0 },
+    { name: '已定标', value: dashboard.value?.awarded ?? 0 },
+    { name: '已截止或不参与', value: dashboard.value?.closed ?? 0 },
+]);
+const listRoute = supplierAccount ? 'supplier-inquiries' : 'purchase-inquiries';
 </script>
 <template>
-    <div>
-        <div class="heading">
-            <h1>{{ t('HomePage') }}</h1>
-        </div>
-        <section class="dashboard">
-            <div class="welcome-card">
-                <div class="welcome-avatar" aria-hidden="true">
-                    {{ (displayName || 'U').slice(0, 1).toUpperCase() }}
-                </div>
-                <div class="welcome-text">
-                    <h2>{{ t('WelcomeUser', displayName) }}</h2>
-                    <div class="welcome-meta">
-                        <span>{{ t('CurrentTenant') }}：{{ state.session?.tenant?.tenancyName || t('Host') }}</span>
-                        <template v-if="state.session?.application?.version">
-                            <span class="meta-divider"></span>
-                            <span>{{ t('Version') }}：{{ state.session.application.version }}</span>
-                        </template>
-                    </div>
-                </div>
+    <div class="dashboard">
+        <section v-if="shortcuts.length" class="panel shortcuts">
+            <h2 class="card-heading">{{ t('QuickAccess', '常用入口') }}</h2>
+            <div class="shortcut-list">
+                <router-link v-for="page in shortcuts" :key="page.page" :to="{ name: page.page }">
+                    <i :class="['fa-solid', page.icon]" aria-hidden="true"></i>
+                    {{ page.titleKey ? t(page.titleKey, page.title) : page.title }}
+                </router-link>
             </div>
-            <div v-loading="loading" class="stat-grid">
-                <div v-for="card in cards" :key="card.route" class="stat-card">
-                    <div class="stat-head">
-                        <span class="stat-label">{{ card.label }}</span>
-                        <span class="stat-icon" aria-hidden="true">
-                            <el-icon><component :is="card.icon" /></el-icon>
-                        </span>
-                    </div>
-                    <div class="stat-value">{{ card.value.toLocaleString() }}</div>
-                    <router-link v-if="router.hasRoute(card.route)" :to="{ name: card.route }" class="stat-link">
-                        {{ t('ViewAll') }}
-                        <el-icon><ArrowRight /></el-icon>
-                    </router-link>
-                </div>
-                <p v-if="!loading && !cards.length" class="stat-empty">{{ t('NoStatisticsAvailable') }}</p>
-            </div>
-            <DashboardChart
-                v-if="!loading && chart.values.length"
-                :title="t('Overview')"
-                :aria-label="t('Overview')"
-                :categories="chart.categories"
-                :values="chart.values" />
         </section>
+
+        <el-alert
+            v-if="supplierAccount && !canSeeProcurement"
+            title="当前账号尚未关联厂商。"
+            :closable="false"
+            type="info" />
+        <template v-if="canSeeProcurement">
+            <section class="panel inbox" v-loading="loading">
+                <header class="card-heading">
+                    <h2>{{ supplierAccount ? '最新待报价询价' : '最新待跟进询价' }}</h2>
+                    <router-link :to="{ name: listRoute }">
+                        查看全部
+                        <i class="fa-solid fa-angle-right" aria-hidden="true"></i>
+                    </router-link>
+                </header>
+                <VxeTable
+                    border
+                    size="small"
+                    :data="dashboard?.pending ?? []"
+                    :empty-text="failed ? '待办加载失败' : '暂无待处理询价'"
+                    show-overflow>
+                    <VxeColumn title="询价单号" min-width="200">
+                        <template #default="{ row }">
+                            <router-link :to="{ name: listRoute, query: { id: row.inquiryId } }">
+                                {{ row.number }}
+                            </router-link>
+                        </template>
+                    </VxeColumn>
+                    <VxeColumn field="title" title="询价主题" min-width="180" />
+                    <VxeColumn field="productName" title="产品" min-width="130" />
+                    <VxeColumn title="发询日期" width="125">
+                        <template #default="{ row }">{{ dayjs(row.issuedAt).format('YYYY-MM-DD') }}</template>
+                    </VxeColumn>
+                    <VxeColumn title="报价截止" width="165">
+                        <template #default="{ row }">{{ dayjs(row.closesAt).format('YYYY-MM-DD HH:mm') }}</template>
+                    </VxeColumn>
+                    <VxeColumn title="状态" width="110">
+                        <template #default="{ row }">
+                            <el-tag size="small" :type="row.quoted ? 'primary' : 'warning'">
+                                {{ row.quoted ? '待比价定标' : supplierAccount ? '待我报价' : '待收报价' }}
+                            </el-tag>
+                        </template>
+                    </VxeColumn>
+                </VxeTable>
+                <el-button v-if="failed" class="retry" @click="loadDashboard">重新加载</el-button>
+            </section>
+            <div v-if="dashboard" class="chart-grid">
+                <DashboardChart title="近 7 天询报价趋势" :trend="dashboard.trend" />
+                <DashboardChart title="询价明细状态分布" :distribution="distribution" />
+            </div>
+        </template>
     </div>
 </template>
-<style>
-.welcome-card {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 16px;
-    padding: 24px;
-    border-radius: var(--app-radius);
-    background: var(--app-surface);
-    box-shadow: var(--app-shadow-card);
-}
-.welcome-avatar {
+<style scoped>
+.dashboard,
+.chart-grid {
     display: grid;
-    place-items: center;
-    flex: none;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    font-size: 22px;
-    color: #fff;
-    background: var(--app-primary);
-}
-.welcome-text h2 {
-    margin: 0 0 8px;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 28px;
-    color: var(--app-text);
-}
-.welcome-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    font-size: 14px;
-    color: var(--app-text-muted);
-}
-.meta-divider {
-    width: 1px;
-    height: 14px;
-    background: var(--app-border-strong);
-}
-.stat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 16px;
-    min-height: 110px;
-    margin-bottom: 16px;
+    min-width: 0;
 }
-.stat-card {
-    display: flex;
-    flex-direction: column;
-    padding: 20px 24px 0;
-    border-radius: var(--app-radius);
-    background: var(--app-surface);
-    box-shadow: var(--app-shadow-card);
+.dashboard > *,
+.chart-grid > * {
+    min-width: 0;
 }
-.stat-head {
+.chart-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.retry {
+    margin-top: 12px;
+}
+.inbox header {
     display: flex;
     align-items: center;
     justify-content: space-between;
 }
-.stat-label {
-    font-size: 14px;
-    color: var(--app-text-muted);
-}
-.stat-icon {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--app-primary-soft);
-    color: var(--app-primary);
-    font-size: 14px;
-}
-.stat-value {
-    margin: 4px 0 16px;
-    font-size: 30px;
-    font-weight: 400;
-    line-height: 38px;
-    font-variant-numeric: tabular-nums;
-    color: var(--app-text);
-}
-.stat-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: auto -24px 0;
-    padding: 10px 24px;
-    border-top: 1px solid var(--app-border);
-    font-size: 14px;
-    color: var(--app-text-secondary);
-}
-.stat-link:hover {
-    color: var(--app-primary);
-}
-.stat-link .el-icon {
-    font-size: 12px;
-}
-.stat-empty {
-    grid-column: 1 / -1;
+.inbox h2 {
     margin: 0;
-    color: var(--app-text-muted);
+    font-size: 16px;
 }
-@media (max-width: 700px) {
-    .welcome-card {
-        padding: 16px;
+.inbox header a {
+    color: var(--app-accent);
+    font-size: 13px;
+    font-weight: 500;
+}
+@media (max-width: 850px) {
+    .chart-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
-    .welcome-avatar {
-        width: 44px;
-        height: 44px;
-        font-size: 18px;
-    }
+}
+.shortcuts h2 {
+    margin: 0;
+    font-size: 16px;
+}
+.shortcut-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 12px;
+}
+.shortcut-list a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    color: var(--app-text);
+    border: 1px solid var(--app-border);
+    border-radius: 4px;
+}
+.shortcut-list a:hover {
+    color: var(--app-accent);
+    background: var(--el-color-primary-light-9);
+    text-decoration: none;
+}
+.shortcut-list i {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
 }
 </style>

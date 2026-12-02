@@ -1,0 +1,259 @@
+<script setup lang="ts">
+import { computed, watch, ref } from 'vue';
+import { useFullscreen } from '@vueuse/core';
+import { useRouter } from 'vue-router';
+import dayjs from 'dayjs';
+import { state, t } from '../../api';
+import { changeLanguage } from '../../composables/language';
+import { useNotificationsStore } from '../../store/notifications';
+import { markAllNotificationsRead, markNotificationRead, refreshNotifications } from '../../services/notifications';
+
+defineEmits<{ logout: [] }>();
+const router = useRouter();
+const { isFullscreen, isSupported, toggle } = useFullscreen();
+const notifications = useNotificationsStore();
+const inboxOpen = ref(false);
+const languages = computed(
+    () =>
+        state.config?.localization?.languages?.filter((language: { isDisabled?: boolean }) => !language.isDisabled) ??
+        []
+);
+watch(inboxOpen, (open) => {
+    if (open) void refreshNotifications().catch(() => {});
+});
+async function openNotice(item: { id: string; path: string | null; read: boolean }) {
+    if (!item.read) await markNotificationRead(item.id);
+    inboxOpen.value = false;
+    if (item.path?.startsWith('/app/')) await router.push(item.path);
+}
+</script>
+<template>
+    <div class="topbar-actions">
+        <button
+            v-if="isSupported"
+            type="button"
+            class="tool"
+            :title="isFullscreen ? t('ExitFullscreen', '退出全屏') : t('Fullscreen', '全屏')"
+            :aria-pressed="isFullscreen"
+            @click="toggle()">
+            <i :class="['fa-solid', isFullscreen ? 'fa-compress' : 'fa-expand']" aria-hidden="true"></i>
+        </button>
+        <el-dropdown v-if="languages.length" trigger="click" @command="changeLanguage">
+            <button type="button" class="tool" :aria-label="t('Language', '语言')" :title="t('Language', '语言')">
+                <i class="fa-solid fa-language" aria-hidden="true"></i>
+            </button>
+            <template #dropdown>
+                <el-dropdown-menu>
+                    <el-dropdown-item
+                        v-for="language in languages"
+                        :key="language.name"
+                        :command="language.name"
+                        :disabled="language.name === state.config?.localization.currentLanguage?.name">
+                        {{ language.displayName }}
+                    </el-dropdown-item>
+                </el-dropdown-menu>
+            </template>
+        </el-dropdown>
+        <el-popover
+            v-model:visible="inboxOpen"
+            trigger="click"
+            placement="bottom-end"
+            :width="380"
+            :title="t('Notifications', '通知')">
+            <template #reference>
+                <button
+                    type="button"
+                    class="tool"
+                    :aria-label="
+                        t('Notifications', '通知') + (notifications.unread ? ' (' + notifications.unread + ')' : '')
+                    "
+                    :title="t('Notifications', '通知')">
+                    <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    <span v-if="notifications.unread" class="unread">
+                        {{ notifications.unread > 99 ? '99+' : notifications.unread }}
+                    </span>
+                </button>
+            </template>
+            <div v-if="notifications.unread" class="inbox-actions">
+                <el-button link type="primary" @click="markAllNotificationsRead">全部标为已读</el-button>
+            </div>
+            <ul v-if="notifications.recent.length" class="inbox">
+                <li v-for="item in notifications.recent" :key="item.id">
+                    <button
+                        type="button"
+                        class="notice"
+                        :class="{ 'notice-unread': !item.read }"
+                        @click="openNotice(item)">
+                        <span>{{ item.message }}</span>
+                        <time>{{ dayjs(item.received).format('MM-DD HH:mm') }}</time>
+                    </button>
+                </li>
+            </ul>
+            <span v-else>{{ t('NoNotifications', '暂无通知') }}</span>
+        </el-popover>
+        <el-dropdown trigger="click" placement="bottom-end">
+            <button type="button" class="account" :aria-label="t('Account', '账户')">
+                <span class="avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                <span class="account-name">{{ state.session?.user?.name || state.session?.user?.userName }}</span>
+            </button>
+            <template #dropdown>
+                <el-dropdown-menu class="account-menu">
+                    <li v-if="state.supplierAccess" class="supplier-identity">
+                        <strong>{{ state.supplierAccess.supplierName }}</strong>
+                        <span>{{ state.supplierAccess.isManager ? '主账号' : '子账号' }}</span>
+                        <span v-if="!state.supplierAccess.isManager && state.supplierAccess.primaryUserName">
+                            主账号 {{ state.supplierAccess.primaryUserName }}
+                        </span>
+                    </li>
+                    <el-dropdown-item v-if="state.session?.tenant" disabled>
+                        {{ state.session.tenant.tenancyName }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                        v-if="router.hasRoute('update-password')"
+                        @click="router.push({ name: 'update-password' })">
+                        {{ t('UpdatePassword', '修改密码') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item @click="$emit('logout')">{{ t('Logout', '退出登录') }}</el-dropdown-item>
+                </el-dropdown-menu>
+            </template>
+        </el-dropdown>
+    </div>
+</template>
+<style scoped>
+.topbar-actions,
+.account,
+.tool,
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.topbar-actions {
+    flex: none;
+    gap: 6px;
+}
+.tool,
+.account {
+    position: relative;
+    cursor: pointer;
+    background: transparent;
+    color: var(--app-text);
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+}
+.tool {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+}
+.tool:hover,
+.account:hover {
+    background: var(--app-canvas);
+    color: var(--app-accent);
+}
+.account {
+    gap: 8px;
+    padding: 4px;
+}
+.avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #faf0df;
+    color: #b78448;
+}
+.account-menu {
+    width: max-content;
+    min-width: min(200px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    padding: 8px;
+}
+.account-menu :deep(.el-dropdown-menu__item) {
+    min-height: 38px;
+    padding-inline: 12px;
+    border-radius: 6px;
+}
+.supplier-identity {
+    display: grid;
+    gap: 8px;
+    padding: 12px 12px 14px;
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+    color: var(--app-muted);
+    border-bottom: 1px solid var(--app-border);
+    font-size: 13px;
+    line-height: 1.4;
+}
+.supplier-identity strong {
+    color: var(--app-text);
+    font-size: 15px;
+}
+.account-name {
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.unread {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    min-width: 16px;
+    padding: 0 3px;
+    border: 1px solid white;
+    border-radius: 12px;
+    background: #d64250;
+    color: white;
+    font: 600 10px/15px var(--app-font-family);
+}
+.inbox {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 300px;
+    overflow: auto;
+}
+.inbox li {
+    padding: 8px 0;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--app-border);
+}
+.inbox time {
+    display: block;
+    color: var(--app-muted);
+    font-size: 11px;
+}
+.inbox-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding-bottom: 6px;
+}
+.notice {
+    display: grid;
+    width: 100%;
+    gap: 5px;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: var(--app-text);
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+.notice:hover {
+    color: var(--app-accent);
+}
+.notice-unread {
+    font-weight: 600;
+}
+@media (max-width: 700px) {
+    .account-name {
+        display: none;
+    }
+    .topbar-actions {
+        gap: 2px;
+    }
+}
+</style>

@@ -1,9 +1,46 @@
 import router from './index';
+import { getSupplierAccess } from '../api/supplier-members';
+import { hasSupplierRole, state } from '../api';
 import { fetchNavigation } from '../api/navigation';
 import { pinia } from '../store';
 import { collectPages, useNavigationStore } from '../store/navigation';
 
 const pages = {
+    'supplier-members': { component: () => import('../views/supplier-members/supplier-members.vue') },
+    'supplier-inquiries': { component: () => import('../views/supplier-inquiries/supplier-inquiries.vue') },
+    'supplier-offers': { component: () => import('../views/supplier-offers/supplier-offers.vue') },
+    'purchase-inquiries': {
+        component: () => import('../views/purchase-inquiries/purchase-inquiries.vue'),
+        permission: 'Pages.PurchaseInquiries',
+    },
+    'issue-inquiry': {
+        component: () => import('../views/issue-inquiry/issue-inquiry.vue'),
+        permission: 'Pages.PurchaseInquiries',
+    },
+    'edit-inquiry': {
+        component: () => import('../views/issue-inquiry/issue-inquiry.vue'),
+        permission: 'Pages.PurchaseInquiries',
+    },
+    'offer-history': {
+        component: () => import('../views/offer-history/offer-history.vue'),
+        permission: 'Pages.PurchaseInquiries',
+    },
+    'compare-offers': {
+        component: () => import('../views/compare-offers/compare-offers.vue'),
+        permission: 'Pages.PurchaseInquiries',
+    },
+    'award-archive': {
+        component: () => import('../views/award-archive/award-archive.vue'),
+        permission: 'Pages.PurchaseInquiries',
+    },
+    'product-catalog': {
+        component: () => import('../views/product-catalog/product-catalog.vue'),
+        permission: 'Pages.Products',
+    },
+    'supplier-catalog': {
+        component: () => import('../views/supplier-catalog/supplier-catalog.vue'),
+        permission: 'Pages.Suppliers',
+    },
     home: { component: () => import('../views/home/home.vue') },
     users: { component: () => import('../views/users/users.vue'), permission: 'Pages.Users' },
     roles: { component: () => import('../views/roles/roles.vue'), permission: 'Pages.Roles' },
@@ -16,11 +53,20 @@ function getPage(name: string) {
     return pages[name as keyof typeof pages];
 }
 
-export async function initializeNavigation() {
+export async function initializeNavigation(supplier = false) {
     const store = useNavigationStore(pinia);
     if (store.items) return;
 
-    const items = await fetchNavigation();
+    const [navigationItems, access] = await Promise.all([
+        fetchNavigation(supplier),
+        supplier && hasSupplierRole() ? getSupplierAccess().catch(() => null) : null,
+    ]);
+    state.supplierAccess = access;
+    const filterManagerPages = (items: typeof navigationItems): typeof navigationItems =>
+        items
+            .filter((item) => item.type !== 'page' || !item.supplierManager || access?.isManager)
+            .map((item) => (item.type === 'group' ? { ...item, children: filterManagerPages(item.children) } : item));
+    const items = filterManagerPages(navigationItems);
     const records = collectPages(items);
     const names = new Set<string>();
     const paths = new Set<string>();

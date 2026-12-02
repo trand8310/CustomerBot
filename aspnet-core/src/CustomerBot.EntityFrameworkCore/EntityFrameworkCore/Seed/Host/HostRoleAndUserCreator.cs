@@ -75,7 +75,6 @@ public class HostRoleAndUserCreator
                 TenantId = null,
                 UserName = AbpUserBase.AdminUserName,
                 Name = "admin",
-                Surname = "admin",
                 EmailAddress = "admin@aspnetboilerplate.com",
                 IsEmailConfirmed = true,
                 IsActive = true

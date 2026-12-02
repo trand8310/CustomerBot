@@ -1,4 +1,4 @@
-﻿using Abp.Auditing;
+using Abp.Auditing;
 using CustomerBot.Sessions.Dto;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -27,7 +27,9 @@ public class SessionAppService : CustomerBotAppServiceBase, ISessionAppService
 
         if (AbpSession.UserId.HasValue)
         {
-            output.User = ObjectMapper.Map<UserLoginInfoDto>(await GetCurrentUserAsync());
+            var user = await GetCurrentUserAsync();
+            output.User = ObjectMapper.Map<UserLoginInfoDto>(user);
+            output.User.Name = user.GetDisplayName();
         }
 
         return output;

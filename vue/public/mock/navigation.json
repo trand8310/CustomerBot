@@ -5,32 +5,174 @@
         "path": "home",
         "titleKey": "HomePage",
         "title": "首页",
-        "icon": "HomeFilled",
+        "icon": "fa-house",
         "topbar": true
     },
     {
-        "type": "page",
-        "page": "users",
-        "path": "users",
-        "titleKey": "Users",
-        "title": "用户",
-        "icon": "User"
+        "type": "group",
+        "id": "supplier-quotations",
+        "title": "报价管理",
+        "icon": "fa-file-invoice-dollar",
+        "audience": "supplier",
+        "children": [
+            {
+                "type": "page",
+                "page": "supplier-inquiries",
+                "path": "supplier-inquiries",
+                "title": "受邀询价",
+                "icon": "fa-envelope-open-text"
+            },
+            {
+                "type": "page",
+                "page": "supplier-offers",
+                "path": "supplier-offers",
+                "title": "报价记录",
+                "icon": "fa-clock-rotate-left"
+            },
+            {
+                "type": "page",
+                "page": "supplier-members",
+                "path": "supplier-members",
+                "title": "成员管理",
+                "icon": "fa-users-gear",
+                "supplierManager": true
+            }
+        ]
     },
     {
-        "type": "page",
-        "page": "roles",
-        "path": "roles",
-        "titleKey": "Roles",
-        "title": "角色",
-        "icon": "Key"
+        "type": "group",
+        "id": "inquiry-management",
+        "title": "询价管理",
+        "titleKey": "InquiryManagement",
+        "icon": "fa-clipboard-list",
+        "children": [
+            {
+                "type": "page",
+                "page": "issue-inquiry",
+                "path": "issue-inquiry",
+                "title": "发起询价",
+                "icon": "fa-paper-plane"
+            },
+            {
+                "type": "page",
+                "page": "purchase-inquiries",
+                "path": "purchase-inquiries",
+                "title": "询价列表",
+                "icon": "fa-clipboard-list"
+            },
+            {
+                "type": "page",
+                "page": "edit-inquiry",
+                "path": "edit-inquiry",
+                "title": "修改询价",
+                "icon": "fa-pen-to-square",
+                "menu": false
+            }
+        ]
     },
     {
-        "type": "page",
-        "page": "tenants",
-        "path": "tenants",
-        "titleKey": "Tenants",
-        "title": "租户",
-        "icon": "OfficeBuilding"
+        "type": "group",
+        "id": "quotation-management",
+        "title": "厂商报价",
+        "titleKey": "SupplierQuotations",
+        "icon": "fa-file-invoice-dollar",
+        "children": [
+            {
+                "type": "page",
+                "page": "offer-history",
+                "path": "offer-history",
+                "title": "报价列表",
+                "icon": "fa-clock-rotate-left"
+            }
+        ]
+    },
+    {
+        "type": "group",
+        "id": "award-management",
+        "titleKey": "AwardManagement",
+        "icon": "fa-scale-balanced",
+        "title": "比价与定标",
+        "children": [
+            {
+                "type": "page",
+                "page": "compare-offers",
+                "path": "compare-offers",
+                "title": "逐项比价",
+                "icon": "fa-scale-balanced"
+            },
+            {
+                "type": "page",
+                "page": "award-archive",
+                "path": "award-archive",
+                "title": "定标管理",
+                "icon": "fa-box-archive"
+            }
+        ]
+    },
+    {
+        "type": "group",
+        "id": "product-management",
+        "title": "产品管理",
+        "titleKey": "ProductManagement",
+        "icon": "fa-boxes-stacked",
+        "children": [
+            {
+                "type": "page",
+                "page": "product-catalog",
+                "path": "product-catalog",
+                "title": "产品列表",
+                "icon": "fa-boxes-stacked"
+            }
+        ]
+    },
+    {
+        "type": "group",
+        "id": "partner-management",
+        "title": "厂商管理",
+        "titleKey": "PartnerManagement",
+        "icon": "fa-industry",
+        "children": [
+            {
+                "type": "page",
+                "page": "supplier-catalog",
+                "path": "supplier-catalog",
+                "title": "厂商列表",
+                "icon": "fa-industry"
+            }
+        ]
+    },
+    {
+        "type": "group",
+        "id": "system-management",
+        "title": "系统管理",
+        "titleKey": "SystemManagement",
+        "icon": "fa-gears",
+        "children": [
+            {
+                "type": "page",
+                "page": "users",
+                "path": "users",
+                "titleKey": "Users",
+                "title": "用户",
+                "icon": "fa-users"
+            },
+            {
+                "type": "page",
+                "page": "roles",
+                "path": "roles",
+                "titleKey": "Roles",
+                "title": "角色",
+                "icon": "fa-masks-theater"
+            },
+            {
+                "type": "page",
+                "page": "tenants",
+                "path": "tenants",
+                "titleKey": "Tenants",
+                "title": "租户",
+                "icon": "fa-building"
+            }
+        ]
     },
     {
         "type": "page",
@@ -38,6 +180,7 @@
         "path": "update-password",
         "titleKey": "UpdatePassword",
         "title": "修改密码",
+        "icon": "fa-key",
         "menu": false
     }
 ]

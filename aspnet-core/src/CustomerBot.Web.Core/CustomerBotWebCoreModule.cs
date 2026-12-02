@@ -13,6 +13,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Text;
+using Abp.Threading.BackgroundWorkers;
+using CustomerBot.Procurement;
 
 namespace CustomerBot
 {
@@ -69,6 +71,7 @@ namespace CustomerBot
 
         public override void PostInitialize()
         {
+            IocManager.Resolve<IBackgroundWorkerManager>().Add(IocManager.Resolve<InquiryDeadlineReminderWorker>());
             IocManager.Resolve<ApplicationPartManager>()
                 .AddApplicationPartsIfNotAddedBefore(typeof(CustomerBotWebCoreModule).Assembly);
         }

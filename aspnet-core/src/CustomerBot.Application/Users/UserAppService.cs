@@ -1,4 +1,4 @@
-﻿using Abp.Application.Services;
+using Abp.Application.Services;
 using Abp.Application.Services.Dto;
 using Abp.Authorization;
 using Abp.Domain.Entities;
@@ -13,6 +13,7 @@ using CustomerBot.Authorization;
 using CustomerBot.Authorization.Roles;
 using CustomerBot.Authorization.Users;
 using CustomerBot.Roles.Dto;
+using CustomerBot.Suppliers;
 using CustomerBot.Users.Dto;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,8 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly IAbpSession _abpSession;
     private readonly LogInManager _logInManager;
+    private readonly IRepository<Supplier> _suppliers;
+    private readonly IRepository<SupplierMember> _supplierMembers;
 
     public UserAppService(
         IRepository<User, long> repository,
@@ -41,7 +44,9 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
         IRepository<Role> roleRepository,
         IPasswordHasher<User> passwordHasher,
         IAbpSession abpSession,
-        LogInManager logInManager)
+        LogInManager logInManager,
+        IRepository<Supplier> suppliers,
+        IRepository<SupplierMember> supplierMembers)
         : base(repository)
     {
         _userManager = userManager;
@@ -50,6 +55,64 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
         _passwordHasher = passwordHasher;
         _abpSession = abpSession;
         _logInManager = logInManager;
+        _suppliers = suppliers;
+        _supplierMembers = supplierMembers;
+    }
+
+    public override async Task<PagedResultDto<UserDto>> GetAllAsync(PagedUserResultRequestDto input)
+    {
+        var result = await base.GetAllAsync(input);
+        await LoadSupplierAccounts(result.Items);
+        return result;
+    }
+
+    public override async Task<UserDto> GetAsync(EntityDto<long> input)
+    {
+        var result = await base.GetAsync(input);
+        await LoadSupplierAccounts(new[] { result });
+        return result;
+    }
+
+    private async Task LoadSupplierAccounts(IReadOnlyCollection<UserDto> users)
+    {
+        if (users.Count == 0) return;
+
+        var ids = users.Select(user => user.Id).ToArray();
+        var tenantId = AbpSession.TenantId;
+        var primaryAccounts = await _suppliers.GetAll()
+            .Where(supplier => supplier.TenantId == tenantId &&
+                supplier.AccountUserId.HasValue && ids.Contains(supplier.AccountUserId.Value))
+            .ToDictionaryAsync(supplier => supplier.AccountUserId.Value, supplier => new UserSupplierAccountDto
+            {
+                SupplierId = supplier.Id,
+                SupplierName = supplier.Name,
+                IsPrimary = true
+            });
+
+        var memberAccounts = await _supplierMembers.GetAll()
+            .Where(member => member.TenantId == tenantId && ids.Contains(member.UserId) &&
+                member.Supplier.TenantId == tenantId && !member.Supplier.IsDeleted)
+            .Select(member => new
+            {
+                member.UserId,
+                Account = new UserSupplierAccountDto
+                {
+                    SupplierId = member.SupplierId,
+                    SupplierName = member.Supplier.Name,
+                    PrimaryUserName = member.Supplier.AccountUser == null ||
+                        member.Supplier.AccountUser.IsDeleted || member.Supplier.AccountUser.TenantId != tenantId
+                        ? null : member.Supplier.AccountUser.UserName
+                }
+            })
+            .ToDictionaryAsync(member => member.UserId, member => member.Account);
+
+        foreach (var user in users)
+        {
+            if (primaryAccounts.TryGetValue(user.Id, out var primary))
+                user.SupplierAccount = primary;
+            else if (memberAccounts.TryGetValue(user.Id, out var member))
+                user.SupplierAccount = member;
+        }
     }
 
     public override async Task<UserDto> CreateAsync(CreateUserDto input)
@@ -135,13 +198,19 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
     protected override User MapToEntity(CreateUserDto createInput)
     {
         var user = ObjectMapper.Map<User>(createInput);
+        user.Name = createInput.Name.Trim();
         user.SetNormalizedNames();
         return user;
     }
 
     protected override void MapToEntity(UserDto input, User user)
     {
+        var name = input.Name.Trim();
+        var retainLegacyName = name == user.GetDisplayName();
+        var storedName = user.Name;
         ObjectMapper.Map(input, user);
+        user.Name = retainLegacyName ? storedName : name;
+        if (!retainLegacyName) user.Surname = string.Empty;
         user.SetNormalizedNames();
     }
 
@@ -152,6 +221,7 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
         var roles = _roleManager.Roles.Where(r => roleIds.Contains(r.Id)).Select(r => r.NormalizedName);
 
         var userDto = base.MapToEntityDto(user);
+        userDto.Name = userDto.FullName = user.GetDisplayName();
         userDto.RoleNames = roles.ToArray();
 
         return userDto;
@@ -160,7 +230,11 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
     protected override IQueryable<User> CreateFilteredQuery(PagedUserResultRequestDto input)
     {
         return Repository.GetAllIncluding(x => x.Roles)
-            .WhereIf(!input.Keyword.IsNullOrWhiteSpace(), x => x.UserName.Contains(input.Keyword) || x.Name.Contains(input.Keyword) || x.EmailAddress.Contains(input.Keyword))
+            .WhereIf(!input.Keyword.IsNullOrWhiteSpace(), x => x.UserName.Contains(input.Keyword) ||
+                x.Name.Contains(input.Keyword) || x.Surname.Contains(input.Keyword) ||
+                (x.Surname + x.Name).Contains(input.Keyword) ||
+                (x.Name + " " + x.Surname).Contains(input.Keyword) ||
+                x.EmailAddress.Contains(input.Keyword))
             .WhereIf(input.IsActive.HasValue, x => x.IsActive == input.IsActive);
     }
 

@@ -1,37 +1,47 @@
-import { ref, onMounted, type Ref } from 'vue';
+import { ref, shallowRef, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { t } from '../api';
-import type { CrudApi, CrudEntity } from '../api/crud';
-import type { EntityDto } from '../api/types';
-
-export interface ManagementOptions<TDto> {
-    kind: CrudEntity;
-    api: CrudApi<TDto, never>;
-    /** Localization key for the delete confirmation; `{0}` receives the row's name. */
+import { useWorkspaceTabs } from '../store/workspace-tabs';
+import type { crudApi } from '../api/crud';
+export interface ManagementOptions {
+    kind: 'User' | 'Role' | 'Tenant' | 'Product' | 'Supplier';
+    api: ReturnType<typeof crudApi>;
     warningKey: string;
-    /** Name shown in the delete confirmation. */
-    label: (row: TDto) => string;
 }
-
-/** Payload of Element Plus' table `sort-change` event (order is 'ascending', 'descending' or null). */
-export interface SortChange {
-    prop: string;
-    order: string | null;
-}
-
-export function useManagement<TDto extends EntityDto>(options: ManagementOptions<TDto>) {
-    const route = useRoute(),
-        busy = ref(false),
-        rows = ref([]) as Ref<TDto[]>,
+export function useManagement<Row = any>(options: ManagementOptions) {
+    const route = useRoute();
+    const tab = useWorkspaceTabs().tabs.find((item) => item.name === route.name);
+    const saved = tab?.list;
+    const busy = ref(false),
+        rows = shallowRef<Row[]>([]),
         total = ref(0),
-        pageNum = ref(1),
-        pageSize = ref(10),
-        keyword = ref(String(route.query[options.kind === 'User' ? 'filterText' : 'keyword'] || '')),
-        active = ref<boolean | ''>(''),
-        sort = ref('');
-
+        pageNum = ref(saved?.pageNum ?? 1),
+        pageSize = ref(saved?.pageSize ?? 10),
+        keyword = ref(saved?.keyword ?? String(route.query[options.kind === 'User' ? 'filterText' : 'keyword'] || '')),
+        active = ref<boolean | '' | undefined>(saved?.active ?? ''),
+        sort = ref(saved?.sort ?? '');
+    const [prop, direction] = sort.value.split(' ');
+    const defaultSort = prop
+        ? { field: prop, order: direction === 'ASC' ? ('asc' as const) : ('desc' as const) }
+        : undefined;
+    watch(
+        [pageNum, pageSize, keyword, active, sort],
+        () => {
+            if (tab)
+                tab.list = {
+                    pageNum: pageNum.value,
+                    pageSize: pageSize.value,
+                    keyword: keyword.value,
+                    active: active.value ?? '',
+                    sort: sort.value,
+                };
+        },
+        { flush: 'sync' }
+    );
+    let requestId = 0;
     async function list() {
+        const currentRequest = ++requestId;
         busy.value = true;
         try {
             const r = await options.api.getAll({
@@ -41,18 +51,19 @@ export function useManagement<TDto extends EntityDto>(options: ManagementOptions
                 SkipCount: (pageNum.value - 1) * pageSize.value,
                 MaxResultCount: pageSize.value,
             });
-            rows.value = r.items ?? [];
-            total.value = r.totalCount ?? 0;
+            if (currentRequest !== requestId) return;
+            rows.value = r.items || [];
+            total.value = r.totalCount || 0;
         } finally {
-            busy.value = false;
+            if (currentRequest === requestId) busy.value = false;
         }
     }
     function search() {
         pageNum.value = 1;
         return list();
     }
-    function sorting({ prop, order }: SortChange) {
-        sort.value = order ? `${prop} ${order === 'ascending' ? 'ASC' : 'DESC'}` : '';
+    function sorting({ field, order }: { field: string; order: 'asc' | 'desc' | '' | null }) {
+        sort.value = order ? `${field} ${order === 'asc' ? 'ASC' : 'DESC'}` : '';
         return search();
     }
     function clearFilters() {
@@ -60,11 +71,15 @@ export function useManagement<TDto extends EntityDto>(options: ManagementOptions
         active.value = '';
         return search();
     }
-    async function remove(row: TDto) {
+    async function remove(row: any) {
         try {
-            await ElMessageBox.confirm(t(options.warningKey, options.label(row)), t('Delete'), { type: 'warning' });
+            await ElMessageBox.confirm(
+                t(options.warningKey, '确定删除 {0} 吗？', row.fullName || row.displayName || row.name || row.userName),
+                t('Delete', '删除'),
+                { type: 'warning' }
+            );
             await options.api.delete(row.id);
-            ElMessage.success(t('SuccessfullyDeleted'));
+            ElMessage.success(t('SuccessfullyDeleted', '删除成功'));
             await list();
         } catch (e) {
             if (e !== 'cancel' && e !== 'close') throw e;
@@ -81,6 +96,7 @@ export function useManagement<TDto extends EntityDto>(options: ManagementOptions
         active,
         list,
         search,
+        defaultSort,
         sorting,
         clearFilters,
         remove,

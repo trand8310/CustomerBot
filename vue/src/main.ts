@@ -1,13 +1,15 @@
 import { createApp } from 'vue';
 import router from './router';
-import elementPlus from './plugins/element-plus';
-import { i18n } from './locales';
-import 'admin-lte/dist/css/adminlte.min.css';
-// Design tokens and vendor overrides; must come after the vendor stylesheets.
-import './styles/theme.css';
+import ElementPlus from 'element-plus';
+import { VxeUI } from 'vxe-table';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import 'element-plus/dist/index.css';
+import 'vxe-table/lib/style.css';
 
 import App from './app.vue';
 import { pinia } from './store';
+import { i18n } from './locales';
+VxeUI.setConfig({ table: { rowConfig: { isCurrent: true }, columnConfig: { resizable: true } } });
 
-const app = createApp(App).use(pinia).use(i18n).use(router).use(elementPlus);
+const app = createApp(App).use(pinia).use(i18n).use(router).use(ElementPlus);
 router.isReady().then(() => app.mount('#app'));

@@ -1,4 +1,4 @@
-﻿using Abp.Application.Services.Dto;
+using Abp.Application.Services.Dto;
 using Abp.AutoMapper;
 using CustomerBot.Authorization.Users;
 
@@ -8,8 +8,6 @@ namespace CustomerBot.Sessions.Dto;
 public class UserLoginInfoDto : EntityDto<long>
 {
     public string Name { get; set; }
-
-    public string Surname { get; set; }
 
     public string UserName { get; set; }
 

@@ -1,37 +1,45 @@
 import axios from 'axios';
 import { ElMessage } from 'element-plus';
-import { apiBaseUrl, appBaseUrlTemplate } from '../config';
 import { pinia, useSessionStore } from '../store';
-import { loadMessages, t, tOr } from '../locales';
-import { errorMessage, isUnauthorized, type AbpEnvelope } from '../utils/errors';
-import { resolveTenancyName } from '../utils/tenancy';
-import { accessToken, clearToken, endExpiredSession, scheduleExpiry, tokenStatus, watchAuthAcrossTabs } from './auth';
-import { readItem, storageKeys, writeItem } from './storage';
-import {
-    TenantAvailabilityState,
-    type IsTenantAvailableOutput,
-    type SessionInfo,
-    type UserConfiguration,
-} from './types';
-
-export { t, tOr };
-
+import { i18n, loadMessages } from '../locales';
+const base = (import.meta.env.VITE_API_BASE_URL || 'https://localhost:44311').replace(/\/$/, '');
 export const state = useSessionStore(pinia);
-
-export interface RequestOptions {
-    method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
-    data?: unknown;
-    params?: object;
-    /** Skip the automatic error toast, for callers that report errors themselves. */
-    silent?: boolean;
+export function cookie(name: string): string {
+    return (
+        document.cookie
+            .split('; ')
+            .find((x) => x.startsWith(name + '='))
+            ?.split('=')
+            .slice(1)
+            .join('=') || ''
+    );
 }
-
-export async function api<T>(path: string, { method = 'GET', data, params, silent }: RequestOptions = {}): Promise<T> {
-    // An expired token is never sent; the session ends and the user is sent back to login.
-    if (tokenStatus() === 'expired') endExpiredSession();
-    const token = accessToken();
-    const tenant = readItem(storageKeys.tenantId);
-    const culture = readItem(storageKeys.culture);
+export function hasSupplierRole(): boolean {
+    if (!state.session?.user) return false;
+    try {
+        const payload = decodeURIComponent(cookie('Abp.AuthToken')).split('.')[1];
+        const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+        const roles = claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? claims.role;
+        return [roles].flat().includes('Supplier');
+    } catch {
+        return false;
+    }
+}
+export function setCookie(name: string, value: string | number, maxAge?: number) {
+    document.cookie = `${name}=${encodeURIComponent(value)}; path=/; SameSite=Lax${maxAge !== undefined ? `; max-age=${maxAge}` : ''}`;
+}
+export async function api(
+    path: string,
+    {
+        method = 'GET',
+        data,
+        params,
+        background = false,
+    }: { background?: boolean; method?: string; data?: unknown; params?: Record<string, unknown> } = {}
+): Promise<any> {
+    const token = decodeURIComponent(cookie('Abp.AuthToken'));
+    const tenant = decodeURIComponent(cookie('Abp.TenantId'));
+    const culture = decodeURIComponent(cookie('Abp.Localization.CultureName'));
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -40,62 +48,70 @@ export async function api<T>(path: string, { method = 'GET', data, params, silen
     if (tenant) headers['Abp.TenantId'] = tenant;
     if (culture) headers['.AspNetCore.Culture'] = `c=${culture}|uic=${culture}`;
     try {
-        const response = await axios.request<unknown>({
-            url: apiBaseUrl + path,
+        const response = await axios.request({
+            url: base + path,
+            timeout: background ? 10000 : undefined,
             method,
             data,
             params: Object.fromEntries(
-                Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
+                Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
             ),
             headers,
         });
-        const body = response.data;
-        const envelope = body && typeof body === 'object' ? (body as AbpEnvelope<T>) : undefined;
-        if (envelope?.success === false)
-            throw Object.assign(new Error(envelope.error?.message || 'Request failed'), { abp: envelope });
-        if (envelope && Object.hasOwn(envelope, 'result')) return envelope.result as T;
-        return body as T;
-    } catch (error) {
-        // 401 with a token: the server no longer accepts it (expired, revoked or signing key changed).
-        if (isUnauthorized(error) && token) endExpiredSession();
-        if (!silent) ElMessage.error(errorMessage(error, t('NetworkRequestFailed')));
+        const result = response.data;
+        if (result?.success === false)
+            throw Object.assign(new Error(result.error?.message || 'Request failed'), { abp: result });
+        return result && Object.prototype.hasOwnProperty.call(result, 'result') ? result.result : result;
+    } catch (error: any) {
+        const result = error.response?.data || error.abp;
+        const details = result?.error?.validationErrors?.map((x: any) => x.message).join('\n');
+        const message = details || result?.error?.details || result?.error?.message || error.message || '网络请求失败';
+        if ((error.response?.status === 401 || result?.unAuthorizedRequest) && token) {
+            setCookie('Abp.AuthToken', '', 0);
+            setCookie('enc_auth_token', '', 0);
+            if (!location.pathname.startsWith('/account/')) location.assign('/account/login');
+        }
+        if (!background) ElMessage.error(message);
         throw error;
     }
 }
-
-/** Calls an ABP application service: /api/services/app/{name}/{action}. */
-export function service<T>(name: string, action: string, options?: RequestOptions): Promise<T> {
-    return api<T>(`/api/services/app/${name}/${action}`, options);
-}
-
-export async function initialize(): Promise<void> {
-    const tenantName = resolveTenancyName(location.href, appBaseUrlTemplate);
+export const service = (name: string, action: string, options?: Parameters<typeof api>[1]) =>
+    api(`/api/services/app/${name}/${action}`, options);
+export async function initialize() {
+    const template = import.meta.env.VITE_APP_BASE_URL || '';
+    let tenantName = new URLSearchParams(location.search).get('abp_tenancy_name');
+    if (template.includes('{TENANCY_NAME}')) {
+        const [prefix, suffix] = template.split('{TENANCY_NAME}');
+        if (location.href.startsWith(prefix)) {
+            const rest = location.href.slice(prefix.length);
+            const end = rest.indexOf(suffix);
+            if (end > 0) tenantName = rest.slice(0, end);
+        }
+    }
     if (tenantName) {
-        const tenant = await service<IsTenantAvailableOutput>('Account', 'IsTenantAvailable', {
+        const tenant = await service('Account', 'IsTenantAvailable', {
             method: 'POST',
             data: { tenancyName: tenantName },
         });
-        if (tenant.state === TenantAvailabilityState.Available && tenant.tenantId !== undefined)
-            writeItem(storageKeys.tenantId, String(tenant.tenantId));
+        if (tenant.state === 1) setCookie('Abp.TenantId', tenant.tenantId);
     }
-    state.config = await api<UserConfiguration>('/AbpUserConfiguration/GetAll');
+    state.config = await api('/AbpUserConfiguration/GetAll');
     if (state.config) loadMessages(state.config);
-    state.session = await service<SessionInfo>('Session', 'GetCurrentLoginInformations');
-    if (state.session?.user) {
-        scheduleExpiry();
-        watchAuthAcrossTabs();
-    }
+    state.session = await service('Session', 'GetCurrentLoginInformations');
 }
-
-/**
- * Whether the current user holds `name`. This only controls what the UI shows;
- * the backend must still authorize every request.
- */
-export function permitted(name: string): boolean {
+export function t(key: string, fallback?: string, ...args: any[]) {
+    if (i18n.global.te(key)) return String(i18n.global.t(key, args));
+    let value = fallback || key;
+    args.forEach((arg, i) => {
+        value = value.replaceAll(`{${i}}`, arg);
+    });
+    return value;
+}
+export function permitted(name: string) {
     return !!state.config?.auth?.grantedPermissions?.[name];
 }
-
-export function logout(): void {
-    clearToken();
+export function logout() {
+    setCookie('Abp.AuthToken', '', 0);
+    setCookie('enc_auth_token', '', 0);
     location.href = '/account/login';
 }
