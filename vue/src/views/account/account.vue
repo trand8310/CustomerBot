@@ -74,7 +74,7 @@ async function register() {
 }
 </script>
 <template>
-    <div>
+    <div class="account-page">
         <main class="account-shell">
             <section class="brand-stage">
                 <div class="brand-wordmark">
@@ -84,8 +84,38 @@ async function register() {
                 <div class="brand-intro">
                     <span class="brand-kicker">CUSTOMERBOT / PROCUREMENT</span>
                     <h2>{{ t('QuotationManagementSystem', '报价管理系统') }}</h2>
-                    <p>PROCUREMENT · QUOTATION · COLLABORATION</p>
+                    <p>{{ t('AccountWorkflowSlogan', '从需求到生产，让每一次协作更高效') }}</p>
                 </div>
+                <section class="business-workflow" :aria-label="t('AccountWorkflow', '业务协同流程')">
+                    <div class="workflow-header">
+                        <span>{{ t('AccountWorkflow', '业务协同流程') }}</span>
+                        <span class="workflow-header-caption">CONNECTED WORKFLOW</span>
+                    </div>
+                    <div class="workflow-nodes">
+                        <div class="workflow-track" aria-hidden="true"><span class="workflow-packet"></span></div>
+                        <div v-for="(step, index) in [
+                            { title: t('AccountWorkflowInquiry', '询价'), code: 'RFQ', icon: 'fa-file-lines', description: t('AccountWorkflowInquiryDescription', '需求发布') },
+                            { title: t('AccountWorkflowQuotation', '报价'), code: 'QUOTATION', icon: 'fa-calculator', description: t('AccountWorkflowQuotationDescription', '快速响应') },
+                            { title: t('AccountWorkflowPurchase', '采购'), code: 'PURCHASE', icon: 'fa-cart-shopping', description: t('AccountWorkflowPurchaseDescription', '订单协同') },
+                            { title: t('AccountWorkflowProduction', '生产'), code: 'PRODUCTION', icon: 'fa-industry', description: t('AccountWorkflowProductionDescription', '制造执行') },
+                            { title: t('AccountWorkflowDelivery', '交付'), code: 'DELIVERY', icon: 'fa-truck', description: t('AccountWorkflowDeliveryDescription', '完成闭环') }
+                        ]" :key="step.code" class="workflow-node" :style="{ '--step-delay': `${index * 1.6}s` }">
+                            <div class="workflow-icon" aria-hidden="true">
+                                <i class="fa-solid" :class="step.icon"></i>
+                                <span class="workflow-check"><i class="fa-solid fa-check"></i></span>
+                            </div>
+                            <strong>{{ step.title }}</strong>
+                            <small>{{ step.code }}</small>
+                            <span class="workflow-description">{{ step.description }}</span>
+                        </div>
+                    </div>
+                    <div class="workflow-progress" aria-hidden="true"><span></span></div>
+                    <div class="workflow-benefits">
+                        <span><i class="fa-solid fa-bolt" aria-hidden="true"></i>{{ t('AccountWorkflowFastResponse', '快速响应') }}</span>
+                        <span><i class="fa-solid fa-link" aria-hidden="true"></i>{{ t('AccountWorkflowEfficientCollaboration', '高效协同') }}</span>
+                        <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ t('AccountWorkflowClosedLoop', '全程闭环') }}</span>
+                    </div>
+                </section>
                 <div class="drawing production-drawing" aria-hidden="true">
                     <svg class="production-scene" viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" focusable="false">
                         <defs>
@@ -614,11 +644,154 @@ async function register() {
     margin-top: 23px;
 }
 
+/* Connected RFQ-to-delivery business workflow */
+.brand-intro { margin-top: clamp(4px, 2vh, 24px); }
+.brand-intro h2 { margin: 12px 0; }
+.brand-intro p { font-size: clamp(12px, 1.1vw, 16px); letter-spacing: 0.05em; }
+.business-workflow {
+    position: relative;
+    z-index: 2;
+    margin: 30px clamp(20px, 3.5vw, 58px) 0;
+    padding: clamp(14px, 1.8vw, 26px);
+    border: 1px solid #8abce52b;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #294d715c, #112b465c);
+    box-shadow: 0 14px 40px #06132129;
+    animation: account-enter 850ms 250ms ease-out both;
+}
+.workflow-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #e3efff;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 26px;
+}
+.workflow-header-caption { font-size: 9px; font-weight: 500; letter-spacing: 0.12em; color: #96b6d3; }
+.workflow-nodes {
+    --node-size: clamp(32px, 3.6vw, 54px);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    position: relative;
+    direction: ltr;
+}
+.workflow-track {
+    position: absolute;
+    top: calc(var(--node-size) / 2);
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: #668eb365;
+    border-radius: 2px;
+}
+.workflow-packet {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #e3faff;
+    box-shadow: 0 0 8px #7de6ff, 0 0 18px 5px #5fd7ff65;
+    animation: workflow-data-travel 8s linear infinite;
+}
+.workflow-node {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    padding: 0 2px;
+}
+.workflow-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--node-size);
+    height: var(--node-size);
+    border: 1px solid #6992b6;
+    border-radius: 13px;
+    color: #c3dbf2;
+    background: #203e5d;
+    font-size: clamp(14px, 1.6vw, 22px);
+    margin-bottom: 7px;
+    animation: workflow-node-active 8s var(--step-delay) ease-in-out infinite;
+}
+.workflow-check {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    width: 17px;
+    height: 17px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 2px solid #17334f;
+    color: #12382b;
+    background: #8cebc0;
+    font-size: 8px;
+    opacity: 0;
+    animation: workflow-check-active 8s var(--step-delay) ease-in-out infinite;
+}
+.workflow-node strong { color: #f0f7ff; font-size: clamp(12px, 1.3vw, 18px); font-weight: 600; overflow-wrap: anywhere; }
+.workflow-node small { color: #90b4d3; font-size: clamp(7px, 0.7vw, 10px); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.workflow-description { color: #a9c1d6; font-size: clamp(10px, 0.85vw, 13px); line-height: 1.5; overflow-wrap: anywhere; }
+.workflow-progress { position: relative; height: 3px; overflow: hidden; border-radius: 4px; background: #a3c6e820; margin-top: 25px; }
+.workflow-progress > span { display: block; width: 100%; height: 100%; transform-origin: left center; background: linear-gradient(90deg, #5b9fe8, #86ecc7); animation: workflow-progress-run 8s linear infinite; }
+.workflow-benefits { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 17px; color: #b9d0e7; font-size: clamp(10px, 0.9vw, 13px); }
+.workflow-benefits span { display: inline-flex; align-items: center; gap: 6px; }
+.workflow-benefits i { color: #86d7c4; }
+@keyframes workflow-data-travel {
+    0% { left: 0; transform: translate(-50%, -50%); opacity: 0; }
+    3% { opacity: 1; }
+    80% { left: 100%; transform: translate(-50%, -50%); opacity: 1; }
+    90%, 100% { left: 100%; transform: translate(-50%, -50%); opacity: 0; }
+}
+@keyframes workflow-node-active {
+    0%, 20% { border-color: #90e4ff; color: #ffffff; background: #32739e; box-shadow: 0 0 0 4px #77d8ff18, 0 0 18px #77d8ff55; transform: translateY(-3px); }
+    30%, 100% { border-color: #6992b6; color: #c3dbf2; background: #203e5d; box-shadow: none; transform: translateY(0); }
+}
+@keyframes workflow-check-active {
+    0%, 5% { opacity: 0; transform: scale(0.6); }
+    12%, 72% { opacity: 1; transform: scale(1); }
+    95%, 100% { opacity: 0; transform: scale(0.6); }
+}
+@keyframes workflow-progress-run {
+    0% { transform: scaleX(0); }
+    80%, 92% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+}
+@media (min-width: 761px) and (max-height: 850px) {
+    .brand-wordmark { padding-block: 24px; }
+    .business-workflow { margin-top: 20px; }
+    .workflow-header { margin-bottom: 18px; }
+    .workflow-progress { margin-top: 16px; }
+    .brand-footer { padding-block: 14px; }
+}
+@media (max-width: 760px) {
+    .business-workflow { margin: 0 18px 18px; padding: 15px 10px; }
+    .workflow-nodes { --node-size: 36px; }
+    .workflow-description { display: none; }
+    .workflow-progress { margin-top: 15px; }
+    .workflow-benefits { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .business-workflow, .workflow-packet, .workflow-icon, .workflow-check, .workflow-progress > span { animation: none; }
+    .workflow-packet { display: none; }
+    .workflow-check { opacity: 1; }
+}
+
 /* Animated steel manufacturing line */
 .production-drawing {
     min-width: 0;
-    min-height: 260px;
+    min-height: 160px;
     padding: 0 clamp(12px, 2.5vw, 40px);
+    margin-block: 8px;
     isolation: isolate;
 }
 .production-drawing::before {
@@ -631,6 +804,7 @@ async function register() {
     display: block;
     width: 100%;
     max-width: 760px;
+    max-height: clamp(180px, 32vh, 340px);
     height: auto;
     overflow: visible;
     filter: drop-shadow(0 18px 26px #05132455);
@@ -818,5 +992,120 @@ async function register() {
     .account-tools { top: 20px; inset-inline-end: 24px; }
     .account-card { max-width: 440px; padding: 26px; border-radius: 14px; }
     .account-heading h1 { font-size: 28px; }
+}
+/* Viewport-fit account layout: keep the whole page within the visible screen. */
+.account-page {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.account-shell {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+.brand-stage, .form-stage {
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+}
+.brand-wordmark, .brand-intro, .business-workflow, .brand-footer {
+    flex-shrink: 0;
+}
+.brand-wordmark { padding-block: clamp(16px, 3.5dvh, 42px); }
+.brand-intro { margin-top: clamp(0px, 1.5dvh, 24px); }
+.brand-intro h2 { font-size: clamp(24px, min(3.8vw, 6.5dvh), 58px); }
+.business-workflow {
+    margin-top: clamp(10px, 2.5dvh, 30px);
+    padding-block: clamp(10px, 2dvh, 26px);
+}
+.workflow-header { margin-bottom: clamp(10px, 2.5dvh, 26px); }
+.workflow-nodes { --node-size: clamp(30px, min(3.6vw, 5.8dvh), 54px); }
+.workflow-progress { margin-top: clamp(10px, 2.5dvh, 25px); }
+.workflow-benefits { margin-top: clamp(8px, 1.6dvh, 17px); }
+.production-drawing {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+    margin-block: 4px;
+}
+.production-scene {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 340px;
+    object-fit: contain;
+}
+.brand-footer { padding-block: clamp(10px, 2dvh, 24px); }
+.form-stage {
+    grid-template-rows: minmax(min-content, 1fr);
+    align-items: safe center;
+    padding-block: clamp(56px, 8dvh, 92px) clamp(16px, 4dvh, 48px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+}
+.form-stage::-webkit-scrollbar { display: none; }
+.account-card { min-width: 0; box-sizing: border-box; }
+@media (max-height: 850px) {
+    .account-card { padding-block: clamp(18px, 3dvh, 32px); }
+    .account-emblem { width: 40px; height: 40px; margin-bottom: 12px; }
+    .account-heading h1 { font-size: 28px; margin-bottom: 18px; }
+    .tenant-line { min-height: 36px; padding-block: 6px; margin-bottom: 16px; }
+    .account-card :deep(.el-form-item) { margin-bottom: 18px; }
+    .account-card :deep(.el-input__wrapper) { min-height: 44px; }
+    .login-button { height: 44px; margin-top: 10px; }
+    .login-links { margin-top: 14px; }
+    .account-tools { top: 12px; }
+}
+@media (min-width: 761px) and (max-height: 620px) {
+    .brand-wordmark { padding-block: 12px; }
+    .brand-wordmark i { width: 34px; height: 34px; }
+    .brand-intro h2 { margin-block: 6px; }
+    .workflow-description, .workflow-header-caption { display: none; }
+    .workflow-node { gap: 3px; }
+    .workflow-icon { margin-bottom: 3px; }
+    .brand-footer { padding-block: 8px; }
+    .form-stage { padding-block: 48px 12px; }
+    .account-card { padding-block: 16px; }
+    .account-emblem { display: none; }
+    .account-heading h1 { margin-bottom: 12px; }
+    .tenant-line { margin-bottom: 12px; }
+    .account-card :deep(.el-form-item) { margin-bottom: 16px; }
+}
+@media (max-width: 760px) {
+    .account-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .brand-wordmark { padding: 12px 18px; }
+    .business-workflow { margin: 0 12px 12px; padding: 10px 8px; }
+    .workflow-header { margin-bottom: 10px; }
+    .workflow-nodes { --node-size: 32px; }
+    .workflow-icon { margin-bottom: 2px; }
+    .workflow-progress { margin-top: 10px; }
+    .workflow-benefits { margin-top: 8px; gap: 8px; }
+    .form-stage { padding: 48px 16px 12px; }
+    .account-tools { top: 8px; inset-inline-end: 16px; }
+    .account-card { padding: clamp(16px, 3dvh, 26px); }
+}
+@media (max-width: 760px) and (max-height: 720px) {
+    .workflow-benefits, .workflow-header-caption, .workflow-node small { display: none; }
+    .account-emblem { display: none; }
+    .account-heading h1 { margin-bottom: 12px; }
+    .business-workflow { margin-bottom: 8px; }
+}
+@media (max-height: 480px) {
+    .production-drawing, .brand-footer { display: none; }
+}
+@media (max-width: 760px) and (max-height: 560px) {
+    .business-workflow { display: none; }
 }
 </style>
