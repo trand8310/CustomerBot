@@ -2,6 +2,7 @@
 <localizationDictionary culture="it">
   <texts>
     <text name="HomePage" value="Home page" />
+    <text name="Workbench" value="Area di lavoro" />
     <text name="About" value="Chi siamo" />
     <text name="WelcomeMessage" value="Benvenuti su My New House!" />
 

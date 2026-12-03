@@ -8,6 +8,7 @@ namespace CustomerBot.Procurement;
 
 public interface IPurchaseInquiryAppService : IApplicationService
 {
+    Task<System.Collections.Generic.List<QuoteDto>> GetQuoteSheet(EntityDto input);
     Task<PagedResultDto<PurchaseInquiryDto>> GetAll(InquirySearchInput input);
     Task<PurchaseInquiryDto> Get(EntityDto input);
     Task<List<InquiryChangeDto>> GetChanges(EntityDto input);

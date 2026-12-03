@@ -2,6 +2,7 @@
 <localizationDictionary culture="zh-Hans">
   <texts>
     <text name="HomePage" value="主页" />
+    <text name="Workbench" value="工作台" />
     <text name="About" value="关于我们" />
     <text name="WelcomeMessage" value="欢迎使用 CustomerBot!" />
     <text name="FormIsNotValidMessage" value="部分输入信息不符合要求，请检查并改正.." />

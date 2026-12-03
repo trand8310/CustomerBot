@@ -993,6 +993,31 @@ async function register() {
     .account-card { max-width: 440px; padding: 26px; border-radius: 14px; }
     .account-heading h1 { font-size: 28px; }
 }
+/* Carry the backdrop across both desktop columns. Only the grid texture fades at the seam. */
+@media (min-width: 761px) {
+    .account-shell {
+        --backdrop-direction: 90deg;
+        background:
+            radial-gradient(ellipse at 28% 90%, #40689070, transparent 48%),
+            linear-gradient(var(--backdrop-direction), #101f32 0%, #192f48 35%, #344e68 46%, #657e96 54%, #a7b9c9 62%, #dce5ed 72%, #eff3f8 84%, #f5f7fa 100%);
+    }
+    .account-shell:dir(rtl) { --backdrop-direction: 270deg; }
+    .brand-stage, .form-stage { background: transparent; }
+    .brand-stage::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background-image: linear-gradient(90deg, #a3c6e80c 1px, transparent 1px), linear-gradient(#a3c6e80c 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: linear-gradient(var(--backdrop-direction), black 65%, transparent);
+    }
+    .brand-stage::after {
+        /* The moving highlight would otherwise be clipped at the column edge. */
+        display: none;
+    }
+}
 /* Viewport-fit account layout: keep the whole page within the visible screen. */
 .account-page {
     position: fixed;

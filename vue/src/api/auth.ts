@@ -1,5 +1,5 @@
 import { ElNotification } from 'element-plus';
-import { t } from '../locales';
+import { t } from './index';
 import { createStoredToken, isTokenExpired, parseStoredToken, type StoredToken } from '../utils/token';
 import { readItem, removeItem, storageKeys, writeItem } from './storage';
 import type { AuthenticateResult } from './types';
@@ -85,8 +85,8 @@ export function scheduleExpiry(): void {
             () =>
                 ElNotification({
                     type: 'warning',
-                    title: t('SessionExpiringSoonTitle'),
-                    message: t('SessionExpiringSoon', Math.round(warnBeforeMs / 60_000)),
+                    title: t('SessionExpiringSoonTitle', '登录即将过期'),
+                    message: t('SessionExpiringSoon', '登录将在 {0} 分钟后过期，请先保存工作。', Math.round(warnBeforeMs / 60_000)),
                     duration: 0,
                 }),
             remaining - warnBeforeMs

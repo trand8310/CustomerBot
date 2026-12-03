@@ -51,6 +51,7 @@ public class PurchaseInquiryAppService : ProcurementServiceBase, IPurchaseInquir
     }
 
     public Task<PagedResultDto<QuoteDto>> GetQuotes(QuoteSearchInput input) => Read.History(input);
+    public Task<List<QuoteDto>> GetQuoteSheet(EntityDto input) => Read.Versions(input.Id, sameSheet: true);
     public Task<List<QuoteDto>> GetQuoteVersions(EntityDto input) => Read.Versions(input.Id);
     public Task<PagedResultDto<AwardArchiveDto>> GetAwards(QuoteSearchInput input) => _reports.Awards(input);
     public Task<ProcurementDashboardDto> GetDashboard() => _reports.Dashboard();
@@ -148,7 +149,7 @@ public class PurchaseInquiryAppService : ProcurementServiceBase, IPurchaseInquir
         var attachments = ParseAttachments(input.Attachments);
         var tenantId = AbpSession.TenantId;
         var isNew = inquiry == null;
-        inquiry ??= new PurchaseInquiry { TenantId = tenantId, Number = $"RFQ-{Guid.NewGuid():N}" };
+        inquiry ??= new PurchaseInquiry { TenantId = tenantId, Number = await Data.NextNumber("RFQ", DateTimeOffset.UtcNow) };
         if (!isNew)
         {
             await LockInquiry(inquiry);

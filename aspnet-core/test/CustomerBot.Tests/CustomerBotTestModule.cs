@@ -7,6 +7,9 @@ using Abp.TestBase;
 using Abp.Zero.Configuration;
 using Abp.Zero.EntityFrameworkCore;
 using CustomerBot.EntityFrameworkCore;
+using CustomerBot.Procurement;
+using System.Collections.Concurrent;
+using System.Threading.Tasks;
 using CustomerBot.Tests.DependencyInjection;
 using Castle.MicroKernel.Registration;
 using NSubstitute;
@@ -41,6 +44,13 @@ public class CustomerBotTestModule : AbpModule
         Configuration.Modules.Zero().LanguageManagement.EnableDbLocalization();
 
         RegisterFakeService<AbpZeroDbMigrator<CustomerBotDbContext>>();
+
+        var counters = new ConcurrentDictionary<string, int>();
+        var sequence = Substitute.For<IProcurementNumberSequence>();
+        sequence.NextAsync(Arg.Any<string>()).Returns(call =>
+            Task.FromResult(counters.AddOrUpdate(call.Arg<string>(), 1, (_, n) => n + 1)));
+        Configuration.ReplaceService<IProcurementNumberSequence>(() =>
+            IocManager.IocContainer.Register(Component.For<IProcurementNumberSequence>().Instance(sequence)));
 
         Configuration.ReplaceService<IEmailSender, NullEmailSender>(DependencyLifeStyle.Transient);
     }

@@ -2002,6 +2002,11 @@ namespace CustomerBot.Migrations
                     b.Property<int>("InvitationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.Property<int?>("TenantId")
                         .HasColumnType("int");
 
@@ -2009,6 +2014,8 @@ namespace CustomerBot.Migrations
 
                     b.HasIndex("InvitationId")
                         .IsUnique();
+
+                    b.HasIndex("Number");
 
                     b.ToTable("AppSupplierQuotes");
                 });
@@ -2047,6 +2054,10 @@ namespace CustomerBot.Migrations
 
                     b.Property<int>("QuoteId")
                         .HasColumnType("int");
+
+                    b.Property<string>("QuoteNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<string>("Scope")
                         .HasMaxLength(20)

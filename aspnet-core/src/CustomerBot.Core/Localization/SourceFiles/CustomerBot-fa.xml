@@ -2,6 +2,7 @@
 <localizationDictionary culture="fa">
   <texts>
     <text name="HomePage" value="خانه" />
+    <text name="Workbench" value="فضای کار" />
     <text name="About" value="درباره" />
     <text name="WelcomeMessage" value="به CustomerBot خوش آمدید!" />
     <text name="FormIsNotValidMessage" value="مقادیر فرم معتبر نمی‌باشند. لطفا مقادیر وارد شده را بررسی نمایید." />

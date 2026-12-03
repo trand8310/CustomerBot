@@ -2,6 +2,7 @@
 <localizationDictionary culture="fr">
   <texts>
     <text name="HomePage" value="Accueil" />
+    <text name="Workbench" value="Espace de travail" />
     <text name="About" value="A propos" />
     <text name="WelcomeMessage" value="Bienvenue sur CustomerBot !" />
     

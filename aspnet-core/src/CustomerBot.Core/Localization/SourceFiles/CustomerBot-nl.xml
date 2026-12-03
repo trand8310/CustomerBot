@@ -2,6 +2,7 @@
 <localizationDictionary culture="nl">
   <texts>
     <text name="HomePage" value="Startpagina" />
+    <text name="Workbench" value="Werkruimte" />
     <text name="About" value="Over" />
     <text name="WelcomeMessage" value="Welkom bij CustomerBot!" />
 

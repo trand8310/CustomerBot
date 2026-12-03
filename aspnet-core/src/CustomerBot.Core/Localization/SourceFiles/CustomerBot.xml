@@ -2,6 +2,7 @@
 <localizationDictionary culture="en">
   <texts>
     <text name="HomePage" value="Home page" />
+    <text name="Workbench" value="Workbench" />
     <text name="About" value="About" />
     <text name="WelcomeMessage" value="Welcome to CustomerBot!" />
     <text name="FormIsNotValidMessage" value="Form is not valid. Please check and fix errors." />

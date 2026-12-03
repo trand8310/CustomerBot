@@ -30,6 +30,7 @@ internal static class ProcurementModel
 
         var quotes = model.Entity<SupplierQuote>();
         quotes.HasOne<PurchaseInquiryInvitation>().WithMany().HasForeignKey(x => x.InvitationId).OnDelete(DeleteBehavior.Restrict);
+        quotes.HasIndex(x => x.Number);
         quotes.HasIndex(x => x.InvitationId).IsUnique();
 
         var revisions = model.Entity<SupplierQuoteRevision>();

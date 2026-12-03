@@ -71,6 +71,12 @@ http.createServer(async (req, res) => {
         });
     if (url.pathname === '/api/services/app/Account/IsTenantAvailable')
         return ok(body.tenancyName === 'Default' ? { state: 1, tenantId: 1 } : { state: 3 });
+    if (url.pathname === '/api/services/app/Account/ChangePassword' && req.method === 'POST') {
+        if (!req.headers.authorization) return send(401, { success: false });
+        return body.currentPassword === 'password' && body.newPassword
+            ? ok(true)
+            : send(400, { success: false, error: { message: 'Incorrect password.' } });
+    }
     if (url.pathname === '/api/services/app/Account/Register') return ok({ canLogin: false });
     if (url.pathname === '/api/services/app/SupplierAccountActivation/Activate' && req.method === 'POST') {
         if (body.token !== activationToken || !(await pm.state.get('customerbot.pendingActivation'))) {
@@ -91,6 +97,14 @@ http.createServer(async (req, res) => {
         const key = 'customerbot.procurement';
         const records = (await pm.state.get(key)) || { inquiries: [], quotes: [], awards: [], changes: [] };
         records.changes ||= [];
+        function nextNumber(prefix) {
+            const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10).replaceAll('-', '');
+            const series = prefix + '-' + day;
+            records.sequences ||= {};
+            const next = (records.sequences[series] || 0) + 1;
+            records.sequences[series] = next;
+            return series + '-' + String(next).padStart(4, '0');
+        }
         const id = Number(url.searchParams.get('Id') || body.id || body.lineId);
         const page = (rows) =>
             ok({
@@ -103,8 +117,19 @@ http.createServer(async (req, res) => {
             });
         const inquiry = records.inquiries.find((row) => row.id === id);
         const byLine = records.inquiries.find((row) => row.lines.some((line) => line.id === id));
-        if (action === 'GetAll' || action === 'GetInvitations') return page(records.inquiries);
+        if (action === 'GetAll') return page(records.inquiries);
+        if (action === 'GetInvitations') {
+            const invitations = records.inquiries.map(row => {
+                const mine = row.lines.flatMap(line => line.invitations.filter(invite => invite.supplierId === 1));
+                return { ...row, invitedLineCount: mine.length, quotedLineCount: mine.filter(invite => invite.quote && !invite.quote.isWithdrawn).length };
+            });
+            return page(invitations.filter(row => row.invitedLineCount));
+        }
         if (action === 'GetChanges') return ok(records.changes.filter((row) => row.inquiryId === id).reverse());
+        if (action === 'GetQuoteSheet') {
+            const selected = records.quotes.find(row => row.id === id);
+            return ok(selected ? records.quotes.filter(row => row.quoteNumber === selected.quoteNumber && row.version === selected.version && row.inquiryId === selected.inquiryId && row.supplierId === selected.supplierId) : []);
+        }
         if (action === 'GetVersions' || action === 'GetQuoteVersions') {
             const selected = records.quotes.find((row) => row.id === id);
             return ok(selected ? records.quotes.filter((row) => row.lineId === selected.lineId &&
@@ -171,7 +196,8 @@ http.createServer(async (req, res) => {
             const issued = {
                 ...body,
                 id: inquiry?.id ?? records.inquiries.length + 1,
-                number: inquiry?.number ?? 'RFQ-DEMO-' + (records.inquiries.length + 1),
+                number: inquiry?.number ?? nextNumber('RFQ'),
+                revision: inquiry ? (inquiry.revision || 1) + 1 : 1,
                 version: 'b6f35cc2-2c40-47b6-8350-f8d5f13a8701',
                 issuedAt: new Date().toISOString(),
                 attachments: [],
@@ -197,27 +223,32 @@ http.createServer(async (req, res) => {
             await pm.state.set(key, records);
             return ok(issued);
         }
-        if (action === 'Submit') {
-            const line = byLine.lines.find((row) => row.id === id);
-            const quote = {
-                ...body,
-                id: records.quotes.length + 1,
-                inquiryId: byLine.id,
-                inquiryNumber: byLine.number,
-                supplierName: '演示厂商',
-                supplierId: 1,
-                productName: line.productName,
-                version: body.expectedVersion + 1,
-                attachments: [],
-                deliveredTotal: 226,
-                isLowest: true,
-                submittedByName: 'Demo Supplier',
-                submittedAt: new Date().toISOString(),
-            };
-            records.quotes.push(quote);
-            line.invitations[0].quote = quote;
+        if (action === 'Submit' || action === 'SubmitSheet') {
+            const inputs = action === 'Submit' ? [body] : body.lines;
+            const sheet = records.inquiries.find(row => row.lines.some(line => line.id === inputs[0]?.lineId));
+            const lines = inputs.map(input => sheet?.lines.find(line => line.id === input.lineId));
+            if (!inputs.length || new Set(inputs.map(input => input.lineId)).size !== inputs.length ||
+                lines.some((line, i) => !line || line.awarded || line.invitations[0].declinedAt ||
+                    (line.invitations[0].quote?.version ?? 0) !== inputs[i].expectedVersion))
+                return send(400, {success: false, error: {message: '报价明细已变更'}});
+            const existing = lines.slice().sort((a,b) => a.id - b.id).find(line => line.invitations[0].quote)?.invitations[0].quote;
+            const number = existing?.quoteNumber || nextNumber('QUO');
+            const version = 1 + Math.max(0, ...inputs.map(input => input.expectedVersion),
+                ...records.quotes.filter(q => q.quoteNumber === number).map(q => q.version));
+            const result = inputs.map((input, index) => {
+                const line = lines[index];
+                const quote = {
+                    ...input, id: records.quotes.length + 1, inquiryId: sheet.id, inquiryNumber: sheet.number,
+                    quoteNumber: number, version, supplierName: '演示厂商', supplierId: 1,
+                    productName: line.productName, attachments: [], deliveredTotal: 226,
+                    isLowest: true, submittedByName: 'Demo Supplier', submittedAt: new Date().toISOString()
+                };
+                records.quotes.push(quote);
+                line.invitations[0].quote = quote;
+                return quote;
+            });
             await pm.state.set(key, records);
-            return ok(quote);
+            return ok(action === 'Submit' ? result[0] : result);
         }
         if (action === 'Award') {
             const quote = records.quotes.find((row) => row.id === body.quoteRevisionId);

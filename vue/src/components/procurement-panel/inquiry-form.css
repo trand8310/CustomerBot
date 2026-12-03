@@ -1,0 +1,78 @@
+.inquiry-form-panel :deep(.card-heading) {
+    min-height: 70px;
+    padding: 12px 24px;
+    background: #fff;
+}
+.inquiry-form-panel :deep(.actions .el-button) {
+    border-radius: 7px;
+}
+.page-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.page-heading h1 {
+    margin: 0;
+    color: var(--app-text);
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+.page-heading p {
+    margin: 3px 0 0;
+    color: var(--app-muted);
+    font-size: 12px;
+}
+.page-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 10px;
+    background: #e8f0fd;
+    color: var(--app-accent);
+    font-size: 16px;
+}
+.inquiry-form-panel :deep(.business-form) {
+    --el-component-size: 40px;
+    --el-border-radius-base: 7px;
+    --el-border-color: #cfd9e5;
+    --el-border-color-hover: #9cacc1;
+}
+.inquiry-form-panel :deep(.business-form .field) {
+    display: flex;
+    align-items: stretch;
+    justify-content: start;
+    gap: 8px;
+    font-weight: 500;
+}
+.inquiry-form-panel :deep(.business-form .field:has(> .field-caption)) {
+    padding-top: 0;
+}
+.inquiry-form-panel :deep(.business-form .field-caption) {
+    position: static;
+    padding: 0;
+    background: none;
+    color: #35475d;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 17px;
+}
+.inquiry-form-panel :deep(.business-form :is(.el-input__wrapper, .el-select__wrapper)) {
+    min-height: 40px;
+    border-radius: 7px;
+}
+.inquiry-form-panel :deep(.business-form .el-input-number) {
+    height: 40px;
+    line-height: 38px;
+}
+.inquiry-form-panel :deep(.business-form .el-textarea__inner) {
+    min-height: 88px !important;
+    padding: 10px 12px;
+    border-radius: 7px;
+}
+.inquiry-form-panel :deep(.form-actions .el-button) {
+    height: 38px;
+    min-width: 96px;
+    border-radius: 7px;
+}

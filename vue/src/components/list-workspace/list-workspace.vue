@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { t } from '../../api';
 
-defineProps<{ title: string; busy: boolean }>();
+defineProps<{ title: string; busy: boolean; hideCreate?: boolean }>();
 defineEmits<{ create: []; refresh: []; search: []; clear: [] }>();
 </script>
 <template>
@@ -18,7 +18,7 @@ defineEmits<{ create: []; refresh: []; search: []; clear: [] }>();
                 </div>
             </form>
             <div class="list-actions">
-                <el-button type="primary" @click="$emit('create')">
+                <el-button v-if="!hideCreate" type="primary" @click="$emit('create')">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     {{ t('Create', '新建') }}
                 </el-button>

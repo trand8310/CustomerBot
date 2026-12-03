@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onDeactivated, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { t } from '../../api';
@@ -13,11 +13,17 @@ const router = useRouter(),
 
 const { rules } = useValidation(form);
 
+onDeactivated(() => formRef.value?.resetFields());
+
 async function changePassword() {
+    if (busy.value) return;
     await formRef.value.validate();
     busy.value = true;
     try {
-        const result = await userApi.changePassword(form.value);
+        const result = await userApi.changePassword({
+            currentPassword: form.value.currentPassword,
+            newPassword: form.value.newPassword,
+        });
         if (result === false) {
             ElMessage.error('密码修改失败');
             return;

@@ -11,6 +11,9 @@ public class SupplierQuote : CreationAuditedEntity, IMayHaveTenant
 {
     public int? TenantId { get; set; }
 
+    [Required, StringLength(40)]
+    public string Number { get; set; }
+
     public int InvitationId { get; set; }
     public int CurrentVersion { get; set; }
 }

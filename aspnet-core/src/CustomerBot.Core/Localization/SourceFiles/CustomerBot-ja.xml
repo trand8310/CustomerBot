@@ -2,6 +2,7 @@
 <localizationDictionary culture="ja">
   <texts>
     <text name="HomePage" value="ホームページ" />
+    <text name="Workbench" value="ワークスペース" />
     <text name="About" value="我々について" />
     <text name="WelcomeMessage" value="ようこそ CustomerBot へ!" />
 

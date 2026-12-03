@@ -51,7 +51,7 @@ onActivated(async () => {
             <el-input
                 v-model="keyword"
                 clearable
-                placeholder="询价单号或主题"
+                placeholder="询价单号、报价单号或主题"
                 style="width: 210px"
                 @keyup.enter="search"
                 @clear="search" />

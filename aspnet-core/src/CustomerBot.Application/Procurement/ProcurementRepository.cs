@@ -11,14 +11,16 @@ namespace CustomerBot.Procurement;
 
 public class ProcurementRepository : ITransientDependency
 {
+    private readonly IProcurementNumberSequence _sequence;
     private readonly IAbpSession _session;
 
-    public ProcurementRepository(IAbpSession session, IRepository<PurchaseInquiry> inquiries,
+    public ProcurementRepository(IAbpSession session, IProcurementNumberSequence sequence, IRepository<PurchaseInquiry> inquiries,
         IRepository<PurchaseInquiryLine> lines, IRepository<PurchaseInquiryInvitation> invitations,
         IRepository<SupplierQuote> quotes, IRepository<SupplierQuoteRevision> revisions,
         IRepository<PurchaseAward> awards, IRepository<ProcurementAttachment> attachments,
         IRepository<PurchaseInquiryChange> changes)
     {
+        _sequence = sequence;
         _session = session;
         Inquiries = inquiries;
         Lines = lines;
@@ -38,6 +40,14 @@ public class ProcurementRepository : ITransientDependency
     public IRepository<PurchaseAward> Awards { get; }
     public IRepository<ProcurementAttachment> Attachments { get; }
     public IRepository<PurchaseInquiryChange> Changes { get; }
+
+    public async Task<string> NextNumber(string prefix, DateTimeOffset now)
+    {
+        var date = now.ToOffset(TimeSpan.FromHours(8));
+        var series = FormattableString.Invariant($"{prefix}-{date:yyyyMMdd}");
+        var sequence = await _sequence.NextAsync(series);
+        return FormattableString.Invariant($"{series}-{sequence:D4}");
+    }
 
     public IQueryable<TEntity> ForTenant<TEntity>(IRepository<TEntity> repository)
         where TEntity : class, IEntity<int>, IMayHaveTenant =>

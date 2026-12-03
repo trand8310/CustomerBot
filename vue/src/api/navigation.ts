@@ -44,7 +44,7 @@ export async function fetchNavigation(supplier = false) {
         .array(itemSchema)
         .parse(response.data)
         .filter((item) => {
-            if (item.type === 'page' && item.page === 'home') return true;
+            if (item.type === 'page' && (item.page === 'home' || item.page === 'update-password')) return true;
             return supplier === (item.type === 'group' && item.audience === 'supplier');
         });
 }

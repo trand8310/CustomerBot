@@ -34,14 +34,14 @@ function render() {
               })),
           }
         : {
-              color: ['#d49a3d', '#3983ba', '#399481'],
+              color: ['#bc7a24', '#4377bd', '#288578', '#8896a7'],
               tooltip: { trigger: 'item', formatter: '{b}：{c} 条（{d}%）' },
               legend: { bottom: 0 },
               series: [
                   {
                       type: 'pie',
-                      radius: ['46%', '70%'],
-                      center: ['50%', '44%'],
+                      radius: ['43%', '65%'],
+                      center: ['50%', '39%'],
                       label: { show: false },
                       stillShowZeroSum: false,
                       data: props.distribution,
@@ -82,7 +82,7 @@ onBeforeUnmount(() => chart?.dispose());
 .chart,
 .empty {
     width: 100%;
-    height: 215px;
+    height: 228px;
 }
 .empty {
     display: grid;

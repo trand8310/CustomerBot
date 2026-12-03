@@ -3,9 +3,9 @@
         "type": "page",
         "page": "home",
         "path": "home",
-        "titleKey": "HomePage",
-        "title": "首页",
-        "icon": "fa-house",
+        "titleKey": "Workbench",
+        "title": "工作台",
+        "icon": "fa-table-columns",
         "topbar": true
     },
     {

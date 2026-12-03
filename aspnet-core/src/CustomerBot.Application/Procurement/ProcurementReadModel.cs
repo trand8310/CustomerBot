@@ -32,8 +32,38 @@ public class ProcurementReadModel : ITransientDependency
                 : query.Where(row => row.ClosedAt != null || row.VoidedAt != null || row.ClosesAt <= now);
         }
         var total = await query.CountAsync();
-        var page = await query.OrderByDescending(row => row.Id).Skip(input.SkipCount).Take(input.MaxResultCount).ToListAsync();
-        return new PagedResultDto<PurchaseInquiryDto>(total, page.Select(ToInquiry).ToList());
+        var edits = _data.ForTenant(_data.Changes).Where(change => change.Action == "修改");
+        var page = await query.OrderByDescending(row => row.Id).Skip(input.SkipCount).Take(input.MaxResultCount)
+            .Select(row => new { Inquiry = row, Revision = 1 + edits.Count(change => change.InquiryId == row.Id) })
+            .ToListAsync();
+        var items = page.Select(row => ToInquiry(row.Inquiry, row.Revision)).ToList();
+        if (supplierId.HasValue && items.Count > 0)
+        {
+            var ids = items.Select(item => item.Id).ToArray();
+            var quotedInvitations = _data.QuoteHistory()
+                .Where(row => row.Invitation.SupplierId == supplierId.Value &&
+                    row.Revision.Version == row.Quote.CurrentVersion && !row.Revision.IsWithdrawn)
+                .Select(row => row.Invitation.Id);
+            var invitations = await (from invite in _data.ForTenant(_data.Invitations)
+                                     join line in _data.ForTenant(_data.Lines) on invite.LineId equals line.Id
+                                     where invite.SupplierId == supplierId.Value && ids.Contains(line.InquiryId)
+                                     select new { line.InquiryId, Quoted = quotedInvitations.Contains(invite.Id) })
+                                    .ToListAsync();
+            var pending = await (from award in _data.ForTenant(_data.Awards)
+                                 join quote in _data.QuoteHistory() on award.QuoteRevisionId equals quote.Revision.Id
+                                 where award.AcceptedAt == null && quote.Invitation.SupplierId == supplierId.Value &&
+                                       ids.Contains(quote.Inquiry.Id)
+                                 select quote.Inquiry.Id).ToListAsync();
+            var pendingByInquiry = pending.ToLookup(inquiryId => inquiryId);
+            var byInquiry = invitations.ToLookup(row => row.InquiryId);
+            foreach (var item in items)
+            {
+                item.PendingAcceptanceCount = pendingByInquiry[item.Id].Count();
+                item.InvitedLineCount = byInquiry[item.Id].Count();
+                item.QuotedLineCount = byInquiry[item.Id].Count(row => row.Quoted);
+            }
+        }
+        return new PagedResultDto<PurchaseInquiryDto>(total, items);
     }
 
     public async Task<PurchaseInquiryDto> Get(int id, int? supplierId = null)
@@ -78,7 +108,9 @@ public class ProcurementReadModel : ITransientDependency
             .ToDictionaryAsync(row => row.Revision.Id, row => row.Invitation.SupplierId);
         var awards = decisions.ToDictionary(row => row.LineId);
 
-        var result = ToInquiry(inquiry);
+        var editCount = await _data.ForTenant(_data.Changes)
+            .CountAsync(change => change.InquiryId == id && change.Action == "修改");
+        var result = ToInquiry(inquiry, 1 + editCount);
         result.Attachments = await _data.ForTenant(_data.Attachments).Where(row => row.InquiryId == id)
             .Select(row => new AttachmentDto { Id = row.Id, FileName = row.FileName }).ToListAsync();
         if (!supplierId.HasValue)
@@ -123,7 +155,7 @@ public class ProcurementReadModel : ITransientDependency
         }
         var keyword = input.Keyword?.Trim();
         if (!string.IsNullOrEmpty(keyword))
-            query = query.Where(row => row.Inquiry.Number.Contains(keyword) || row.Inquiry.Title.Contains(keyword));
+            query = query.Where(row => (row.Revision.QuoteNumber ?? row.Quote.Number).Contains(keyword) || row.Inquiry.Number.Contains(keyword) || row.Inquiry.Title.Contains(keyword));
         if (input.Open.HasValue)
         {
             var now = DateTimeOffset.UtcNow;
@@ -143,13 +175,18 @@ public class ProcurementReadModel : ITransientDependency
         }).ToList());
     }
 
-    public async Task<List<QuoteDto>> Versions(int revisionId, int? supplierId = null)
+    public async Task<List<QuoteDto>> Versions(int revisionId, int? supplierId = null, bool sameSheet = false)
     {
         var visible = _data.VisibleQuoteHistory(supplierId, DateTimeOffset.UtcNow);
         var selected = await visible.FirstOrDefaultAsync(row => row.Revision.Id == revisionId)
             ?? throw new EntityNotFoundException(typeof(SupplierQuoteRevision), revisionId);
-        var revisions = await visible.Where(row => row.Quote.Id == selected.Quote.Id)
-            .OrderByDescending(row => row.Revision.Version).ToListAsync();
+        var number = selected.Revision.QuoteNumber ?? selected.Quote.Number;
+        var revisions = sameSheet
+            ? await visible.Where(row => row.Inquiry.Id == selected.Inquiry.Id &&
+                row.Invitation.SupplierId == selected.Invitation.SupplierId && row.Revision.Version == selected.Revision.Version &&
+                (row.Revision.QuoteNumber ?? row.Quote.Number) == number).OrderBy(row => row.Line.Id).ToListAsync()
+            : await visible.Where(row => row.Quote.Id == selected.Quote.Id)
+                .OrderByDescending(row => row.Revision.Version).ToListAsync();
         var files = await QuoteFiles(revisions.Select(row => row.Revision.Id).ToArray());
         return revisions.Select(row =>
         {
@@ -174,7 +211,7 @@ public class ProcurementReadModel : ITransientDependency
         var revision = row.Revision;
         return new QuoteDto
         {
-            Id = revision.Id, InquiryId = row.Inquiry.Id, InquiryNumber = row.Inquiry.Number, LineId = row.Line.Id, ProductName = row.Line.ProductName,
+            Id = revision.Id, QuoteNumber = revision.QuoteNumber ?? row.Quote.Number, InquiryId = row.Inquiry.Id, InquiryNumber = row.Inquiry.Number, LineId = row.Line.Id, ProductName = row.Line.ProductName,
             SupplierId = row.Invitation.SupplierId, SupplierName = row.Invitation.SupplierName, Version = revision.Version, IsWithdrawn = revision.IsWithdrawn,
             SubmittedByUserId = revision.SubmittedByUserId, SubmittedByName = revision.SubmittedByName,
             SubmittedAt = revision.SubmittedAt, Unit = revision.Unit, NetPrice = revision.NetPrice, TaxRate = revision.TaxRate,
@@ -207,9 +244,9 @@ public class ProcurementReadModel : ITransientDependency
         AcceptedAt = award.AcceptedAt, AcceptedByUserId = award.AcceptedByUserId
     };
 
-    private static PurchaseInquiryDto ToInquiry(PurchaseInquiry inquiry) => new()
+    private static PurchaseInquiryDto ToInquiry(PurchaseInquiry inquiry, int revision) => new()
     {
-        Id = inquiry.Id, Number = inquiry.Number, Title = inquiry.Title, IssuedAt = inquiry.CreationTime,
+        Id = inquiry.Id, Number = inquiry.Number, Revision = revision, Title = inquiry.Title, IssuedAt = inquiry.CreationTime,
         ClosesAt = inquiry.ClosesAt, ClosedAt = inquiry.ClosedAt, VoidedAt = inquiry.VoidedAt, VoidReason = inquiry.VoidReason,
         SealedBids = inquiry.SealedBids, RequiresInvoice = inquiry.RequiresInvoice,
         DeliveryAddress = inquiry.DeliveryAddress, Notes = inquiry.Notes

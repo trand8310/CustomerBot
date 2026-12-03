@@ -11,6 +11,7 @@ const router = createRouter({
             redirect: (to) => ({ name: 'login', query: to.query }),
         },
         { path: '/', redirect: (to) => ({ name: 'app', query: to.query, hash: to.hash }) },
+        { path: '/app/procurement-workflow', redirect: '/app/home' },
         { path: '/account/login', name: 'login', component: () => import('../views/account/account.vue') },
         {
             path: '/account/supplier-activation',

@@ -6,6 +6,7 @@ namespace CustomerBot.Procurement.Dto;
 public class PurchaseInquiryDto
 {
     public int Id { get; set; }
+    public int Revision { get; set; }
     public string Number { get; set; }
     public string Title { get; set; }
     public DateTime IssuedAt { get; set; }
@@ -14,6 +15,9 @@ public class PurchaseInquiryDto
     public DateTimeOffset? VoidedAt { get; set; }
     public string VoidReason { get; set; }
     public Guid? Version { get; set; }
+    public int? InvitedLineCount { get; set; }
+    public int? PendingAcceptanceCount { get; set; }
+    public int? QuotedLineCount { get; set; }
     public bool CanEdit { get; set; }
     public bool CanDelete { get; set; }
     public bool CanClose { get; set; }

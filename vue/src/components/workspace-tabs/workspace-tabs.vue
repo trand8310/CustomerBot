@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watchPostEffect } from 'vue';
+import { computed, nextTick, ref, shallowRef } from 'vue';
+import { useElementSize, useResizeObserver } from '@vueuse/core';
 import { useRoute, useRouter } from 'vue-router';
 import type { DropdownInstance } from 'element-plus';
 import { t } from '../../api';
@@ -11,16 +12,20 @@ const router = useRouter();
 const navigation = useNavigationStore();
 const workspace = useWorkspaceTabs();
 const strip = ref<HTMLElement>();
-watchPostEffect(() => {
-    if (route.fullPath && strip.value) {
-        const active = strip.value.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
-        if (!active) return;
-        const bounds = active.getBoundingClientRect();
-        const viewport = strip.value.getBoundingClientRect();
-        if (bounds.right > viewport.right) strip.value.scrollLeft += bounds.right - viewport.right;
-        else if (bounds.left < viewport.left) strip.value.scrollLeft += bounds.left - viewport.left;
-    }
+const tabElements = ref<HTMLElement[]>([]);
+const widths = shallowRef(new Map<string, number>());
+const { width: availableWidth } = useElementSize(strip);
+useResizeObserver(tabElements, () => {
+    widths.value = new Map(
+        tabElements.value.map((el) => {
+            const label = el.querySelector('a span')!;
+            const clipped = Math.max(0, label.scrollWidth - label.clientWidth);
+            return [el.dataset.tab!, el.getBoundingClientRect().width + clipped];
+        })
+    );
 });
+const gap = 6;
+const moreWidth = 32;
 
 const tabs = computed(() =>
     workspace.tabs.map((tab) => {
@@ -28,6 +33,24 @@ const tabs = computed(() =>
         return { ...tab, icon: page.icon, title: page.titleKey ? t(page.titleKey, page.title) : page.title };
     })
 );
+const overflowTabs = computed(() => {
+    const items = tabs.value;
+    if (!availableWidth.value || items.some((tab) => !widths.value.has(tab.name))) return [];
+    const width = (name: string) => widths.value.get(name)!;
+    const total = items.reduce((sum, tab) => sum + width(tab.name) + gap, -gap);
+    if (total <= availableWidth.value) return [];
+
+    const active = items.find((tab) => tab.name === route.name);
+    let remaining = availableWidth.value - moreWidth - (active ? width(active.name) + gap : 0);
+    return items.filter((tab) => {
+        if (tab === active) return false;
+        const needed = width(tab.name) + gap;
+        if (needed > remaining) return true;
+        remaining -= needed;
+        return false;
+    });
+});
+const hiddenNames = computed(() => new Set(overflowTabs.value.map((tab) => tab.name)));
 const commands = [
     { id: 'refresh', key: 'Refresh', label: '刷新', icon: 'fa-rotate-right' },
     { id: 'close', key: 'Close', label: '关闭', icon: 'fa-xmark' },
@@ -87,16 +110,23 @@ async function run(command: Command, name = target.value) {
 }
 </script>
 <template>
-    <nav @contextmenu.prevent="openMenu" ref="strip" class="workspace-tabs" :aria-label="t('Pages', '页面')">
+    <nav
+        @contextmenu.prevent="openMenu"
+        ref="strip"
+        class="workspace-tabs"
+        :style="{ gap: gap + 'px', '--more-width': moreWidth + 'px' }"
+        :aria-label="t('Pages', '页面')">
         <div
             v-for="tab in tabs"
             :key="tab.name"
+            ref="tabElements"
             :data-tab="tab.name"
+            :inert="hiddenNames.has(tab.name)"
             class="workspace-tab"
-            :class="{ active: route.name === tab.name }">
+            :class="{ active: route.name === tab.name, overflowed: hiddenNames.has(tab.name) }">
             <router-link :to="tab.fullPath">
                 <i :class="['fa-solid', tab.icon]" aria-hidden="true"></i>
-                {{ tab.title }}
+                <span>{{ tab.title }}</span>
             </router-link>
             <button
                 v-if="tab.name !== 'home'"
@@ -106,6 +136,28 @@ async function run(command: Command, name = target.value) {
                 <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
         </div>
+        <el-dropdown
+            v-if="overflowTabs.length"
+            class="more-tabs"
+            trigger="click"
+            placement="bottom-end"
+            :max-height="320"
+            @command="router.push($event)">
+            <button
+                class="more-button"
+                type="button"
+                :title="t('MoreTabs', '更多标签') + ' (' + overflowTabs.length + ')'">
+                <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+            </button>
+            <template #dropdown>
+                <el-dropdown-menu>
+                    <el-dropdown-item v-for="tab in overflowTabs" :key="tab.name" :command="tab.fullPath">
+                        <i :class="['fa-solid', 'fa-fw', tab.icon]" aria-hidden="true"></i>
+                        {{ tab.title }}
+                    </el-dropdown-item>
+                </el-dropdown-menu>
+            </template>
+        </el-dropdown>
     </nav>
     <el-dropdown
         v-if="anchor"
@@ -137,13 +189,31 @@ async function run(command: Command, name = target.value) {
     grid-area: tabs;
     display: flex;
     align-items: stretch;
-    overflow-x: auto;
+    position: relative;
+    overflow: clip;
     min-width: 0;
     padding-inline: var(--workspace-gutter);
-    gap: 6px;
     background: var(--app-surface);
     border-bottom: 1px solid var(--app-border);
-    scrollbar-width: thin;
+}
+.workspace-tab.overflowed {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+}
+.more-tabs {
+    flex: none;
+    align-self: center;
+}
+.more-button {
+    width: var(--more-width);
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
+    cursor: pointer;
 }
 .workspace-tab {
     position: relative;
@@ -154,6 +224,7 @@ async function run(command: Command, name = target.value) {
     border-bottom: 2px solid transparent;
 }
 .workspace-tab.active {
+    min-width: 0;
     color: var(--app-accent);
     border-color: currentColor;
     background: var(--el-color-primary-light-9);
@@ -163,11 +234,20 @@ async function run(command: Command, name = target.value) {
     display: inline-flex;
     align-items: center;
     align-self: stretch;
+    min-width: 0;
     gap: 7px;
     padding-inline: 9px;
     color: inherit;
     text-decoration: none;
     white-space: nowrap;
+}
+.workspace-tabs:has(.more-tabs) .workspace-tab.active,
+.workspace-tab:only-child {
+    flex-shrink: 1;
+}
+.workspace-tab a span {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .workspace-tab a > i {
     font-size: 12px;

@@ -2,6 +2,7 @@
 <localizationDictionary culture="lt">
   <texts>
     <text name="HomePage" value="Pagrindinis" />
+    <text name="Workbench" value="Darbo sritis" />
     <text name="About" value="Apie" />
     <text name="WelcomeMessage" value="Sveiki atvykė į CustomerBot!" />
 

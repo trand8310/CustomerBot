@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProcurementAttachment from '../../components/procurement-panel/procurement-attachment.vue';
 import { computed, onActivated, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
@@ -177,7 +178,7 @@ async function submit() {
 }
 </script>
 <template>
-    <ProcurementPanel v-loading="editLoading" class="issue-panel">
+    <ProcurementPanel v-loading="editLoading" class="issue-panel inquiry-form-panel">
         <template #heading>
             <div class="page-heading">
                 <span class="page-icon"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i></span>
@@ -279,19 +280,24 @@ async function submit() {
                         </label>
                         <div v-if="retainedFiles.length || files.length" class="file-list">
                             <div v-for="file in retainedFiles" :key="file.id" class="file-item">
-                                <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
-                                <span>{{ file.fileName }}</span>
+                                <ProcurementAttachment :file="file" show-action />
                                 <button
                                     type="button"
-                                    title="移除附件"
+                                    class="remove-file"
+                                    :aria-label="'移除 ' + file.fileName"
                                     @click="retainedFiles = retainedFiles.filter((item) => item.id !== file.id)">
-                                    ×
+                                    移除
                                 </button>
                             </div>
                             <div v-for="(file, index) in files" :key="file.name + index" class="file-item">
-                                <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
-                                <span>{{ file.name }}</span>
-                                <button type="button" title="移除附件" @click="files.splice(index, 1)">×</button>
+                                <ProcurementAttachment :file="file" show-action />
+                                <button
+                                    type="button"
+                                    class="remove-file"
+                                    :aria-label="'移除 ' + file.name"
+                                    @click="files.splice(index, 1)">
+                                    移除
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -383,48 +389,14 @@ async function submit() {
         </form>
     </ProcurementPanel>
 </template>
+<style scoped src="../../components/procurement-panel/inquiry-form.css"></style>
 <style scoped>
-.issue-panel :deep(.card-heading) {
-    min-height: 70px;
-    padding: 12px 24px;
-    background: #fff;
-}
-.issue-panel :deep(.actions .el-button) {
-    border-radius: 7px;
-}
 .issue-panel :deep(.procurement-body) {
     padding: 0 24px 24px;
 }
 .issue-panel :deep(.business-form) {
     max-width: 1680px;
     padding: 0;
-}
-.page-heading {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-.page-heading h1 {
-    margin: 0;
-    color: var(--app-text);
-    font-size: 18px;
-    font-weight: 650;
-    line-height: 1.4;
-}
-.page-heading p {
-    margin: 3px 0 0;
-    color: var(--app-muted);
-    font-size: 12px;
-}
-.page-icon {
-    display: grid;
-    width: 38px;
-    height: 38px;
-    place-items: center;
-    border-radius: 10px;
-    background: #e8f0fd;
-    color: var(--app-accent);
-    font-size: 16px;
 }
 .form-section {
     padding: 26px 0 28px;
@@ -480,47 +452,9 @@ async function submit() {
 .span-7 {
     grid-column: span 7;
 }
-.issue-panel :deep(.business-form) {
-    --el-component-size: 40px;
-    --el-border-radius-base: 7px;
-    --el-border-color: #cfd9e5;
-    --el-border-color-hover: #9cacc1;
-}
-.issue-panel :deep(.business-form .field) {
-    display: flex;
-    align-items: stretch;
-    justify-content: start;
-    gap: 8px;
-    font-weight: 500;
-}
-.issue-panel :deep(.business-form .field:has(> .field-caption)) {
-    padding-top: 0;
-}
-.issue-panel :deep(.business-form .field-caption) {
-    position: static;
-    padding: 0;
-    background: none;
-    color: #35475d;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 17px;
-}
 .required::after {
     content: ' *';
     color: #d35151;
-}
-.issue-panel :deep(.business-form :is(.el-input__wrapper, .el-select__wrapper)) {
-    min-height: 40px;
-    border-radius: 7px;
-}
-.issue-panel :deep(.business-form .el-input-number) {
-    height: 40px;
-    line-height: 38px;
-}
-.issue-panel :deep(.business-form .el-textarea__inner) {
-    min-height: 88px !important;
-    padding: 10px 12px;
-    border-radius: 7px;
 }
 .invoice-field .el-checkbox {
     min-height: 40px;
@@ -575,21 +509,28 @@ async function submit() {
     background: #f3f6fa;
     font-size: 12px;
 }
-.file-item span {
+.file-item :deep(.attachment-file) {
     flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.file-item button {
+    min-width: 0;
+    padding: 0;
     border: 0;
-    background: none;
-    color: #77869a;
-    cursor: pointer;
-    font-size: 18px;
+    background: transparent;
 }
-.file-item button:hover {
-    color: #d35151;
+.file-item :deep(.attachment-file span) {
+    flex: 1;
+    color: var(--app-text);
+}
+.remove-file {
+    flex: none;
+    padding: 5px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--app-muted);
+    cursor: pointer;
+    font: inherit;
+}
+.remove-file:hover {
+    color: var(--el-color-danger);
 }
 .details-section {
     padding-bottom: 22px;
@@ -661,11 +602,6 @@ async function submit() {
     margin-inline-end: auto;
     color: var(--app-muted);
     font-size: 12px;
-}
-.issue-panel :deep(.form-actions .el-button) {
-    height: 38px;
-    min-width: 96px;
-    border-radius: 7px;
 }
 @media (max-width: 1200px) {
     .issue-panel :deep(.fields) {

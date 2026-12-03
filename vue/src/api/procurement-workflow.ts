@@ -45,6 +45,10 @@ export interface InquiryChange {
     snapshotJson: string;
 }
 export interface Inquiry {
+    revision: number;
+    pendingAcceptanceCount?: number | null;
+    invitedLineCount?: number | null;
+    quotedLineCount?: number | null;
     id: number;
     number: string;
     title: string;
@@ -81,6 +85,7 @@ export interface InquiryLine {
     invitations: { supplierId: number; supplierName: string; declinedAt: string | null; quote: Quote | null }[];
 }
 export interface Quote {
+    quoteNumber: string;
     id: number;
     inquiryId: number;
     inquiryNumber: string;
@@ -156,6 +161,7 @@ export interface ProcurementDashboard {
 }
 
 export const purchaseInquiries = {
+    sheet: (id: number): Promise<Quote[]> => service('PurchaseInquiry', 'GetQuoteSheet', { params: { Id: id } }),
     list: (params: InquiryQuery): Promise<Page<Inquiry>> => service('PurchaseInquiry', 'GetAll', { params }),
     get: (id: number): Promise<Inquiry> => service('PurchaseInquiry', 'Get', { params: { Id: id } }),
     changes: (id: number): Promise<InquiryChange[]> => service('PurchaseInquiry', 'GetChanges', { params: { Id: id } }),
@@ -174,10 +180,13 @@ export const purchaseInquiries = {
     dashboard: (): Promise<ProcurementDashboard> => service('PurchaseInquiry', 'GetDashboard'),
 };
 export const supplierQuotes = {
+    sheet: (id: number): Promise<Quote[]> => service('SupplierQuote', 'GetQuoteSheet', { params: { Id: id } }),
     list: (params: InquiryQuery): Promise<Page<Inquiry>> => service('SupplierQuote', 'GetInvitations', { params }),
     get: (id: number): Promise<Inquiry> => service('SupplierQuote', 'GetInquiry', { params: { Id: id } }),
     history: (params: InquiryQuery): Promise<Page<Quote>> => service('SupplierQuote', 'GetHistory', { params }),
     versions: (id: number): Promise<Quote[]> => service('SupplierQuote', 'GetVersions', { params: { Id: id } }),
+    submitSheet: (lines: QuoteDraft[]): Promise<Quote[]> =>
+        service('SupplierQuote', 'SubmitSheet', { method: 'POST', data: { lines } }),
     submit: (data: QuoteDraft): Promise<Quote> => service('SupplierQuote', 'Submit', { method: 'POST', data }),
     withdraw: (lineId: number, expectedVersion: number): Promise<Quote> =>
         service('SupplierQuote', 'Withdraw', { method: 'POST', data: { lineId, expectedVersion } }),

@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import dayjs from 'dayjs';
 import { money } from '../../api/procurement';
 import { purchaseInquiries, supplierQuotes, type Quote } from '../../api/procurement-workflow';
-import { downloadProcurementAttachment } from '../../composables/procurement-files';
+import ProcurementAttachment from '../../components/procurement-panel/procurement-attachment.vue';
 
 const props = defineProps<{ revisionId: number | null; supplier?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -77,7 +77,7 @@ watch(
                     :key="quote.id"
                     :timestamp="dayjs(quote.submittedAt).format('YYYY-MM-DD HH:mm:ss')">
                     <div class="version-heading">
-                        <strong>v{{ quote.version }} · {{ quote.isWithdrawn ? '撤回报价' : '提交报价' }}</strong>
+                        <strong>{{ quote.quoteNumber }} · V{{ quote.version }} · {{ quote.isWithdrawn ? '撤回报价' : '提交报价' }}</strong>
                         <span>{{ quote.submittedByName }}</span>
                     </div>
                     <p v-if="!quote.isWithdrawn" class="total">含税到厂金额 {{ money(quote.deliveredTotal) }}</p>
@@ -87,14 +87,11 @@ watch(
                         <el-table-column prop="after" label="当前版本" min-width="190" show-overflow-tooltip />
                     </el-table>
                     <div v-if="quote.attachments.length" class="files">
-                        <el-button
+                        <ProcurementAttachment
                             v-for="file in quote.attachments"
                             :key="file.id"
-                            link
-                            type="primary"
-                            @click="downloadProcurementAttachment(file.id, supplier)">
-                            {{ file.fileName }}
-                        </el-button>
+                            :file="file"
+                            :supplier="supplier" />
                     </div>
                 </el-timeline-item>
             </el-timeline>

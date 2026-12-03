@@ -7,6 +7,7 @@ public class QuoteDto
 {
     public int Id { get; set; }
     public int InquiryId { get; set; }
+    public string QuoteNumber { get; set; }
     public string InquiryNumber { get; set; }
     public int LineId { get; set; }
     public string ProductName { get; set; }

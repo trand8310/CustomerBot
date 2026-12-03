@@ -27,18 +27,8 @@ export function encodeProcurementFiles(files: File[]) {
     );
 }
 
-export async function downloadProcurementAttachment(id: number, supplier = false) {
-    let file;
-    try {
-        file = await getProcurementAttachment(id, supplier);
-    } catch {
-        return; // The API client reports the error.
-    }
+export async function readProcurementFile(id: number, supplier = false) {
+    const file = await getProcurementAttachment(id, supplier);
     const bytes = Uint8Array.from(atob(file.contentBase64), (char) => char.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = file.fileName;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return new File([bytes], file.fileName);
 }

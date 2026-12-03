@@ -1,3 +1,5 @@
+using Abp.UI;
+using CustomerBot.Authorization.Accounts;
 using CustomerBot.Users;
 using CustomerBot.Users.Dto;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +16,26 @@ public class UserAppService_Tests : CustomerBotTestBase
     public UserAppService_Tests()
     {
         _userAppService = Resolve<IUserAppService>();
+    }
+
+    [Fact]
+    public async Task Ordinary_user_can_change_own_password_only_with_current_password()
+    {
+        await _userAppService.CreateAsync(new CreateUserDto
+        {
+            UserName = "ordinary", Name = "Ordinary", EmailAddress = "ordinary@example.com",
+            IsActive = true, Password = "Original123"
+        });
+        LoginAsTenant("Default", "ordinary");
+        var account = Resolve<IAccountAppService>();
+        var input = new ChangePasswordDto { CurrentPassword = "Wrong123", NewPassword = "Updated123" };
+        await Should.ThrowAsync<UserFriendlyException>(() => account.ChangePassword(input));
+        input.CurrentPassword = "Original123";
+        (await account.ChangePassword(input)).ShouldBeTrue();
+        await Should.ThrowAsync<UserFriendlyException>(() => account.ChangePassword(input));
+        input.CurrentPassword = "Updated123";
+        input.NewPassword = "Another123";
+        (await account.ChangePassword(input)).ShouldBeTrue();
     }
 
     [Fact]

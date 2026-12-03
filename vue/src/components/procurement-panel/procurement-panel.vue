@@ -4,7 +4,10 @@
             <slot name="heading" />
             <div v-if="$slots.actions" class="actions"><slot name="actions" /></div>
         </header>
-        <div class="procurement-body"><slot /></div>
+        <div class="procurement-body">
+            <slot />
+            <slot name="pager" />
+        </div>
     </section>
 </template>
 <style scoped>

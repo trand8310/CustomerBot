@@ -1,4 +1,6 @@
 using Abp.Configuration;
+using Abp.Authorization;
+using CustomerBot.Users.Dto;
 using Abp.Zero.Configuration;
 using CustomerBot.Authorization.Accounts.Dto;
 using CustomerBot.Authorization.Users;
@@ -33,6 +35,15 @@ public class AccountAppService : CustomerBotAppServiceBase, IAccountAppService
         }
 
         return new IsTenantAvailableOutput(TenantAvailabilityState.Available, tenant.Id);
+    }
+
+    [AbpAuthorize]
+    public async Task<bool> ChangePassword(ChangePasswordDto input)
+    {
+        await UserManager.InitializeOptionsAsync(AbpSession.TenantId);
+        var user = await GetCurrentUserAsync();
+        CheckErrors(await UserManager.ChangePasswordAsync(user, input.CurrentPassword, input.NewPassword));
+        return true;
     }
 
     public async Task<RegisterOutput> Register(RegisterInput input)
