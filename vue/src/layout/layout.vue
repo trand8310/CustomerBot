@@ -174,10 +174,11 @@ watch(
 </template>
 <style>
 .customerbot-layout {
-    --topbar-height: 64px;
-    --workspace-gutter: clamp(12px, 2vw, 24px);
+    --topbar-height: 56px;
+    --sidebar-width: 250px;
+    --workspace-gutter: clamp(12px, 1.5vw, 20px);
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
     grid-template-rows: var(--topbar-height) 36px 1fr auto;
     grid-template-areas: 'sidebar topbar' 'sidebar tabs' 'sidebar main' 'sidebar footer';
     min-height: 100dvh;
@@ -209,6 +210,9 @@ watch(
     grid-area: sidebar;
     position: sticky;
     top: 0;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     height: 100dvh;
     overflow: auto;
     background: #162e50;
@@ -218,7 +222,7 @@ watch(
     display: flex;
     align-items: center;
     height: var(--topbar-height);
-    padding: 0 14px;
+    padding: 0 12px;
     border-bottom: 1px solid #ffffff38;
 }
 .brand-link {
@@ -235,25 +239,30 @@ watch(
 .brand-link i {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
     background: #3977d4;
     color: #fff;
     border-radius: 9px;
 }
 .sidebar-wrapper {
-    padding: 10px 12px 0;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 7px 0;
 }
 .sidebar-wrapper > .el-menu > .el-sub-menu > .el-sub-menu__title {
-    font-weight: 600;
+    font-weight: 500;
 }
 .app-sidebar .el-sub-menu .el-menu-item {
-    margin-inline-start: 12px;
+    margin-inline-start: 6px;
     padding-inline-start: calc(
-        var(--el-menu-base-level-padding) + var(--el-menu-level) * var(--el-menu-level-padding) - 12px
+        var(--el-menu-base-level-padding) + var(--el-menu-level) * var(--el-menu-level-padding) - 6px
     );
-    height: 36px;
-    font-size: 13px;
+    height: 40px;
+    min-height: 40px;
+    font-size: 14px;
 }
 .app-sidebar .el-sub-menu .el-menu-item .menu-icon {
     font-size: 12px;
@@ -271,18 +280,24 @@ watch(
     --el-menu-text-color: #b7c8d6;
     --el-menu-hover-bg-color: #223e62;
     --el-menu-active-color: #fff;
-    --el-menu-item-height: 42px;
+    --el-menu-item-height: 40px;
     --el-menu-sub-item-height: 40px;
+    --el-menu-base-level-padding: 16px;
+    --el-menu-level-padding: 10px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     border: 0;
 }
 .app-sidebar .el-menu-item,
 .app-sidebar .el-sub-menu__title {
     border-radius: 5px;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
+    font-size: 14px;
 }
 .app-sidebar .el-menu-item.is-active {
     background: #24599e;
-    font-weight: 650;
+    font-weight: 500;
 }
 .app-sidebar a {
     color: inherit;
@@ -299,7 +314,8 @@ watch(
     display: flex;
     align-items: center;
     grid-area: topbar;
-    gap: 14px;
+    gap: 12px;
+    min-width: 0;
     padding: 0 var(--workspace-gutter);
     background: var(--app-surface);
     border-bottom: 1px solid var(--app-border);
@@ -309,6 +325,9 @@ watch(
     color: var(--app-muted);
 }
 .topbar .menu-toggle {
+    width: 32px;
+    height: 32px;
+    padding: 0;
     border: 0;
 }
 .topbar-spacer {
@@ -347,7 +366,7 @@ watch(
     .customerbot-layout .app-sidebar {
         position: fixed;
         inset: 0 auto 0 0;
-        width: 220px;
+        width: var(--sidebar-width);
         z-index: 31;
     }
     .sidebar-backdrop {

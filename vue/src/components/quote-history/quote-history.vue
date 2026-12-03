@@ -73,12 +73,12 @@ onActivated(async () => {
             title="当前账号尚未关联厂商。"
             :closable="false"
             type="info" />
-        <OfferTable
-            v-else
-            v-loading="loading"
-            :offers="rows"
-            :supplier="supplier"
-            :empty-text="failed ? '报价记录加载失败' : undefined" />
+        <div v-else v-loading="loading" class="offer-table-loading">
+            <OfferTable
+                :offers="rows"
+                :supplier="supplier"
+                :empty-text="failed ? '报价记录加载失败' : undefined" />
+        </div>
         <el-pagination
             v-if="total"
             class="pager"
@@ -90,6 +90,10 @@ onActivated(async () => {
     </ProcurementPanel>
 </template>
 <style scoped>
+.offer-table-loading {
+    min-width: 0;
+    width: 100%;
+}
 .pager {
     justify-content: flex-end;
     margin-top: 14px;

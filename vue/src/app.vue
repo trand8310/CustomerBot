@@ -75,31 +75,31 @@ onMounted(boot);
     --el-color-primary-light-9: #edf3fd;
     --el-color-primary-dark-2: #164b9e;
     --el-border-radius-base: 5px;
-    --app-font-family: 'Segoe UI', system-ui, sans-serif;
+    --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
     --el-font-family: var(--app-font-family);
     --el-font-size-base: 0.8125rem;
     --el-font-size-small: 0.75rem;
     --el-font-size-extra-small: 0.75rem;
 }
 :root:lang(zh) {
-    --app-font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', system-ui, sans-serif;
+    --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
 }
 :root:lang(zh-Hant),
 :root:lang(zh-TW) {
-    --app-font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans CJK TC', system-ui, sans-serif;
+    --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", "Source Han Sans TC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
 }
 :root:lang(zh-HK) {
-    --app-font-family: 'PingFang HK', 'Microsoft JhengHei', 'Noto Sans CJK HK', system-ui, sans-serif;
+    --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang HK", "Microsoft JhengHei", "Noto Sans CJK HK", "Noto Sans CJK TC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
 }
 :root:lang(ja) {
-    --app-font-family: 'Yu Gothic UI', 'Meiryo', 'Hiragino Sans', 'Noto Sans CJK JP', system-ui, sans-serif;
+    --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", "Source Han Sans JP", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
 }
 :root:lang(ko) {
-    --app-font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', system-ui, sans-serif;
+    --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Source Han Sans K", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
 }
 :root:lang(fa),
 :root:lang(ar) {
-    --app-font-family: Tahoma, 'Noto Sans Arabic', 'Segoe UI', sans-serif;
+    --app-font-family: Tahoma, "Noto Sans Arabic", "Segoe UI", "Inter", Arial, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
 }
 *,
 *::before,
@@ -122,6 +122,7 @@ body {
     background: var(--app-canvas);
     font-size: 14px;
     line-height: 1.5;
+    font-variant-numeric: lining-nums tabular-nums;
 }
 a {
     color: var(--app-accent);

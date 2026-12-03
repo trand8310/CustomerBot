@@ -98,6 +98,13 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
             </button>
             <template #dropdown>
                 <el-dropdown-menu class="account-menu">
+                    <li class="account-profile">
+                        <span class="profile-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+                        <span class="profile-details">
+                            <strong>{{ state.session?.user?.name || state.session?.user?.userName }}</strong>
+                            <small>{{ state.session?.tenant?.tenancyName || state.session?.user?.userName }}</small>
+                        </span>
+                    </li>
                     <li v-if="state.supplierAccess" class="supplier-identity">
                         <strong>{{ state.supplierAccess.supplierName }}</strong>
                         <span>{{ state.supplierAccess.isManager ? '主账号' : '子账号' }}</span>
@@ -130,7 +137,7 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
 }
 .topbar-actions {
     flex: none;
-    gap: 6px;
+    gap: 4px;
 }
 .tool,
 .account {
@@ -143,8 +150,8 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
     font: inherit;
 }
 .tool {
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     font-size: 15px;
 }
 .tool:hover,
@@ -153,8 +160,9 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
     color: var(--app-accent);
 }
 .account {
-    gap: 8px;
-    padding: 4px;
+    gap: 7px;
+    min-height: 36px;
+    padding: 3px 5px;
 }
 .avatar {
     width: 28px;
@@ -165,10 +173,50 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
 }
 .account-menu {
     width: max-content;
-    min-width: min(200px, calc(100vw - 24px));
+    min-width: min(225px, calc(100vw - 24px));
     max-width: calc(100vw - 24px);
     box-sizing: border-box;
     padding: 8px;
+}
+.account-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--app-border);
+}
+.profile-avatar {
+    display: inline-flex;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #faf0df;
+    color: #b78448;
+    font-size: 17px;
+}
+.profile-details {
+    display: grid;
+    min-width: 0;
+    gap: 3px;
+}
+.profile-details strong,
+.profile-details small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-details strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+.profile-details small {
+    color: var(--app-muted);
+    font-size: 12px;
 }
 .account-menu :deep(.el-dropdown-menu__item) {
     min-height: 38px;
@@ -254,6 +302,10 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
     }
     .topbar-actions {
         gap: 2px;
+    }
+    .account {
+        min-height: 34px;
+        padding: 2px;
     }
 }
 </style>
