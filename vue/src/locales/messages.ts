@@ -134,7 +134,7 @@ const zh: MessageDictionary = {
     EditTenant: '编辑租户',
     EditUser: '编辑用户',
     EmailAddress: '邮箱',
-    FullName: '姓名',
+    FullName: '名称',
     Workbench: '工作台',
     Host: '宿主',
     InactiveUsers: '停用用户',

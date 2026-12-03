@@ -8,13 +8,15 @@ public class CustomerBotAuthorizationProvider : AuthorizationProvider
 {
     public override void SetPermissions(IPermissionDefinitionContext context)
     {
-        context.CreatePermission(PermissionNames.Pages_Users, L("Users"));
-        context.CreatePermission(PermissionNames.Pages_Users_Activation, L("UsersActivation"));
-        context.CreatePermission(PermissionNames.Pages_Products, L("Products"));
-        context.CreatePermission(PermissionNames.Pages_Suppliers, L("Suppliers"));
-        context.CreatePermission(PermissionNames.Pages_PurchaseInquiries, L("PurchaseInquiries"));
-        context.CreatePermission(PermissionNames.Pages_Roles, L("Roles"));
-        context.CreatePermission(PermissionNames.Pages_Tenants, L("Tenants"), multiTenancySides: MultiTenancySides.Host);
+        context.CreatePermission(AppPermissions.Pages_Administration_Users, L("Users"));
+        context.CreatePermission(AppPermissions.Pages_Administration_Users_Activation, L("UsersActivation"));
+
+        context.CreatePermission(AppPermissions.Pages_Administration_Products, L("Products"));
+        context.CreatePermission(AppPermissions.Pages_Administration_Suppliers, L("Suppliers"));
+        context.CreatePermission(AppPermissions.Pages_Administration_PurchaseInquiries, L("PurchaseInquiries"));
+
+        context.CreatePermission(AppPermissions.Pages_Administration_Roles, L("Roles"));
+        context.CreatePermission(AppPermissions.Pages_Tenants, L("Tenants"), multiTenancySides: MultiTenancySides.Host);
     }
 
     private static ILocalizableString L(string name)

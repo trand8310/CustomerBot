@@ -12,7 +12,7 @@ const visible = ref(false);
 const saving = ref(false);
 const showActivationLink = useSupplierActivationLink();
 const accountMode = ref<'new' | 'existing' | 'none'>('none');
-const canManageAccounts = () => permitted('Pages.Users');
+const canManageAccounts = () => permitted('Pages.Administration.Users');
 const blank = () => ({
     id: null as number | null,
     name: '',
@@ -152,7 +152,7 @@ defineExpose({ open });
                         <el-input
                             v-model="form.loginName"
                             :placeholder="
-                                accountMode === 'existing' ? '输入已有 Supplier 账号的登录名' : '例如 S0002'
+                                accountMode === 'existing' ? '输入已有 Supplier 账号的登录名' : '例如 s001'
                             " />
                     </el-form-item>
                     <el-form-item v-if="accountMode === 'new'" label="联系人邮箱" required>

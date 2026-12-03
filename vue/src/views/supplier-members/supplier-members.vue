@@ -65,7 +65,7 @@ async function save() {
     if (saving.value) return;
     const parsed = memberSchema.value.safeParse({ ...draft, emailAddress: draft.emailAddress.trim() });
     if (!parsed.success) {
-        ElMessage.warning('请核对姓名、登录名和邮箱。');
+        ElMessage.warning('请核对名称、登录名和邮箱。');
         return;
     }
     if (
@@ -130,7 +130,7 @@ async function renew(id: number) {
             size="small"
             :data="rows"
             :empty-text="failed ? '无法读取成员列表' : '暂无成员'">
-            <VxeColumn field="name" title="姓名" min-width="120" />
+            <VxeColumn field="name" title="名称" min-width="120" />
             <VxeColumn field="userName" title="登录名" min-width="120" />
             <VxeColumn field="emailAddress" title="邮箱" min-width="180" show-overflow />
             <VxeColumn title="报价权限" width="115">
@@ -166,7 +166,7 @@ async function renew(id: number) {
             :close-on-click-modal="!saving"
             :close-on-press-escape="!saving">
             <el-form label-position="top" :disabled="saving" @submit.prevent="save">
-                <el-form-item label="姓名" required>
+                <el-form-item label="名称" required>
                     <el-input v-model="draft.name" :disabled="!!editing" maxlength="64" />
                 </el-form-item>
                 <el-form-item :label="editing ? '登录名' : '子账号名称'" required>

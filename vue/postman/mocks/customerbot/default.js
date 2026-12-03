@@ -36,12 +36,12 @@ http.createServer(async (req, res) => {
         return ok({
             auth: {
                 grantedPermissions: {
-                    'Pages.Users': true,
-                    'Pages.Roles': true,
+                    'Pages.Administration.Users': true,
+                    'Pages.Administration.Roles': true,
                     'Pages.Tenants': true,
-                    'Pages.Products': true,
-                    'Pages.Suppliers': true,
-                    'Pages.PurchaseInquiries': true,
+                    'Pages.Administration.Products': true,
+                    'Pages.Administration.Suppliers': true,
+                    'Pages.Administration.PurchaseInquiries': true,
                 },
             },
             multiTenancy: { isEnabled: true },
@@ -299,12 +299,12 @@ http.createServer(async (req, res) => {
         });
     }
     if (action === 'GetRoles') return ok({ items: seed.Role });
-    if (action === 'GetAllPermissions') return ok({ items: [{ name: 'Pages.Users', displayName: 'Users' }] });
+    if (action === 'GetAllPermissions') return ok({ items: [{ name: 'Pages.Administration.Users', displayName: 'Users' }] });
     if (action === 'GetRoleForEdit')
         return ok({
             role: items.find((x) => x.id === Number(url.searchParams.get('Id'))),
-            permissions: [{ name: 'Pages.Users', displayName: 'Users' }],
-            grantedPermissionNames: ['Pages.Users'],
+            permissions: [{ name: 'Pages.Administration.Users', displayName: 'Users' }],
+            grantedPermissionNames: ['Pages.Administration.Users'],
         });
     if (action === 'Get') return ok(items.find((x) => x.id === Number(url.searchParams.get('Id'))));
     if (action === 'Create') {

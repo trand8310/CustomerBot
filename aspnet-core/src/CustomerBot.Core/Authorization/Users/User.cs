@@ -9,6 +9,8 @@ namespace CustomerBot.Authorization.Users;
 public class User : AbpUser<User>
 {
     public const string DefaultPassword = "123qwe";
+    public virtual Guid? ProfilePictureId { get; set; }
+    public virtual bool ShouldChangePasswordOnNextLogin { get; set; }
 
     // ABP requires a non-null surname column. New accounts store the complete name in Name.
     public User()

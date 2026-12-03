@@ -28,11 +28,11 @@ defineExpose({ open });
         <el-form ref="formRef" :model="form" :rules="rules" label-width="110px" @submit.prevent="save">
             <el-tabs v-model="tab">
                 <el-tab-pane :label="t('Details', '基本信息')" name="details">
-                    <el-form-item :label="t('PersonName', '姓名')" prop="name">
-                        <el-input v-model="form.name" maxlength="64" />
-                    </el-form-item>
                     <el-form-item :label="t('UserName', '用户名')" prop="userName">
                         <el-input v-model="form.userName" maxlength="256" />
+                    </el-form-item>
+                    <el-form-item :label="t('PersonName', '名称')" prop="name">
+                        <el-input v-model="form.name" maxlength="64" />
                     </el-form-item>
                     <el-form-item :label="t('EmailAddress', '邮箱')" prop="emailAddress">
                         <el-input v-model="form.emailAddress" maxlength="256" />

@@ -68,7 +68,7 @@ const passwordDialog = ref<InstanceType<typeof ResetPasswordDialog>>();
                     class-name="row-gutter"
                     header-class-name="row-gutter" />
                 <VxeColumn field="userName" min-width="124" :title="t('UserName', '用户名')" sortable />
-                <VxeColumn field="name" min-width="124" :title="t('FullName', '姓名')" sortable>
+                <VxeColumn field="name" min-width="124" :title="t('FullName', '名称')" sortable>
                     <template #default="{ row }">{{ row.fullName }}</template>
                 </VxeColumn>
                 <VxeColumn field="emailAddress" min-width="180" :title="t('EmailAddress', '邮箱')" sortable />

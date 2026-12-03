@@ -10,6 +10,9 @@ public class CustomerBotConsts
 
     public const bool MultiTenancyEnabled = false;
 
+    public const bool AllowTenantsToChangeEmailSettings = false;
+
+    public const string DateTimeOffsetFormat = "yyyy-MM-ddTHH:mm:sszzz";
 
     /// <summary>
     /// Default pass phrase for SimpleStringCipher decrypt/encrypt operations

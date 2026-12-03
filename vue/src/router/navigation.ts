@@ -11,39 +11,39 @@ const pages = {
     'supplier-offers': { component: () => import('../views/supplier-offers/supplier-offers.vue') },
     'purchase-inquiries': {
         component: () => import('../views/purchase-inquiries/purchase-inquiries.vue'),
-        permission: 'Pages.PurchaseInquiries',
+        permission: 'Pages.Administration.PurchaseInquiries',
     },
     'issue-inquiry': {
         component: () => import('../views/issue-inquiry/issue-inquiry.vue'),
-        permission: 'Pages.PurchaseInquiries',
+        permission: 'Pages.Administration.PurchaseInquiries',
     },
     'edit-inquiry': {
         component: () => import('../views/issue-inquiry/issue-inquiry.vue'),
-        permission: 'Pages.PurchaseInquiries',
+        permission: 'Pages.Administration.PurchaseInquiries',
     },
     'offer-history': {
         component: () => import('../views/offer-history/offer-history.vue'),
-        permission: 'Pages.PurchaseInquiries',
+        permission: 'Pages.Administration.PurchaseInquiries',
     },
     'compare-offers': {
         component: () => import('../views/compare-offers/compare-offers.vue'),
-        permission: 'Pages.PurchaseInquiries',
+        permission: 'Pages.Administration.PurchaseInquiries',
     },
     'award-archive': {
         component: () => import('../views/award-archive/award-archive.vue'),
-        permission: 'Pages.PurchaseInquiries',
+        permission: 'Pages.Administration.PurchaseInquiries',
     },
     'product-catalog': {
         component: () => import('../views/product-catalog/product-catalog.vue'),
-        permission: 'Pages.Products',
+        permission: 'Pages.Administration.Products',
     },
     'supplier-catalog': {
         component: () => import('../views/supplier-catalog/supplier-catalog.vue'),
-        permission: 'Pages.Suppliers',
+        permission: 'Pages.Administration.Suppliers',
     },
     home: { component: () => import('../views/home/home.vue') },
-    users: { component: () => import('../views/users/users.vue'), permission: 'Pages.Users' },
-    roles: { component: () => import('../views/roles/roles.vue'), permission: 'Pages.Roles' },
+    users: { component: () => import('../views/users/users.vue'), permission: 'Pages.Administration.Users' },
+    roles: { component: () => import('../views/roles/roles.vue'), permission: 'Pages.Administration.Roles' },
     tenants: { component: () => import('../views/tenants/tenants.vue'), permission: 'Pages.Tenants' },
     'update-password': { component: () => import('../views/change-password/change-password.vue') },
 } as const;

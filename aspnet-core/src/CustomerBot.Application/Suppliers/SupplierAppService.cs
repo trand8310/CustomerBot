@@ -18,7 +18,7 @@ using CustomerBot.Suppliers.Dto;
 
 namespace CustomerBot.Suppliers;
 
-[AbpAuthorize(PermissionNames.Pages_Suppliers)]
+[AbpAuthorize(AppPermissions.Pages_Administration_Suppliers)]
 public class SupplierAppService : CatalogAppServiceBase<Supplier, SupplierDto, CreateSupplierDto>, ISupplierAppService
 {
     private readonly UserManager _users;
@@ -95,7 +95,7 @@ public class SupplierAppService : CatalogAppServiceBase<Supplier, SupplierDto, C
     private async Task<string> LinkAccount(Supplier supplier, SupplierAccountInput account)
     {
         if (account == null) return null;
-        await PermissionChecker.AuthorizeAsync(PermissionNames.Pages_Users);
+        await PermissionChecker.AuthorizeAsync(AppPermissions.Pages_Administration_Users);
         if (supplier.AccountUser != null) throw new UserFriendlyException("该厂商已绑定账号。");
 
         var tenantId = AbpSession.TenantId;
@@ -138,7 +138,7 @@ public class SupplierAppService : CatalogAppServiceBase<Supplier, SupplierDto, C
         return IssueActivation(supplier);
     }
 
-    [AbpAuthorize(PermissionNames.Pages_Users)]
+    [AbpAuthorize(AppPermissions.Pages_Administration_Users)]
     public async Task<SupplierDto> RenewActivation(EntityDto<int> input)
     {
         var supplier = await GetEntityByIdAsync(input.Id);

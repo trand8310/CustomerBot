@@ -1455,6 +1455,33 @@ namespace CustomerBot.Migrations
                     b.ToTable("AbpRoles");
                 });
 
+            modelBuilder.Entity("CustomerBot.Authorization.Users.RecentPassword", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Password")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AppRecentPasswords");
+                });
+
             modelBuilder.Entity("CustomerBot.Authorization.Users.User", b =>
                 {
                     b.Property<long>("Id")
@@ -1551,9 +1578,15 @@ namespace CustomerBot.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("nvarchar(32)");
 
+                    b.Property<Guid?>("ProfilePictureId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SecurityStamp")
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<bool>("ShouldChangePasswordOnNextLogin")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Surname")
                         .IsRequired()
@@ -1583,6 +1616,109 @@ namespace CustomerBot.Migrations
                     b.ToTable("AbpUsers");
                 });
 
+            modelBuilder.Entity("CustomerBot.Chat.ChatMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4096)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("ReadState")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReceiverReadState")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("SharedMessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TargetTenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("TargetUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetTenantId", "TargetUserId", "ReadState");
+
+                    b.HasIndex("TargetTenantId", "UserId", "ReadState");
+
+                    b.HasIndex("TenantId", "TargetUserId", "ReadState");
+
+                    b.HasIndex("TenantId", "UserId", "ReadState");
+
+                    b.ToTable("AppChatMessages");
+                });
+
+            modelBuilder.Entity("CustomerBot.Friendships.Friendship", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("FriendProfilePictureId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FriendTenancyName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("FriendTenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("FriendUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FriendUserName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FriendTenantId", "FriendUserId");
+
+                    b.HasIndex("FriendTenantId", "UserId");
+
+                    b.HasIndex("TenantId", "FriendUserId");
+
+                    b.HasIndex("TenantId", "UserId");
+
+                    b.ToTable("AppFriendships");
+                });
+
             modelBuilder.Entity("CustomerBot.MultiTenancy.Tenant", b =>
                 {
                     b.Property<int>("Id")
@@ -1601,6 +1737,23 @@ namespace CustomerBot.Migrations
                     b.Property<long?>("CreatorUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("CustomCssId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DarkLogoFileType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("DarkLogoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DarkLogoMinimalFileType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("DarkLogoMinimalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<long?>("DeleterUserId")
                         .HasColumnType("bigint");
 
@@ -1616,16 +1769,36 @@ namespace CustomerBot.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsInTrialPeriod")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("LastModificationTime")
                         .HasColumnType("datetime2");
 
                     b.Property<long?>("LastModifierUserId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("LightLogoFileType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("LightLogoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LightLogoMinimalFileType")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid?>("LightLogoMinimalId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime?>("SubscriptionEndDateUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("TenancyName")
                         .IsRequired()
@@ -1633,6 +1806,8 @@ namespace CustomerBot.Migrations
                         .HasColumnType("nvarchar(64)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreationTime");
 
                     b.HasIndex("CreatorUserId");
 
@@ -2168,6 +2343,30 @@ namespace CustomerBot.Migrations
                         .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("AppProducts");
+                });
+
+            modelBuilder.Entity("CustomerBot.Storage.BinaryObject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasMaxLength(10240)
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("AppBinaryObjects");
                 });
 
             modelBuilder.Entity("CustomerBot.Suppliers.Supplier", b =>

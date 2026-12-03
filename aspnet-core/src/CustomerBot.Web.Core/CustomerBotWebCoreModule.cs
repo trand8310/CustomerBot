@@ -1,20 +1,22 @@
 ﻿using Abp.AspNetCore;
 using Abp.AspNetCore.Configuration;
 using Abp.AspNetCore.SignalR;
+using Abp.Configuration.Startup;
 using Abp.Modules;
 using Abp.Reflection.Extensions;
+using Abp.Threading.BackgroundWorkers;
 using Abp.Zero.Configuration;
 using CustomerBot.Authentication.JwtBearer;
 using CustomerBot.Configuration;
 using CustomerBot.EntityFrameworkCore;
+using CustomerBot.Procurement;
+using CustomerBot.Web.Configuration;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Text;
-using Abp.Threading.BackgroundWorkers;
-using CustomerBot.Procurement;
 
 namespace CustomerBot
 {
@@ -50,6 +52,10 @@ namespace CustomerBot
                  );
 
             ConfigureTokenAuth();
+
+            Configuration.ReplaceService<IAppConfigurationAccessor, AppConfigurationAccessor>();
+
+            Configuration.ReplaceService<IAppConfigurationWriter, AppConfigurationWriter>();
         }
 
         private void ConfigureTokenAuth()

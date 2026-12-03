@@ -18,7 +18,7 @@ using System.Threading.Tasks;
 
 namespace CustomerBot.Roles;
 
-[AbpAuthorize(PermissionNames.Pages_Roles)]
+[AbpAuthorize(AppPermissions.Pages_Administration_Roles)]
 public class RoleAppService : AsyncCrudAppService<Role, RoleDto, int, PagedRoleResultRequestDto, CreateRoleDto, RoleDto>, IRoleAppService
 {
     private readonly RoleManager _roleManager;

@@ -33,7 +33,7 @@ watch(
     { immediate: true }
 );
 onActivated(async () => {
-    if (!props.supplier && permitted('Pages.Suppliers')) suppliers.value = await getSuppliers().catch(() => []);
+    if (!props.supplier && permitted('Pages.Administration.Suppliers')) suppliers.value = await getSuppliers().catch(() => []);
 });
 </script>
 <template>

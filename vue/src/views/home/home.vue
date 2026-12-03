@@ -13,7 +13,7 @@ import {
 
 const router = useRouter();
 const supplier = computed(() => hasSupplierRole());
-const allowed = computed(() => (supplier.value ? !!state.supplierAccess : permitted('Pages.PurchaseInquiries')));
+const allowed = computed(() => (supplier.value ? !!state.supplierAccess : permitted('Pages.Administration.PurchaseInquiries')));
 const api = computed(() => (supplier.value ? supplierQuotes : purchaseInquiries));
 const summary = ref<ProcurementDashboard>();
 const candidates = ref<Inquiry[]>([]);

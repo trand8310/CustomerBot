@@ -262,7 +262,7 @@ async function register() {
                         @submit.prevent="page === 'login' ? login() : register()">
                         <template v-if="page === 'register'">
                             <el-form-item prop="name">
-                                <el-input v-model="form.name" maxlength="64" :placeholder="t('PersonName', '姓名')" />
+                                <el-input v-model="form.name" maxlength="64" :placeholder="t('PersonName', '名称')" />
                             </el-form-item>
                             <el-form-item prop="userName">
                                 <el-input v-model="form.userName" :placeholder="t('UserName', '用户名')" />

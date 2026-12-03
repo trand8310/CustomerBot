@@ -8,7 +8,7 @@ using CustomerBot.Products.Dto;
 
 namespace CustomerBot.Products;
 
-[AbpAuthorize(PermissionNames.Pages_Products)]
+[AbpAuthorize(AppPermissions.Pages_Administration_Products)]
 public class ProductAppService : CatalogAppServiceBase<Product, ProductDto, CreateProductDto>, IProductAppService
 {
     public ProductAppService(IRepository<Product> repository) : base(repository) { }

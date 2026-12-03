@@ -18,7 +18,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CustomerBot.Procurement;
 
-[AbpAuthorize(PermissionNames.Pages_PurchaseInquiries)]
+[AbpAuthorize(AppPermissions.Pages_Administration_PurchaseInquiries)]
 public class PurchaseInquiryAppService : ProcurementServiceBase, IPurchaseInquiryAppService
 {
     private readonly ProcurementReports _reports;

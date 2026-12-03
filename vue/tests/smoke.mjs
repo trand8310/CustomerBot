@@ -22,7 +22,7 @@ try {
     await page.getByText('保存成功').first().waitFor();
     await page.getByRole('button', { name: '新建', exact: true }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('姓名').fill('Test Person');
+    await dialog.getByLabel('名称').fill('Test Person');
     await dialog.getByLabel('用户名').fill('testuser');
     await dialog.getByLabel('邮箱').fill('test@example.com');
     await dialog.getByLabel('密码', { exact: true }).fill('Password1');
@@ -31,7 +31,7 @@ try {
     await page.getByText('Test Person').first().waitFor();
     const userRow = page.getByRole('row').filter({ hasText: 'testuser' }).last();
     await userRow.getByRole('button', { name: '编辑' }).click();
-    await page.getByRole('dialog').getByLabel('姓名').fill('Updated');
+    await page.getByRole('dialog').getByLabel('名称').fill('Updated');
     await page.getByRole('dialog').getByRole('button', { name: '保存' }).click();
     const sortingRequest = page.waitForRequest(
         (r) => r.url().includes('/User/GetAll') && r.url().includes('Sorting=userName')
@@ -83,7 +83,7 @@ try {
     const guest = await browser.newPage();
     await guest.goto((process.env.TEST_BASE_URL || 'http://localhost:8082/') + '?abp_tenancy_name=Default');
     await guest.getByRole('link', { name: '注册' }).click();
-    await guest.getByPlaceholder('姓名').fill('New');
+    await guest.getByPlaceholder('名称').fill('New');
     await guest.getByPlaceholder('用户名', { exact: true }).fill('newuser');
     await guest.getByPlaceholder('邮箱').fill('new@example.com');
     await guest.getByPlaceholder('密码', { exact: true }).fill('password');
