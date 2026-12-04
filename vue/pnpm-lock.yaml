@@ -9,20 +9,23 @@ importers:
   .:
     dependencies:
       '@element-plus/icons-vue':
-        specifier: ^2.3.2
+        specifier: ^2.3.1
         version: 2.3.2(vue@3.5.45(typescript@6.0.3))
+      '@fontsource-variable/noto-sans-sc':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fortawesome/fontawesome-free':
+        specifier: ^6.7.2
+        version: 6.7.2
       '@microsoft/signalr':
         specifier: ^8.0.29
         version: 8.0.29
       '@vueuse/core':
         specifier: ^15.0.0
         version: 15.0.0(vue@3.5.45(typescript@6.0.3))
-      admin-lte:
-        specifier: ^4.10.0
-        version: 4.10.0(bootstrap@5.3.8(@popperjs/core@2.11.8))
       axios:
         specifier: ^1.21.1
-        version: 1.21.1(debug@4.4.3)
+        version: 1.21.1
       dayjs:
         specifier: ^1.11.23
         version: 1.11.23
@@ -39,11 +42,17 @@ importers:
         specifier: ^3.5.0
         version: 3.5.45(typescript@6.0.3)
       vue-i18n:
-        specifier: ^11.1.0
+        specifier: ^11.4.18
         version: 11.4.18(vue@3.5.45(typescript@6.0.3))
       vue-router:
         specifier: ^4.5.0
         version: 4.6.4(vue@3.5.45(typescript@6.0.3))
+      vxe-pc-ui:
+        specifier: ^4.21.11
+        version: 4.21.13(vue@3.5.45(typescript@6.0.3))
+      vxe-table:
+        specifier: ^4.24.7
+        version: 4.24.9
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -260,6 +269,13 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/noto-sans-sc@5.3.1':
+    resolution: {integrity: sha512-UB96JJ17HyD5ehEU7Em0hDdh7fvTMB4B4Hzmq5c4QaNwwSLqTrdM2S+coySeBqCkXwh0DxqXT0b0wMrmzorFpQ==}
+
+  '@fortawesome/fontawesome-free@6.7.2':
+    resolution: {integrity: sha512-JUOtgFW6k9u4Y+xeIaEiLr3+cjoUPiAuLXoyKOJSia6Duzb7pq+A76P9ZdPDoAoxHdHzq6gE9/jKBGXlZT8FbA==}
+    engines: {node: '>=6'}
+
   '@intlify/core-base@11.4.18':
     resolution: {integrity: sha512-uryU7clROKIJsCLM8I8J6GA4pw9EVI5BCptnFQslpUXGPj/dCrlrixOaV/6gL1jLXZe3Hl8YY3yNi24bgfhvBw==}
     engines: {node: '>= 22'}
@@ -281,9 +297,6 @@ packages:
 
   '@microsoft/signalr@8.0.29':
     resolution: {integrity: sha512-yzszFiTAuRxHm3qxNaSan3YzN8dffLqQcc3ZNJD2tn9eInCBBi7u2xCJ6AVNXjw19RDoBc+NPWfYN43K1HcjdA==}
-
-  '@popperjs/core@2.11.8':
-    resolution: {integrity: sha512-P1st0aksCrn9sGZhp8GMYwBnQsbvAWsZAX44oXNNvLHGqAOcoVxmjZiohstwQ7SqKnbR47akdNi+uleWD8+g6A==}
 
   '@rollup/rollup-android-arm-eabi@4.68.2':
     resolution: {integrity: sha512-ItKrNMkEL3hy85kLBXwB0+M6CWWVI8vr7RV+Eb7oDlQIMXLaiEhGfdaj5jAUadYn2v3nwzAhIRl/nLyjAqV9vQ==}
@@ -530,15 +543,14 @@ packages:
     peerDependencies:
       vue: ^3.5.0
 
+  '@vxe-ui/core@4.5.11':
+    resolution: {integrity: sha512-S+9GLHBEnxIgj4QcmpwjdMY/Zqvu36UlosXJhImSNQcsccYVVfXY/LXRsr0BDkcTN0T4gQKaio9xxd9ow59Pbw==}
+    peerDependencies:
+      vue: ^3.2.0
+
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
     engines: {node: '>=6.5'}
-
-  admin-lte@4.10.0:
-    resolution: {integrity: sha512-CIJrStDk3l7d3md9qQWaV1OiIzk3tOUXryAdsWIt5nKex8VO7CL2xAYzMg5X5rjpJ2XcWerkltJT0hlGd1wx3w==}
-    engines: {node: '>=20'}
-    peerDependencies:
-      bootstrap: ^5.3.8
 
   agent-base@6.0.2:
     resolution: {integrity: sha512-RZNwNclF7+MS/8bDg70amg32dyeZGZxiDuQmZxKLAlQjr3jGyLx+4Kkk58UO7D2QdgFIQCovuSuZESne6RG6XQ==}
@@ -558,11 +570,6 @@ packages:
 
   birpc@2.9.0:
     resolution: {integrity: sha512-KrayHS5pBi69Xi9JmvoqrIgYGDkD6mcSe/i6YKi3w5kekCLzrX4+nawcXqrj2tIp50Kw/mT/s3p+GVK0A0sKxw==}
-
-  bootstrap@5.3.8:
-    resolution: {integrity: sha512-HP1SZDqaLDPwsNiqRqi5NcP0SSXciX2s9E+RyqJIIqGo+vJeN5AJVM98CXmW/Wux0nQ5L7jeWUdplCEf0Ee+tg==}
-    peerDependencies:
-      '@popperjs/core': ^2.11.8
 
   call-bind-apply-helpers@1.0.2:
     resolution: {integrity: sha512-Sp1ablJ0ivDkSzjcaJdxEunN5/XvksFJ2sMBFfq6x0ryhQV/2b/KwFe21cMpmHtPOSij8K99/wSfoEuTObmuMQ==}
@@ -590,6 +597,9 @@ packages:
   delayed-stream@1.0.0:
     resolution: {integrity: sha512-ZySD7Nf91aLB0RxL4KGrKHBXl7Eds1DAmEdcoVawXnLD7SDhpNgtuII2aAkg7a7QS41jxPSZ17p4VdGnMHk3MQ==}
     engines: {node: '>=0.4.0'}
+
+  dom-zindex@1.0.8:
+    resolution: {integrity: sha512-n6UB0BU5pltbvMWNu3zZqnLO35uFvOjTBO/s2GiPbdnfhyVGYLhLxynou/B2QSQEPJR4d398/0jbUZHLNiOmfA==}
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -936,6 +946,12 @@ packages:
       typescript:
         optional: true
 
+  vxe-pc-ui@4.21.13:
+    resolution: {integrity: sha512-5GsN9cXYyohacQiC45klKA+hs8TAKTwWwzCymDyctWBsKNoyh2Ab1kHzt4WW9dXSOwETK8pLjNM+VOSxROA8Ww==}
+
+  vxe-table@4.24.9:
+    resolution: {integrity: sha512-1VLMnMK96Hhb2c/9R6LGsLwuIIXGDdFiRLQ2HKpzdl9OW5mKtS02SDqB219HpQzhR0lZ8ip0tf3131DnurChcA==}
+
   webidl-conversions@3.0.1:
     resolution: {integrity: sha512-2JAn3z8AR6rjK8Sm8orRC0h/bcl/DqL7tRPdGZ4I1CjdF+EaMLmYxBHyXuKL849eucPFhvBoxMsflfOb8kxaeQ==}
 
@@ -953,6 +969,9 @@ packages:
         optional: true
       utf-8-validate:
         optional: true
+
+  xe-utils@4.3.0:
+    resolution: {integrity: sha512-VVRvaX7+dByUMUuKDmexjTPvWckoBSk4DzcXEb3PL5i3YmYCA2UUW5VGwJVuox7SNe3nGT2vHaM6zw4uvOUBYA==}
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -1070,6 +1089,10 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/noto-sans-sc@5.3.1': {}
+
+  '@fortawesome/fontawesome-free@6.7.2': {}
+
   '@intlify/core-base@11.4.18':
     dependencies:
       '@intlify/devtools-types': 11.4.18
@@ -1101,8 +1124,6 @@ snapshots:
       - bufferutil
       - encoding
       - utf-8-validate
-
-  '@popperjs/core@2.11.8': {}
 
   '@rollup/rollup-android-arm-eabi@4.68.2':
     optional: true
@@ -1315,13 +1336,15 @@ snapshots:
     dependencies:
       vue: 3.5.45(typescript@6.0.3)
 
+  '@vxe-ui/core@4.5.11(vue@3.5.45(typescript@6.0.3))':
+    dependencies:
+      dom-zindex: 1.0.8
+      vue: 3.5.45(typescript@6.0.3)
+      xe-utils: 4.3.0
+
   abort-controller@3.0.0:
     dependencies:
       event-target-shim: 5.0.1
-
-  admin-lte@4.10.0(bootstrap@5.3.8(@popperjs/core@2.11.8)):
-    dependencies:
-      bootstrap: 5.3.8(@popperjs/core@2.11.8)
 
   agent-base@6.0.2:
     dependencies:
@@ -1335,9 +1358,9 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.21.1(debug@4.4.3):
+  axios@1.21.1:
     dependencies:
-      follow-redirects: 1.16.3(debug@4.4.3)
+      follow-redirects: 1.16.3
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
@@ -1346,10 +1369,6 @@ snapshots:
       - supports-color
 
   birpc@2.9.0: {}
-
-  bootstrap@5.3.8(@popperjs/core@2.11.8):
-    dependencies:
-      '@popperjs/core': 2.11.8
 
   call-bind-apply-helpers@1.0.2:
     dependencies:
@@ -1369,6 +1388,8 @@ snapshots:
       ms: 2.1.3
 
   delayed-stream@1.0.0: {}
+
+  dom-zindex@1.0.8: {}
 
   dunder-proto@1.0.1:
     dependencies:
@@ -1461,9 +1482,7 @@ snapshots:
       set-cookie-parser: 2.7.3
       tough-cookie: 4.1.4
 
-  follow-redirects@1.16.3(debug@4.4.3):
-    optionalDependencies:
-      debug: 4.4.3
+  follow-redirects@1.16.3: {}
 
   form-data@4.0.6:
     dependencies:
@@ -1709,6 +1728,14 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
+  vxe-pc-ui@4.21.13(vue@3.5.45(typescript@6.0.3)):
+    dependencies:
+      '@vxe-ui/core': 4.5.11(vue@3.5.45(typescript@6.0.3))
+    transitivePeerDependencies:
+      - vue
+
+  vxe-table@4.24.9: {}
+
   webidl-conversions@3.0.1: {}
 
   whatwg-url@5.0.0:
@@ -1717,6 +1744,8 @@ snapshots:
       webidl-conversions: 3.0.1
 
   ws@7.5.13: {}
+
+  xe-utils@4.3.0: {}
 
   zod@4.6.7: {}
 

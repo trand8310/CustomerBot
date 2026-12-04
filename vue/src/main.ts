@@ -1,4 +1,7 @@
 import { createApp } from 'vue';
+
+// Self-hosted Chinese UI font (Noto Sans SC Variable, weights 100–900).
+import '@fontsource-variable/noto-sans-sc';
 import router from './router';
 import ElementPlus from 'element-plus';
 import { VxeUI } from 'vxe-table';
