@@ -395,6 +395,9 @@ async function submit() {
 .issue-panel :deep(.procurement-body) {
     padding: 0 24px 24px;
 }
+.issue-panel :deep(.procurement-body > .el-alert:first-child) {
+    margin-top: 16px;
+}
 .issue-panel :deep(.business-form) {
     max-width: 1680px;
     padding: 0;

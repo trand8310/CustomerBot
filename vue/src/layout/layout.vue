@@ -364,7 +364,7 @@ watch(
     min-width: 0;
 }
 .app-content {
-    padding: clamp(12px, 1.5vw, 18px) var(--workspace-gutter);
+    padding: 8px var(--workspace-gutter) 18px;
 }
 .app-footer {
     grid-area: footer;

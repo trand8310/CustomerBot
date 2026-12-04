@@ -62,9 +62,9 @@ onMounted(boot);
     --el-border-radius-base: 5px;
     --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC Variable", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
     --el-font-family: var(--app-font-family);
-    --el-font-size-base: 0.8125rem;
-    --el-font-size-small: 0.75rem;
-    --el-font-size-extra-small: 0.75rem;
+    --el-font-size-base: 14px;
+    --el-font-size-small: 13px;
+    --el-font-size-extra-small: 12px;
 }
 :root:lang(zh) {
     --app-font-family: "Noto Sans SC Variable", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
@@ -98,7 +98,10 @@ select,
 textarea,
 .el-message-box,
 .el-dialog,
-.el-popper {
+.el-popper,
+.el-table,
+.vxe-table,
+.el-menu {
     font-family: var(--app-font-family);
 }
 body {
@@ -106,7 +109,13 @@ body {
     color: var(--app-text);
     background: var(--app-canvas);
     font-size: 14px;
-    line-height: 1.5;
+    font-weight: 400;
+    line-height: 1.55;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+    font-kerning: normal;
+    font-optical-sizing: auto;
+    font-synthesis: none;
     font-variant-numeric: lining-nums tabular-nums;
 }
 a {
