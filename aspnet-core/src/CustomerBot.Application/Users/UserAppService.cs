@@ -185,7 +185,7 @@ public class UserAppService : AsyncCrudAppService<User, UserDto, long, PagedUser
         var roles = await _roleRepository.GetAllListAsync();
         return new ListResultDto<RoleDto>(ObjectMapper.Map<List<RoleDto>>(roles));
     }
-
+    [AbpAuthorize]
     public async Task ChangeLanguage(ChangeUserLanguageDto input)
     {
         await SettingManager.ChangeSettingForUserAsync(

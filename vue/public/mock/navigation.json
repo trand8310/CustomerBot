@@ -11,6 +11,7 @@
     {
         "type": "group",
         "id": "supplier-quotations",
+        "titleKey": "SupplierQuotationManagement",
         "title": "报价管理",
         "icon": "fa-file-invoice-dollar",
         "audience": "supplier",
@@ -19,6 +20,7 @@
                 "type": "page",
                 "page": "supplier-inquiries",
                 "path": "supplier-inquiries",
+                "titleKey": "SupplierInvitedInquiries",
                 "title": "受邀询价",
                 "icon": "fa-envelope-open-text"
             },
@@ -26,6 +28,7 @@
                 "type": "page",
                 "page": "supplier-offers",
                 "path": "supplier-offers",
+                "titleKey": "SupplierQuoteRecords",
                 "title": "报价记录",
                 "icon": "fa-clock-rotate-left"
             },
@@ -33,6 +36,7 @@
                 "type": "page",
                 "page": "supplier-members",
                 "path": "supplier-members",
+                "titleKey": "SupplierMemberManagement",
                 "title": "成员管理",
                 "icon": "fa-users-gear",
                 "supplierManager": true
@@ -50,6 +54,7 @@
                 "type": "page",
                 "page": "issue-inquiry",
                 "path": "issue-inquiry",
+                "titleKey": "IssueInquiry",
                 "title": "发起询价",
                 "icon": "fa-paper-plane"
             },
@@ -57,6 +62,7 @@
                 "type": "page",
                 "page": "purchase-inquiries",
                 "path": "purchase-inquiries",
+                "titleKey": "InquiryList",
                 "title": "询价列表",
                 "icon": "fa-clipboard-list"
             },
@@ -64,6 +70,7 @@
                 "type": "page",
                 "page": "edit-inquiry",
                 "path": "edit-inquiry",
+                "titleKey": "EditInquiry",
                 "title": "修改询价",
                 "icon": "fa-pen-to-square",
                 "menu": false
@@ -81,6 +88,7 @@
                 "type": "page",
                 "page": "offer-history",
                 "path": "offer-history",
+                "titleKey": "QuotationList",
                 "title": "报价列表",
                 "icon": "fa-clock-rotate-left"
             }
@@ -97,6 +105,7 @@
                 "type": "page",
                 "page": "compare-offers",
                 "path": "compare-offers",
+                "titleKey": "CompareByItem",
                 "title": "逐项比价",
                 "icon": "fa-scale-balanced"
             },
@@ -104,6 +113,7 @@
                 "type": "page",
                 "page": "award-archive",
                 "path": "award-archive",
+                "titleKey": "AwardManagementPage",
                 "title": "定标管理",
                 "icon": "fa-box-archive"
             }
@@ -120,6 +130,7 @@
                 "type": "page",
                 "page": "product-catalog",
                 "path": "product-catalog",
+                "titleKey": "ProductList",
                 "title": "产品列表",
                 "icon": "fa-boxes-stacked"
             }
@@ -136,6 +147,7 @@
                 "type": "page",
                 "page": "supplier-catalog",
                 "path": "supplier-catalog",
+                "titleKey": "SupplierList",
                 "title": "厂商列表",
                 "icon": "fa-industry"
             }

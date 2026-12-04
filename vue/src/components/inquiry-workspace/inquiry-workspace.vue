@@ -5,7 +5,7 @@ import { useMediaQuery } from '@vueuse/core';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { VxeColumn, VxeTable } from 'vxe-table';
 import dayjs from 'dayjs';
-import { state } from '../../api';
+import { state, t } from '../../api';
 import {
     purchaseInquiries,
     supplierQuotes,
@@ -69,18 +69,29 @@ async function loadDetail() {
     }
 }
 const fieldLabels: Record<string, string> = {
-    Title: '询价主题',
-    ClosesAt: '报价截止',
-    ClosedAt: '实际截止',
-    VoidedAt: '作废时间',
-    VoidReason: '作废理由',
-    SealedBids: '报价方式',
-    RequiresInvoice: '发票要求',
-    DeliveryAddress: '送货地址',
-    Notes: '询价说明',
-    Lines: '产品明细与受邀厂商',
-    Attachments: '询价附件',
+    Title: 'InquirySubject',
+    ClosesAt: 'QuoteDeadline',
+    ClosedAt: 'ActualClosingTime',
+    VoidedAt: 'VoidedAt',
+    VoidReason: 'VoidReason',
+    SealedBids: 'BiddingMethod',
+    RequiresInvoice: 'InvoiceRequirement',
+    DeliveryAddress: 'DeliveryAddress',
+    Notes: 'InquiryNotes',
+    Lines: 'InquiryLinesAndSuppliers',
+    Attachments: 'InquiryAttachments',
 };
+const changeActionLabels: Record<string, string> = {
+    '发起': 'InquiryActionCreated',
+    '修改': 'InquiryActionUpdated',
+    '删除': 'InquiryActionDeleted',
+    '提前截止': 'InquiryActionClosedEarly',
+    '作废': 'InquiryActionVoided',
+};
+function displayAction(action: string): string {
+    const key = changeActionLabels[action];
+    return key ? t(key) : action;
+}
 function snapshot(change?: InquiryChange): Record<string, unknown> {
     try {
         return change ? JSON.parse(change.snapshotJson) : {};
@@ -90,15 +101,17 @@ function snapshot(change?: InquiryChange): Record<string, unknown> {
 }
 function displayField(key: string, value: unknown): string {
     if (value === undefined || value === null || value === '') return '—';
-    if (key === 'SealedBids') return value ? '暗标' : '明标';
-    if (key === 'RequiresInvoice') return value ? '需要发票' : '无发票要求';
+    if (key === 'SealedBids') return t(value ? 'SealedBid' : 'OpenBid');
+    if (key === 'RequiresInvoice') return t(value ? 'InvoiceRequired' : 'NoInvoiceRequired');
     if (key.endsWith('At')) return dayjs(String(value)).format('YYYY-MM-DD HH:mm');
-    if (key === 'Attachments') return (value as string[]).join('、') || '—';
+    if (key === 'Attachments') return (value as string[]).join(t('ListSeparator')) || '—';
     if (key === 'Lines')
         return (
             (value as { ProductName: string; Quantity: number; Unit: string; Suppliers: string[] }[])
-                .map((line) => `${line.ProductName} × ${line.Quantity} ${line.Unit}（${line.Suppliers.join('、')}）`)
-                .join('；') || '—'
+                .map((line) =>
+                    t('InquirySnapshotLine', undefined, line.ProductName, line.Quantity, line.Unit, line.Suppliers.join(t('ListSeparator')))
+                )
+                .join(t('SnapshotLineSeparator')) || '—'
         );
     return String(value);
 }
@@ -108,7 +121,7 @@ function changeRows(index: number) {
     return Object.keys(fieldLabels)
         .filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key]))
         .map((key) => ({
-            label: fieldLabels[key],
+            label: t(fieldLabels[key]),
             before: displayField(key, before[key]),
             after: displayField(key, now[key]),
         }));
@@ -123,23 +136,24 @@ function view(id?: number) {
     return router.push({ name: routeName, query: id ? { id } : {} });
 }
 function status(inquiry: Inquiry) {
-    if (inquiry.voidedAt) return '已作废';
-    if (inquiry.closedAt || !dayjs(inquiry.closesAt).isAfter(dayjs())) return '已截止';
-    return '询价中';
+    if (inquiry.voidedAt) return 'Voided';
+    if (inquiry.closedAt || !dayjs(inquiry.closesAt).isAfter(dayjs())) return 'Closed';
+    return 'InquiryOpen';
 }
 
 async function voidInquiry(inquiry: Inquiry) {
     if (acting.value) return;
     acting.value = true;
     try {
-        const { value } = await ElMessageBox.prompt('作废后停止报价和定标，原有记录会保留。', '作废询价', {
-            inputPlaceholder: '请输入作废理由',
-            inputValidator: (value) => (!!value?.trim() && value.length <= 1000) || '请输入作废理由（最多 1000 字）',
-            confirmButtonText: '确认作废',
+        const { value } = await ElMessageBox.prompt(t('VoidInquiryWarning'), t('VoidInquiry'), {
+            inputPlaceholder: t('EnterVoidReason'),
+            inputValidator: (value) => (!!value?.trim() && value.length <= 1000) || t('VoidReasonValidation'),
+            confirmButtonText: t('ConfirmVoid'),
+            cancelButtonText: t('Cancel'),
             type: 'warning',
         });
         await purchaseInquiries.void(inquiry.id, value.trim());
-        ElMessage.success('询价已作废');
+        ElMessage.success(t('InquiryVoided'));
         await loadDetail();
     } catch {
         // Cancellation is silent. The API client reports request errors.
@@ -151,7 +165,7 @@ function canChange(line: InquiryLine) {
     return (
         state.supplierAccess?.canQuote &&
         detail.value &&
-        status(detail.value) === '询价中' &&
+        status(detail.value) === 'InquiryOpen' &&
         !line.awarded &&
         !line.invitations[0]?.declinedAt &&
         dayjs(detail.value?.closesAt).isAfter(dayjs())
@@ -160,15 +174,15 @@ function canChange(line: InquiryLine) {
 function acceptAward(line: InquiryLine) {
     const award = line.award;
     if (!award || award.acceptedAt || !state.supplierAccess?.canQuote) return;
-    return runAction('确认接受「' + line.productName + '」的定标并接单？', () => supplierQuotes.confirmAward(award.id));
+    return runAction(t('ConfirmAcceptAward', undefined, line.productName), () => supplierQuotes.confirmAward(award.id));
 }
 async function runAction(message: string, action: () => Promise<unknown>) {
     if (acting.value) return;
     acting.value = true;
     try {
-        await ElMessageBox.confirm(message, '确认操作', { type: 'warning' });
+        await ElMessageBox.confirm(message, t('ConfirmAction'), { type: 'warning', confirmButtonText: t('OK'), cancelButtonText: t('Cancel') });
         await action();
-        ElMessage.success('操作成功');
+        ElMessage.success(t('OperationSuccessful'));
         await loadDetail();
     } catch {
         // Cancellation is silent. The API client reports request errors.
@@ -181,29 +195,29 @@ async function runAction(message: string, action: () => Promise<unknown>) {
     <component
         :is="supplier ? ListWorkspace : ProcurementPanel"
         v-if="!id"
-        v-bind="supplier ? { title: '受邀询价', busy: loading, hideCreate: true } : {}"
+        v-bind="supplier ? { title: t('SupplierInvitedInquiries'), busy: loading, hideCreate: true } : {}"
         v-on="supplier ? { search, refresh: load, clear: clearSearch } : {}">
         <template v-if="supplier" #filters>
             <el-input
                 v-model="keyword"
                 clearable
-                aria-label="询价单号或主题"
-                placeholder="询价单号或主题"
+                :aria-label="t('SearchInquiryNumberOrSubject')"
+                :placeholder="t('SearchInquiryNumberOrSubject')"
                 @clear="search" />
         </template>
         <template v-else #actions>
             <el-input
                 v-model="keyword"
                 clearable
-                placeholder="询价单号或主题"
+                :placeholder="t('SearchInquiryNumberOrSubject')"
                 style="width: 210px"
                 @keyup.enter="search"
                 @clear="search" />
-            <el-button :loading="loading" @click="search">搜索</el-button>
-            <el-button @click="load">刷新</el-button>
-            <el-button type="primary" @click="router.push({ name: 'issue-inquiry' })">发起询价</el-button>
+            <el-button :loading="loading" @click="search">{{ t('Search') }}</el-button>
+            <el-button @click="load">{{ t('Refresh') }}</el-button>
+            <el-button type="primary" @click="router.push({ name: 'issue-inquiry' })">{{ t('IssueInquiry') }}</el-button>
         </template>
-        <el-alert v-if="!available" title="当前账号尚未关联厂商。" :closable="false" type="info" />
+        <el-alert v-if="!available" :title="t('SupplierNotLinked')" :closable="false" type="info" />
         <VxeTable
             v-else
             v-loading="loading"
@@ -212,46 +226,46 @@ async function runAction(message: string, action: () => Promise<unknown>) {
             :data="rows"
             :seq-config="supplier ? { startIndex: (page - 1) * pageSize } : undefined"
             :row-config="supplier ? { keyField: 'id', isHover: true } : undefined"
-            :empty-text="failed ? '询价列表加载失败' : '暂无询价记录'">
+            :empty-text="failed ? t('InquiryListLoadFailed') : t('NoInquiries')">
             <RowNumber />
-            <VxeColumn field="number" title="询价单号 / 版本" min-width="250" show-overflow>
+            <VxeColumn field="number" :title="t('InquiryNumberAndVersion')" min-width="250" show-overflow>
                 <template #default="{ row }">{{ row.number }} · V{{ row.revision }}</template>
             </VxeColumn>
-            <VxeColumn field="title" title="询价主题" min-width="180" show-overflow />
-            <VxeColumn title="报价方式" width="95">
-                <template #default="{ row }">{{ row.sealedBids ? '暗标' : '明标' }}</template>
+            <VxeColumn field="title" :title="t('InquirySubject')" min-width="180" show-overflow />
+            <VxeColumn :title="t('BiddingMethod')" width="95">
+                <template #default="{ row }">{{ t(row.sealedBids ? 'SealedBid' : 'OpenBid') }}</template>
             </VxeColumn>
-            <VxeColumn title="发询时间" width="165">
+            <VxeColumn :title="t('InquiryIssuedAt')" width="165">
                 <template #default="{ row }">{{ dayjs(row.issuedAt).format('YYYY-MM-DD HH:mm') }}</template>
             </VxeColumn>
-            <VxeColumn title="报价截止" width="165">
+            <VxeColumn :title="t('QuoteDeadline')" width="165">
                 <template #default="{ row }">{{ dayjs(row.closesAt).format('YYYY-MM-DD HH:mm') }}</template>
             </VxeColumn>
-            <VxeColumn v-if="supplier" title="本厂报价" width="155">
+            <VxeColumn v-if="supplier" :title="t('MySupplierQuotes')" width="155">
                 <template #default="{ row }">
                     <span v-if="row.quotedLineCount == null || !row.invitedLineCount">—</span>
-                    <el-tag v-else-if="row.quotedLineCount === 0" size="small" type="info">未报价</el-tag>
+                    <el-tag v-else-if="row.quotedLineCount === 0" size="small" type="info">{{ t('NotQuoted') }}</el-tag>
                     <el-tag v-else-if="row.quotedLineCount === row.invitedLineCount" size="small" type="success">
-                        已报价
+                        {{ t('Quoted') }}
                     </el-tag>
                     <el-tag v-else size="small" type="warning">
-                        部分已报价 {{ row.quotedLineCount }}/{{ row.invitedLineCount }}
+                        {{ t('PartiallyQuoted', undefined, row.quotedLineCount, row.invitedLineCount) }}
                     </el-tag>
                 </template>
             </VxeColumn>
-            <VxeColumn title="状态" width="100">
+            <VxeColumn :title="t('Status')" width="100">
                 <template #default="{ row }">
                     <el-tag
                         size="small"
-                        :type="status(row) === '已作废' ? 'danger' : status(row) === '已截止' ? 'info' : 'success'">
-                        {{ status(row) }}
+                        :type="status(row) === 'Voided' ? 'danger' : status(row) === 'Closed' ? 'info' : 'success'">
+                        {{ t(status(row)) }}
                     </el-tag>
                 </template>
             </VxeColumn>
-            <VxeColumn title="操作" :width="supplier ? 145 : 110">
+            <VxeColumn :title="t('Actions')" :width="supplier ? 145 : 110">
                 <template #default="{ row }">
                     <el-button link type="primary" @click="view(row.id)">
-                        {{ supplier && row.pendingAcceptanceCount ? '待接单（' + row.pendingAcceptanceCount + '）' : '查看明细' }}
+                        {{ supplier && row.pendingAcceptanceCount ? t('PendingAcceptanceCount', undefined, row.pendingAcceptanceCount) : t('Details') }}
                     </el-button>
                 </template>
             </VxeColumn>
@@ -273,40 +287,40 @@ async function runAction(message: string, action: () => Promise<unknown>) {
                 <span class="page-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
                 <div>
                     <h1>
-                        {{ editing === 'sheet' ? '多产品报价' : editing ? '填写报价' : detail?.title || '询价明细' }}
+                        {{ editing === 'sheet' ? t('MultiProductQuote') : editing ? t('FillQuote') : detail?.title || t('InquiryDetails') }}
                     </h1>
                     <p v-if="editing && detail">{{ detail.number }} · V{{ detail.revision }} · {{ detail.title }}</p>
                 </div>
             </div>
         </template>
         <template #actions>
-            <el-button v-if="editing" @click="editing = undefined">返回明细</el-button>
-            <el-button v-else @click="view()">返回列表</el-button>
-            <el-button v-if="!editing" @click="loadDetail">刷新</el-button>
+            <el-button v-if="editing" @click="editing = undefined">{{ t('BackToDetails') }}</el-button>
+            <el-button v-else @click="view()">{{ t('BackToList') }}</el-button>
+            <el-button v-if="!editing" @click="loadDetail">{{ t('Refresh') }}</el-button>
             <el-button
                 v-if="supplier && !editing && editableLines.length > 1"
                 type="primary"
                 @click="editing = 'sheet'">
-                多产品报价
+                {{ t('MultiProductQuote') }}
             </el-button>
             <template v-if="!supplier && detail">
                 <el-button
                     v-if="detail.canEdit"
                     :disabled="acting"
                     @click="router.push({ name: 'edit-inquiry', query: { id: detail.id } })">
-                    修改
+                    {{ t('Edit') }}
                 </el-button>
                 <el-button
                     v-if="detail.canDelete"
                     :disabled="acting"
                     @click="
-                        runAction('确认删除这张尚未收到厂商响应的询价？', async () => {
+                        runAction(t('ConfirmDeleteUnansweredInquiry'), async () => {
                             await purchaseInquiries.delete(detail!.id);
                             await view();
                             await load();
                         })
                     ">
-                    删除
+                    {{ t('Delete') }}
                 </el-button>
                 <el-button
                     v-if="detail.canClose"
@@ -314,18 +328,18 @@ async function runAction(message: string, action: () => Promise<unknown>) {
                     plain
                     :disabled="acting"
                     @click="
-                        runAction('确认提前截止？供应商将无法再提交或撤回报价，已提交的报价仍可用于比价定标。', () =>
+                        runAction(t('ConfirmCloseInquiryEarly'), () =>
                             purchaseInquiries.close(detail!.id)
                         )
                     ">
-                    提前截止
+                    {{ t('CloseInquiryEarly') }}
                 </el-button>
                 <el-button v-if="detail.canVoid" type="danger" plain :disabled="acting" @click="voidInquiry(detail)">
-                    作废
+                    {{ t('VoidInquiry') }}
                 </el-button>
             </template>
         </template>
-        <el-alert v-if="detailFailed" title="询价明细加载失败" :closable="false" type="error" />
+        <el-alert v-if="detailFailed" :title="t('InquiryDetailsLoadFailed')" :closable="false" type="error" />
         <QuoteSheet
             v-if="editing === 'sheet' && detail"
             :lines="editableLines"
@@ -340,37 +354,37 @@ async function runAction(message: string, action: () => Promise<unknown>) {
         <template v-else-if="detail">
             <h2 v-if="!supplier" class="inquiry-title">{{ detail.title }}</h2>
             <section v-if="supplier && pendingLines.length" class="pending-awards">
-                <h2>待确认接单（{{ pendingLines.length }}）</h2>
-                <p v-if="!state.supplierAccess?.canQuote">请由本厂有报价权限的成员确认接单。</p>
+                <h2>{{ t('PendingAcceptanceCount', undefined, pendingLines.length) }}</h2>
+                <p v-if="!state.supplierAccess?.canQuote">{{ t('AcceptancePermissionRequired') }}</p>
                 <div v-for="item in pendingLines" :key="item.id" class="pending-award">
                     <span><strong>{{ item.productName }}</strong> · {{ item.specification }} · {{ item.quantity }} {{ item.unit }}</span>
                     <el-button v-if="state.supplierAccess?.canQuote" type="primary" size="small" :disabled="acting"
-                        @click="acceptAward(item)">确认接单</el-button>
+                        @click="acceptAward(item)">{{ t('ConfirmOrder') }}</el-button>
                 </div>
             </section>
             <el-descriptions :column="supplier && narrowScreen ? 1 : 2" border>
-                <el-descriptions-item label="询价单号">
+                <el-descriptions-item :label="t('InquiryNumber')">
                     {{ detail.number }} · V{{ detail.revision }}
                 </el-descriptions-item>
-                <el-descriptions-item label="报价截止">
+                <el-descriptions-item :label="t('QuoteDeadline')">
                     {{ dayjs(detail.closesAt).format('YYYY-MM-DD HH:mm') }}
                 </el-descriptions-item>
-                <el-descriptions-item label="状态">{{ status(detail) }}</el-descriptions-item>
-                <el-descriptions-item v-if="detail.closedAt" label="实际截止时间">
+                <el-descriptions-item :label="t('Status')">{{ t(status(detail)) }}</el-descriptions-item>
+                <el-descriptions-item v-if="detail.closedAt" :label="t('ActualClosingTime')">
                     {{ dayjs(detail.closedAt).format('YYYY-MM-DD HH:mm') }}
                 </el-descriptions-item>
-                <el-descriptions-item v-if="detail.voidReason" label="作废理由">
+                <el-descriptions-item v-if="detail.voidReason" :label="t('VoidReason')">
                     {{ detail.voidReason }}
                 </el-descriptions-item>
-                <el-descriptions-item label="报价方式">{{ detail.sealedBids ? '暗标' : '明标' }}</el-descriptions-item>
-                <el-descriptions-item label="发票要求">
-                    {{ detail.requiresInvoice ? '需要发票' : '无发票要求' }}
+                <el-descriptions-item :label="t('BiddingMethod')">{{ t(detail.sealedBids ? 'SealedBid' : 'OpenBid') }}</el-descriptions-item>
+                <el-descriptions-item :label="t('InvoiceRequirement')">
+                    {{ t(detail.requiresInvoice ? 'InvoiceRequired' : 'NoInvoiceRequired') }}
                 </el-descriptions-item>
-                <el-descriptions-item v-if="detail.deliveryAddress" label="送货地址">
+                <el-descriptions-item v-if="detail.deliveryAddress" :label="t('DeliveryAddress')">
                     {{ detail.deliveryAddress }}
                 </el-descriptions-item>
-                <el-descriptions-item v-if="detail.notes" label="询价说明">{{ detail.notes }}</el-descriptions-item>
-                <el-descriptions-item v-if="detail.attachments.length" label="询价附件">
+                <el-descriptions-item v-if="detail.notes" :label="t('InquiryNotes')">{{ detail.notes }}</el-descriptions-item>
+                <el-descriptions-item v-if="detail.attachments.length" :label="t('InquiryAttachments')">
                     <ProcurementAttachment
                         v-for="file in detail.attachments"
                         :key="file.id"
@@ -379,64 +393,64 @@ async function runAction(message: string, action: () => Promise<unknown>) {
                 </el-descriptions-item>
             </el-descriptions>
             <el-collapse v-if="!supplier && changes.length" class="inquiry-changes">
-                <el-collapse-item title="变更记录" name="history">
+                <el-collapse-item :title="t('ChangeHistory')" name="history">
                     <el-timeline>
                         <el-timeline-item
                             v-for="(change, index) in changes"
                             :key="change.id"
                             :timestamp="dayjs(change.at).format('YYYY-MM-DD HH:mm:ss')">
-                            <strong>{{ change.actorName }} · {{ change.action }}</strong>
+                            <strong>{{ change.actorName }} · {{ displayAction(change.action) }}</strong>
                             <el-table :data="changeRows(index)" size="small" border class="change-table">
-                                <el-table-column prop="label" label="内容" width="145" />
-                                <el-table-column prop="before" label="变更前" min-width="200" />
-                                <el-table-column prop="after" label="变更后" min-width="200" />
+                                <el-table-column prop="label" :label="t('ChangeContent')" width="145" />
+                                <el-table-column prop="before" :label="t('PreviousVersion')" min-width="200" />
+                                <el-table-column prop="after" :label="t('CurrentVersion')" min-width="200" />
                             </el-table>
                         </el-timeline-item>
                     </el-timeline>
                 </el-collapse-item>
             </el-collapse>
-            <h2 v-if="supplier" class="lines-heading">产品明细</h2>
+            <h2 v-if="supplier" class="lines-heading">{{ t('ProductDetails') }}</h2>
             <VxeTable class="inquiry-lines" border size="small" :data="detail.lines">
                 <RowNumber />
-                <VxeColumn field="productName" title="产品" min-width="145" />
-                <VxeColumn field="material" title="材质" min-width="90" />
-                <VxeColumn field="specification" title="规格" min-width="130" />
-                <VxeColumn field="drawing" title="图号" min-width="110" />
-                <VxeColumn title="需求量" width="105">
+                <VxeColumn field="productName" :title="t('Product')" min-width="145" />
+                <VxeColumn field="material" :title="t('Material')" min-width="90" />
+                <VxeColumn field="specification" :title="t('Specification')" min-width="130" />
+                <VxeColumn field="drawing" :title="t('DrawingNumber')" min-width="110" />
+                <VxeColumn :title="t('RequiredQuantity')" width="105">
                     <template #default="{ row }">{{ row.quantity }} {{ row.unit }}</template>
                 </VxeColumn>
-                <VxeColumn title="需求日期" width="125">
+                <VxeColumn :title="t('RequiredDeliveryDate')" width="125">
                     <template #default="{ row }">{{ row.requiredDeliveryDate?.slice(0, 10) || '—' }}</template>
                 </VxeColumn>
-                <VxeColumn v-if="!supplier" title="受邀厂商" min-width="170">
+                <VxeColumn v-if="!supplier" :title="t('InvitedSuppliers')" min-width="170">
                     <template #default="{ row }">
                         {{ row.invitations.map((invite: { supplierName: string }) => invite.supplierName).join('、') }}
                     </template>
                 </VxeColumn>
-                <VxeColumn v-if="supplier" title="状态" width="105">
+                <VxeColumn v-if="supplier" :title="t('Status')" width="105">
                     <template #default="{ row }">
                         {{
-                            detail.voidedAt
-                                ? '已作废'
+                            t(detail.voidedAt
+                                ? 'Voided'
                                 : row.award?.acceptedAt
-                                  ? '已接单'
+                                  ? 'Accepted'
                                   : row.award
-                                    ? '已中标'
+                                    ? 'WonPendingAcceptance'
                                     : row.awarded
-                                      ? '已定标'
+                                      ? 'Awarded'
                                       : row.invitations[0]?.declinedAt
-                                        ? '不参与'
+                                        ? 'NotParticipating'
                                         : row.invitations[0]?.quote?.isWithdrawn
-                                          ? '已撤回'
+                                          ? 'Withdrawn'
                                           : row.invitations[0]?.quote
-                                            ? '已报价'
-                                            : status(detail) === '询价中'
-                                              ? '待报价'
-                                              : '已截止'
+                                            ? 'Quoted'
+                                            : status(detail) === 'InquiryOpen'
+                                              ? 'WaitingForQuote'
+                                              : 'Closed')
                         }}
                     </template>
                 </VxeColumn>
-                <VxeColumn title="操作" :min-width="supplier ? 215 : 105">
+                <VxeColumn :title="t('Actions')" :min-width="supplier ? 215 : 105">
                     <template #default="{ row }">
                         <el-button
                             v-if="!supplier"
@@ -448,11 +462,11 @@ async function runAction(message: string, action: () => Promise<unknown>) {
                                     query: { inquiry: detail?.id, line: row.id },
                                 })
                             ">
-                            {{ row.awarded ? '查看定标' : '比价' }}
+                            {{ t(row.awarded ? 'ViewAward' : 'CompareByItemAction') }}
                         </el-button>
                         <template v-else-if="canChange(row)">
                             <el-button link type="primary" :disabled="acting" @click="editing = row">
-                                {{ row.invitations[0]?.quote ? '更新报价' : '提交报价' }}
+                                {{ t(row.invitations[0]?.quote ? 'UpdateQuote' : 'SubmitQuote') }}
                             </el-button>
                             <el-button
                                 v-if="row.invitations[0]?.quote && !row.invitations[0].quote.isWithdrawn"
@@ -460,20 +474,20 @@ async function runAction(message: string, action: () => Promise<unknown>) {
                                 type="danger"
                                 :disabled="acting"
                                 @click="
-                                    runAction('确认撤回当前报价？', () =>
+                                    runAction(t('ConfirmWithdrawQuote'), () =>
                                         supplierQuotes.withdraw(row.id, row.invitations[0].quote.version)
                                     )
                                 ">
-                                撤回
+                                {{ t('WithdrawQuote') }}
                             </el-button>
                             <el-button
                                 v-else
                                 link
                                 :disabled="acting"
                                 @click="
-                                    runAction('确认本厂不参与这条询价明细？', () => supplierQuotes.decline(row.id))
+                                    runAction(t('ConfirmDeclineInquiryLine'), () => supplierQuotes.decline(row.id))
                                 ">
-                                不参与
+                                {{ t('NotParticipating') }}
                             </el-button>
                         </template>
                         <el-button
@@ -482,7 +496,7 @@ async function runAction(message: string, action: () => Promise<unknown>) {
                             type="primary"
                             :disabled="acting"
                             @click="acceptAward(row)">
-                            确认接单
+                            {{ t('ConfirmOrder') }}
                         </el-button>
                     </template>
                 </VxeColumn>

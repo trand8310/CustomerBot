@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import { t } from '../../api';
 import dayjs from 'dayjs';
 import { createQuoteLineDraft, type QuoteLineDraft } from './quote-line-draft';
 import InquiryRequirements from './inquiry-requirements.vue';
@@ -27,7 +28,7 @@ function addFiles(event: Event) {
     const selected = selectProcurementFiles(event);
     (event.target as HTMLInputElement).value = '';
     if (fileCount.value + selected.length > 3) {
-        ElMessage.warning('报价附件最多 3 个，请先移除不需要的文件。');
+        ElMessage.warning(t('QuoteAttachmentLimit'));
         return;
     }
     files.value.push(...selected);
@@ -52,7 +53,7 @@ async function prepare(): Promise<QuoteDraft | undefined> {
         !dayjs(f.validUntil).endOf('day').isAfter(dayjs()) ||
         total.value === null
     ) {
-        ElMessage.warning(`请核对「${props.line.productName}」的报价、单位换算、交期和报价有效期。`);
+        ElMessage.warning(t('QuoteValidationFailed', undefined, props.line.productName));
         return;
     }
     const retained = await Promise.all(
@@ -89,7 +90,7 @@ async function submit() {
         const draft = await prepare();
         if (!draft) return;
         const submitted = await supplierQuotes.submit(draft);
-        ElMessage.success(`报价已提交：${submitted.quoteNumber} · V${submitted.version}`);
+        ElMessage.success(t('QuoteSubmitted', undefined, submitted.quoteNumber, submitted.version));
         emit('submitted');
     } catch {
         // The API client reports stale quote versions and other errors.
@@ -101,56 +102,56 @@ async function submit() {
 <template>
     <form class="business-form" novalidate @submit.prevent="submit">
         <InquiryRequirements v-if="!grouped" :inquiry="inquiry" :line="line" />
-        <h3>报价条件</h3>
-        <p v-if="prior?.quoteNumber">报价单号 {{ prior.quoteNumber }} · V{{ prior.version }}</p>
+        <h3>{{ t('QuoteConditions') }}</h3>
+        <p v-if="prior?.quoteNumber">{{ t('QuoteNumber') }} {{ prior.quoteNumber }} · V{{ prior.version }}</p>
         <div class="fields">
             <label class="field">
-                <span class="field-caption">加工范围</span>
+                <span class="field-caption">{{ t('ProcessingScope') }}</span>
                 <el-select v-model="form.scope"><el-option v-for="s in scopes" :key="s" :value="s" /></el-select>
             </label>
             <label class="field">
-                <span class="field-caption">原始计价单位</span>
+                <span class="field-caption">{{ t('OriginalPricingUnit') }}</span>
                 <el-select v-model="form.unit"><el-option v-for="u in units" :key="u" :value="u" /></el-select>
             </label>
         </div>
-        <h3>价格与税费</h3>
+        <h3>{{ t('PricesAndTaxes') }}</h3>
         <div class="fields">
             <label v-if="!grouped" class="field">
-                <span class="field-caption">未税单价（元）</span>
+                <span class="field-caption">{{ t('NetUnitPriceCny') }}</span>
                 <el-input-number v-model="form.netPrice" :min="0" :precision="4" />
             </label>
             <label class="field">
-                <span class="field-caption">税率（%）</span>
+                <span class="field-caption">{{ t('TaxRatePercent') }}</span>
                 <el-input-number v-model="form.tax" :min="0" :max="100" :precision="2" />
             </label>
             <label class="field">
-                <span class="field-caption">本明细含税运费（元）</span>
+                <span class="field-caption">{{ t('LineFreightIncludingTax') }}</span>
                 <el-input-number v-model="form.freight" :min="0" :precision="2" />
             </label>
         </div>
-        <h3>{{ grouped ? '报价备注' : '交付与备注' }}</h3>
+        <h3>{{ t(grouped ? 'QuoteNotes' : 'DeliveryAndNotes') }}</h3>
         <div class="fields">
             <label v-if="!grouped" class="field">
-                <span class="field-caption">交货日期</span>
+                <span class="field-caption">{{ t('DeliveryDate') }}</span>
                 <el-date-picker v-model="form.delivery" type="date" value-format="YYYY-MM-DD" />
             </label>
             <label v-if="!grouped" class="field">
-                <span class="field-caption">报价有效至</span>
+                <span class="field-caption">{{ t('ValidUntil') }}</span>
                 <el-date-picker v-model="form.validUntil" type="date" value-format="YYYY-MM-DD" />
             </label>
             <label class="field offer-notes">
-                <span class="field-caption">报价备注</span>
+                <span class="field-caption">{{ t('QuoteNotes') }}</span>
                 <el-input v-model="form.notes" type="textarea" maxlength="1000" />
             </label>
         </div>
         <section class="offer-attachments" :aria-labelledby="`quote-attachments-${line.id}`">
             <div class="file-picker">
-                <h3 :id="`quote-attachments-${line.id}`">报价附件</h3>
-                <span>{{ fileCount }} / 3 个，每个不超过 1 MB</span>
-                <input ref="fileInput" hidden type="file" multiple aria-label="选择报价附件" @change="addFiles" />
+                <h3 :id="`quote-attachments-${line.id}`">{{ t('QuoteAttachments') }}</h3>
+                <span>{{ t('AttachmentCountLimit', undefined, fileCount) }}</span>
+                <input ref="fileInput" hidden type="file" multiple :aria-label="t('SelectQuoteAttachments')" @change="addFiles" />
                 <button type="button" :disabled="saving || fileCount >= 3" @click="fileInput?.click()">
                     <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
-                    添加附件
+                    {{ t('AddAttachment') }}
                 </button>
             </div>
             <ul v-if="fileCount" class="offer-files">
@@ -159,9 +160,9 @@ async function submit() {
                     <button
                         type="button"
                         :disabled="saving"
-                        :aria-label="'移除 ' + file.fileName"
+                        :aria-label="t('RemoveFile', undefined, file.fileName)"
                         @click="retainedFiles.splice(index, 1)">
-                        移除
+                        {{ t('Remove') }}
                     </button>
                 </li>
                 <li v-for="(file, index) in files" :key="index + file.name">
@@ -169,19 +170,19 @@ async function submit() {
                     <button
                         type="button"
                         :disabled="saving"
-                        :aria-label="'移除 ' + file.name"
+                        :aria-label="t('RemoveFile', undefined, file.name)"
                         @click="files.splice(index, 1)">
-                        移除
+                        {{ t('Remove') }}
                     </button>
                 </li>
             </ul>
         </section>
         <p v-if="!grouped" class="quote-total">
-            需求 {{ line.quantity }} {{ line.unit }} · 含税到厂金额
+            {{ t('RequiredQuantity') }} {{ line.quantity }} {{ line.unit }} · {{ t('DeliveredTotalIncludingTax') }}
             <strong>{{ money(total) }}</strong>
         </p>
         <div v-if="!grouped" class="form-actions">
-            <el-button type="primary" native-type="submit" :loading="saving">提交报价</el-button>
+            <el-button type="primary" native-type="submit" :loading="saving">{{ t('SubmitQuote') }}</el-button>
         </div>
     </form>
 </template>

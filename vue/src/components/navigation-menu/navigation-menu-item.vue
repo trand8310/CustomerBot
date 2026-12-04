@@ -25,12 +25,12 @@ function isVisible(entry: NavigationItem): boolean {
             :title="title"
             disabled>
             <i :class="['fa-solid', item.icon || 'fa-folder', 'menu-icon']" aria-hidden="true"></i>
-            <template #title>{{ title }}</template>
+            <template #title><span class="menu-label">{{ title }}</span></template>
         </el-menu-item>
         <el-sub-menu v-else-if="item.type === 'group'" :index="'group:' + item.id">
             <template #title>
                 <i :class="['fa-solid', item.icon || 'fa-folder', 'menu-icon']" aria-hidden="true"></i>
-                <span>{{ title }}</span>
+                <span class="menu-label">{{ title }}</span>
             </template>
             <navigation-menu-item
                 v-for="child in item.children"
@@ -43,7 +43,7 @@ function isVisible(entry: NavigationItem): boolean {
             :aria-label="title"
             :route="{ name: item.page }">
             <i :class="['fa-solid', item.icon || 'fa-file-lines', 'menu-icon']" aria-hidden="true"></i>
-            <template #title>{{ title }}</template>
+            <template #title><span class="menu-label">{{ title }}</span></template>
         </el-menu-item>
         <li v-else role="none">
             <a
@@ -57,7 +57,7 @@ function isVisible(entry: NavigationItem): boolean {
                 <i
                     :class="['fa-solid', item.icon || 'fa-arrow-up-right-from-square', 'menu-icon']"
                     aria-hidden="true"></i>
-                <span class="external-label">{{ title }}</span>
+                <span class="menu-label external-label">{{ title }}</span>
             </a>
         </li>
     </template>

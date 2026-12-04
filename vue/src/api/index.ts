@@ -65,7 +65,7 @@ export async function api(
     } catch (error: any) {
         const result = error.response?.data || error.abp;
         const details = result?.error?.validationErrors?.map((x: any) => x.message).join('\n');
-        const message = details || result?.error?.details || result?.error?.message || error.message || '网络请求失败';
+        const message = details || result?.error?.details || result?.error?.message || error.message || t('NetworkRequestFailed', 'Network request failed');
         if ((error.response?.status === 401 || result?.unAuthorizedRequest) && token) {
             setCookie('Abp.AuthToken', '', 0);
             setCookie('enc_auth_token', '', 0);
@@ -96,16 +96,21 @@ export async function initialize() {
         if (tenant.state === 1) setCookie('Abp.TenantId', tenant.tenantId);
     }
     state.config = await api('/AbpUserConfiguration/GetAll');
-    if (state.config) loadMessages(state.config);
+    if (state.config) await loadMessages(state.config);
     state.session = await service('Session', 'GetCurrentLoginInformations');
 }
 export function t(key: string, fallback?: string, ...args: any[]) {
-    if (i18n.global.te(key)) return String(i18n.global.t(key, args));
-    let value = fallback || key;
-    args.forEach((arg, i) => {
-        value = value.replaceAll(`{${i}}`, arg);
-    });
-    return value;
+    const locale = i18n.global.locale.value;
+
+    // Prefer the active language, then the built-in English dictionary.
+    // The caller-provided text is only the final fallback, never ahead of English.
+    if (i18n.global.te(key, locale)) return String(i18n.global.t(key, args));
+    if (i18n.global.te(key, 'en')) return String(i18n.global.t(key, args));
+
+    if (fallback !== undefined) {
+        return args.reduce((value, arg, index) => value.replaceAll(`{${index}}`, String(arg)), fallback);
+    }
+    return key;
 }
 export function permitted(name: string) {
     return !!state.config?.auth?.grantedPermissions?.[name];

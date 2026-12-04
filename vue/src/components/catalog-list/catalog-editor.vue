@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import { useSupplierActivationLink } from '../../composables/supplier-activation-link';
-import { permitted } from '../../api';
+import { permitted, t } from '../../api';
 import { z } from 'zod';
 import { productSchema, supplierSchema, units, type Product } from '../../api/procurement';
 import { catalogApi, renewSupplierActivation, type ProductArchive, type SupplierArchive } from '../../api/catalog';
@@ -46,17 +46,17 @@ async function save() {
         terms: form.value.terms ?? '',
     });
     if (!result.success) {
-        ElMessage.warning('请填写名称及必填字段，并核对单件重量');
+        ElMessage.warning(t('CatalogValidationFailed'));
         return;
     }
     const userName = form.value.loginName.trim();
     const emailAddress = form.value.emailAddress.trim();
     if (accountMode.value !== 'none' && (!userName || userName.length > 256)) {
-        ElMessage.warning('请输入有效的登录名');
+        ElMessage.warning(t('InvalidLoginName'));
         return;
     }
     if (accountMode.value === 'new' && !z.email().max(256).safeParse(emailAddress).success) {
-        ElMessage.warning('请输入有效的联系人邮箱');
+        ElMessage.warning(t('InvalidContactEmail'));
         return;
     }
     const account =
@@ -76,7 +76,7 @@ async function save() {
                 ? await api.create(resultPayload)
                 : await api.update({ ...resultPayload, id: form.value.id });
         visible.value = false;
-        ElMessage.success('档案已保存');
+        ElMessage.success(t('CatalogSaved'));
         emit('saved');
         if (saved?.activationToken) await showActivationLink(saved);
     } catch {
@@ -104,65 +104,65 @@ defineExpose({ open });
         :show-close="!saving"
         :close-on-press-escape="!saving"
         :close-on-click-modal="!saving"
-        :title="(form.id ? '编辑' : '新建') + (kind === 'products' ? '产品' : '厂商')"
+        :title="t(kind === 'products' ? (form.id ? 'EditProduct' : 'CreateProduct') : (form.id ? 'EditSupplier' : 'CreateSupplier'))"
         width="610px">
         <el-form class="catalog-form" :disabled="saving" novalidate label-position="top" @submit.prevent="save">
-            <el-form-item label="名称" required><el-input v-model="form.name" /></el-form-item>
+            <el-form-item :label="t('Name')" required><el-input v-model="form.name" /></el-form-item>
             <template v-if="kind === 'products'">
-                <el-form-item label="材质" required><el-input v-model="form.material" /></el-form-item>
-                <el-form-item label="规格" required><el-input v-model="form.specification" /></el-form-item>
-                <el-form-item label="计价单位">
+                <el-form-item :label="t('Material')" required><el-input v-model="form.material" /></el-form-item>
+                <el-form-item :label="t('Specification')" required><el-input v-model="form.specification" /></el-form-item>
+                <el-form-item :label="t('PricingUnit')">
                     <el-select v-model="form.unit">
                         <el-option v-for="unit in units" :key="unit" :value="unit" />
                     </el-select>
                 </el-form-item>
-                <el-form-item label="单件重量 (kg/件)">
+                <el-form-item :label="t('WeightPerPiece')">
                     <el-input-number v-model="form.kgPerPiece" :min="0" :precision="4" />
                 </el-form-item>
-                <el-form-item label="图号 / 版本"><el-input v-model="form.drawing" /></el-form-item>
+                <el-form-item :label="t('DrawingAndVersion')"><el-input v-model="form.drawing" /></el-form-item>
             </template>
             <template v-else>
-                <el-form-item label="联系人" required><el-input v-model="form.contact" /></el-form-item>
-                <el-form-item label="联系方式" required><el-input v-model="form.phone" /></el-form-item>
-                <el-form-item label="供应 / 加工能力" required><el-input v-model="form.capabilities" /></el-form-item>
-                <el-form-item label="结算条件"><el-input v-model="form.terms" /></el-form-item>
+                <el-form-item :label="t('ContactPerson')" required><el-input v-model="form.contact" /></el-form-item>
+                <el-form-item :label="t('ContactInformation')" required><el-input v-model="form.phone" /></el-form-item>
+                <el-form-item :label="t('SupplyCapabilities')" required><el-input v-model="form.capabilities" /></el-form-item>
+                <el-form-item :label="t('PaymentTerms')"><el-input v-model="form.terms" /></el-form-item>
             </template>
             <div v-if="kind === 'suppliers' && (form.accountLinked || canManageAccounts())" class="account-settings">
-                <h3>报价账号</h3>
+                <h3>{{ t('QuotationAccount') }}</h3>
                 <div v-if="form.accountLinked">
                     <span>{{ form.accountUserName }}</span>
-                    <el-tag v-if="form.activationPending" size="small" type="warning">待激活</el-tag>
+                    <el-tag v-if="form.activationPending" size="small" type="warning">{{ t('PendingActivation') }}</el-tag>
                     <el-button
                         v-if="form.activationPending && canManageAccounts()"
                         link
                         type="primary"
                         @click="renewActivation">
-                        重新生成激活链接
+                        {{ t('RegenerateActivationLink') }}
                     </el-button>
                 </div>
                 <template v-else>
-                    <el-form-item label="开通方式">
+                    <el-form-item :label="t('AccountSetupMode')">
                         <el-radio-group v-model="accountMode">
-                            <el-radio value="new">新建账号</el-radio>
-                            <el-radio value="existing">绑定已有账号</el-radio>
-                            <el-radio value="none">暂不开通</el-radio>
+                            <el-radio value="new">{{ t('CreateAccount') }}</el-radio>
+                            <el-radio value="existing">{{ t('LinkExistingAccount') }}</el-radio>
+                            <el-radio value="none">{{ t('DoNotCreateAccount') }}</el-radio>
                         </el-radio-group>
                     </el-form-item>
-                    <el-form-item v-if="accountMode !== 'none'" label="登录名" required>
+                    <el-form-item v-if="accountMode !== 'none'" :label="t('LoginName')" required>
                         <el-input
                             v-model="form.loginName"
                             :placeholder="
-                                accountMode === 'existing' ? '输入已有 Supplier 账号的登录名' : '例如 s001'
+                                t(accountMode === 'existing' ? 'ExistingSupplierLoginPlaceholder' : 'SupplierLoginExample')
                             " />
                     </el-form-item>
-                    <el-form-item v-if="accountMode === 'new'" label="联系人邮箱" required>
+                    <el-form-item v-if="accountMode === 'new'" :label="t('ContactEmail')" required>
                         <el-input v-model="form.emailAddress" type="email" />
                     </el-form-item>
                 </template>
             </div>
             <div class="catalog-actions">
-                <el-button @click="visible = false">取消</el-button>
-                <el-button type="primary" native-type="submit" :loading="saving">保存</el-button>
+                <el-button @click="visible = false">{{ t('Cancel') }}</el-button>
+                <el-button type="primary" native-type="submit" :loading="saving">{{ t('Save') }}</el-button>
             </div>
         </el-form>
     </el-dialog>

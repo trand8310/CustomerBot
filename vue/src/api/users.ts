@@ -7,5 +7,5 @@ export const userApi = {
     changePassword: (data: { currentPassword: string; newPassword: string }) =>
         service('Account', 'ChangePassword', { method: 'POST', data }),
     changeLanguage: (languageName: string) =>
-        service('User', 'ChangeLanguage', { method: 'POST', data: { languageName } }),
+        service('Session', 'ChangeLanguage', { method: 'POST', data: { languageName } }),
 };

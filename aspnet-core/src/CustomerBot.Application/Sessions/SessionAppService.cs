@@ -1,5 +1,9 @@
 using Abp.Auditing;
+using Abp.Authorization;
+using Abp.Localization;
+using Abp.Runtime.Session;
 using CustomerBot.Sessions.Dto;
+using CustomerBot.Users.Dto;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -33,5 +37,15 @@ public class SessionAppService : CustomerBotAppServiceBase, ISessionAppService
         }
 
         return output;
+    }
+
+    [AbpAuthorize]
+    public async Task ChangeLanguage(ChangeUserLanguageDto input)
+    {
+        await SettingManager.ChangeSettingForUserAsync(
+            AbpSession.ToUserIdentifier(),
+            LocalizationSettingNames.DefaultLanguage,
+            input.LanguageName
+        );
     }
 }

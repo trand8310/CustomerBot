@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref, onBeforeUnmount, watch } from 'vue';
 import { useResizeObserver } from '@vueuse/core';
+import { useI18n } from 'vue-i18n';
 import * as echarts from 'echarts/core';
 import { LineChart, PieChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
+const { t, locale } = useI18n();
 const props = defineProps<{
     title: string;
     trend?: { date: string; inquiries: number; offers: number }[];
@@ -17,7 +19,7 @@ function render() {
     if (!container.value?.clientWidth) return;
     chart ??= echarts.init(container.value);
     const trend = props.trend;
-    const seriesNames = ['询价单数', '报价提交次数'];
+    const seriesNames = [t('InquiryCount'), t('QuoteSubmissions')];
     const option = trend
         ? {
               color: ['#3268b8', '#168578'],
@@ -35,7 +37,11 @@ function render() {
           }
         : {
               color: ['#bc7a24', '#4377bd', '#288578', '#8896a7'],
-              tooltip: { trigger: 'item', formatter: '{b}：{c} 条（{d}%）' },
+              tooltip: {
+                  trigger: 'item',
+                  formatter: (params: { name: string; value: number; percent: number }) =>
+                      `${params.name}: ${params.value} ${t('Items')} (${params.percent}%)`,
+              },
               legend: { bottom: 0 },
               series: [
                   {
@@ -50,7 +56,7 @@ function render() {
           };
     chart.setOption({ ...option, textStyle: { fontFamily: getComputedStyle(container.value).fontFamily } }, true);
 }
-watch(() => [props.trend, props.distribution], render, { flush: 'post' });
+watch(() => [locale.value, props.trend, props.distribution], render, { flush: 'post' });
 useResizeObserver(container, () => {
     if (container.value?.clientWidth) {
         chart?.resize();
@@ -62,7 +68,7 @@ onBeforeUnmount(() => chart?.dispose());
 <template>
     <section class="panel chart-panel">
         <h2 class="card-heading">{{ title }}</h2>
-        <div v-if="distribution && !distribution.some((item) => item.value)" class="empty">暂无询价明细</div>
+        <div v-if="distribution && !distribution.some((item) => item.value)" class="empty">{{ t('NoInquiryDetails') }}</div>
         <div
             v-show="!distribution || distribution.some((item) => item.value)"
             ref="container"

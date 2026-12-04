@@ -1,29 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { hasSupplierRole, initialize, state } from './api';
+import { hasSupplierRole, initialize, state, t } from './api';
 import { initializeNavigation } from './router/navigation';
 import { startNotifications } from './services/notifications';
-import en from 'element-plus/es/locale/lang/en';
-import zhCn from 'element-plus/es/locale/lang/zh-cn';
-import fr from 'element-plus/es/locale/lang/fr';
-import es from 'element-plus/es/locale/lang/es';
-import ja from 'element-plus/es/locale/lang/ja';
-import it from 'element-plus/es/locale/lang/it';
-import nl from 'element-plus/es/locale/lang/nl';
-import lt from 'element-plus/es/locale/lang/lt';
-import tr from 'element-plus/es/locale/lang/tr';
-import fa from 'element-plus/es/locale/lang/fa';
-import ptBr from 'element-plus/es/locale/lang/pt-br';
-const locales: Record<string, any> = { en, zh: zhCn, fr, es, ja, it, nl, lt, tr, fa, pt: ptBr };
+import { elementLocale } from './locales';
 
 const loading = ref(true),
     route = useRoute(),
     router = useRouter();
-
-const elementLocale = computed(
-    () => locales[(state.config?.localization?.currentLanguage?.name || 'en').split('-')[0].toLowerCase()] || en
-);
 
 async function boot() {
     loading.value = true;
@@ -45,13 +30,13 @@ onMounted(boot);
 </script>
 <template>
     <el-config-provider :locale="elementLocale">
-        <div v-loading="loading" element-loading-text="正在连接服务器...">
+        <div v-loading="loading" :element-loading-text="t('ConnectingToServer', 'Connecting to the server...')">
             <div
                 v-if="!loading && !state.config && route.name !== 'login' && route.name !== 'supplier-activation'"
                 class="login-wrap">
                 <div class="panel">
-                    无法加载应用，请检查后端连接或菜单配置。
-                    <el-button @click="boot">重试</el-button>
+                    {{ t('AppLoadFailed', 'The application could not be loaded. Check the backend connection or the menu configuration.') }}
+                    <el-button @click="boot">{{ t('Retry', 'Retry') }}</el-button>
                 </div>
             </div>
             <router-view v-else-if="!loading" />

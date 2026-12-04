@@ -31,7 +31,7 @@ async function changeTenant() {
         <el-input v-model="tenantName" :placeholder="t('TenancyName', '租户名称')" />
         <template #footer>
             <el-button @click="visible = false">{{ t('Cancel', '取消') }}</el-button>
-            <el-button type="primary" @click="changeTenant">确定</el-button>
+            <el-button type="primary" @click="changeTenant">{{ t('OK', '确定') }}</el-button>
         </template>
     </el-dialog>
 </template>

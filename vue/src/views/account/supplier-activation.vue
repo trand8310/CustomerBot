@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { setCookie } from '../../api';
+import { setCookie, t } from '../../api';
 import { activateSupplierAccount } from '../../api/catalog';
 
 const route = useRoute();
@@ -20,7 +20,7 @@ const acceptable = computed(() => /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])[0-9a-zA-Z!@#$
 async function activate() {
     if (!valid || busy.value || activated.value) return;
     if (!acceptable.value || password.value !== confirmation.value) {
-        ElMessage.warning('请设置符合规则的密码，并确认两次输入一致。');
+        ElMessage.warning(t('SupplierActivationPasswordValidation'));
         return;
     }
     busy.value = true;
@@ -44,21 +44,21 @@ function chooseTenant() {
 <template>
     <div class="login-wrap">
         <section class="panel activation-panel">
-            <h1>激活报价账号</h1>
+            <h1>{{ t('SupplierAccountActivation') }}</h1>
             <template v-if="activated">
-                <p>账号已激活。请使用登录名和刚设置的密码登录。</p>
-                <a :href="$router.resolve({ name: 'login' }).href" @click="chooseTenant">前往登录</a>
+                <p>{{ t('SupplierAccountActivated') }}</p>
+                <a :href="$router.resolve({ name: 'login' }).href" @click="chooseTenant">{{ t('GoToLogin') }}</a>
             </template>
-            <p v-else-if="!valid">激活链接无效，请联系厂商管理员。</p>
+            <p v-else-if="!valid">{{ t('SupplierActivationLinkInvalid') }}</p>
             <el-form v-else label-position="top" :disabled="busy" @submit.prevent="activate">
-                <p>密码须为 8–32 位，包含大写字母、小写字母和数字。</p>
-                <el-form-item label="新密码">
+                <p>{{ t('PasswordsMustBeAtLeast8CharactersContainLowercaseUppercaseNumber') }}</p>
+                <el-form-item :label="t('NewPassword')">
                     <el-input v-model="password" type="password" show-password autocomplete="new-password" />
                 </el-form-item>
-                <el-form-item label="确认密码">
+                <el-form-item :label="t('ConfirmPassword')">
                     <el-input v-model="confirmation" type="password" show-password autocomplete="new-password" />
                 </el-form-item>
-                <el-button type="primary" native-type="submit" :loading="busy">设置密码并激活</el-button>
+                <el-button type="primary" native-type="submit" :loading="busy">{{ t('SetPasswordAndActivate') }}</el-button>
             </el-form>
         </section>
     </div>

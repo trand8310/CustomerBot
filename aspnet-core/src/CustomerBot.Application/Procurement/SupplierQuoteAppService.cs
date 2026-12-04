@@ -179,7 +179,7 @@ public class SupplierQuoteAppService : ProcurementServiceBase, ISupplierQuoteApp
 
         // Reuse the earliest selected line's document when merging previously separate quotes.
         var existing = current.Values.OrderBy(row => row.Line.Id).FirstOrDefault();
-        var number = existing == null ? await Data.NextNumber("QUO", now) : existing.Revision.QuoteNumber ?? existing.Quote.Number;
+        var number = existing == null ? await Data.NextNumber("SQ", now) : existing.Revision.QuoteNumber ?? existing.Quote.Number;
         var lastVersion = existing == null ? 0 : await history
             .Where(row => (row.Revision.QuoteNumber ?? row.Quote.Number) == number)
             .MaxAsync(row => (int?)row.Revision.Version) ?? 0;

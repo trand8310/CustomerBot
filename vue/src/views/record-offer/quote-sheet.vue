@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watchEffect } from 'vue';
 import { ElMessage } from 'element-plus';
+import { t } from '../../api';
 import { money } from '../../api/procurement';
 import { supplierQuotes, type Inquiry, type InquiryLine, type QuoteDraft } from '../../api/procurement-workflow';
 import { createQuoteLineDraft, type QuoteLineDraft } from './quote-line-draft';
@@ -57,7 +58,7 @@ async function submit() {
             drafts.push(draft);
         }
         const [result] = await supplierQuotes.submitSheet(drafts);
-        ElMessage.success(`已提交 ${drafts.length} 项产品：${result.quoteNumber} · V${result.version}`);
+        ElMessage.success(t('QuoteSheetSubmitted', undefined, drafts.length, result.quoteNumber, result.version));
         emit('submitted');
     } catch {
         // Validation and request errors leave every product draft available for correction.
@@ -70,34 +71,34 @@ async function submit() {
     <section class="quote-sheet" :inert="saving" v-loading="saving">
         <InquiryRequirements :inquiry="inquiry" />
         <div class="sheet-toolbar">
-            <h2>产品报价明细</h2>
+            <h2>{{ t('ProductQuoteDetails') }}</h2>
             <el-button
                 plain
                 :disabled="!selected.length"
                 :aria-expanded="bulkDatesOpen"
                 @click="bulkDatesOpen = !bulkDatesOpen">
-                批量填日期
+                {{ t('BulkFillDates') }}
             </el-button>
         </div>
         <div v-if="bulkDatesOpen" class="bulk-dates">
             <label>
-                交货日期
+                {{ t('DeliveryDate') }}
                 <el-date-picker v-model="bulkDelivery" type="date" value-format="YYYY-MM-DD" />
             </label>
             <label>
-                报价有效至
+                {{ t('ValidUntil') }}
                 <el-date-picker v-model="bulkValidity" type="date" value-format="YYYY-MM-DD" />
             </label>
             <el-button :disabled="!selected.length || (!bulkDelivery && !bulkValidity)" @click="fillDates">
-                填入已选产品的空白日期
+                {{ t('FillSelectedBlankDates') }}
             </el-button>
         </div>
         <div class="column-head" aria-hidden="true">
-            <span>本次报价产品 / 需求</span>
-            <span>未税单价</span>
-            <span>交货日期</span>
-            <span>报价有效至</span>
-            <span>含税到厂金额</span>
+            <span>{{ t('QuotedProductsAndRequirements') }}</span>
+            <span>{{ t('NetUnitPrice') }}</span>
+            <span>{{ t('DeliveryDate') }}</span>
+            <span>{{ t('ValidUntil') }}</span>
+            <span>{{ t('DeliveredTotalIncludingTax') }}</span>
         </div>
         <article
             v-for="{ line, draft } in rows"
@@ -111,48 +112,48 @@ async function submit() {
                         type="checkbox"
                         v-model="selected"
                         :value="line.id"
-                        :aria-label="'选择 ' + line.productName" />
+                        :aria-label="t('SelectNamedProduct', undefined, line.productName)" />
                     <strong>{{ line.productName }}</strong>
                 </label>
                 <span>
                     {{
-                        [line.material, line.specification, '需求 ' + line.quantity + ' ' + line.unit]
+                        [line.material, line.specification, t('RequiredQuantity') + ' ' + line.quantity + ' ' + line.unit]
                             .filter(Boolean)
                             .join(' · ')
                     }}
                 </span>
-                <span v-if="line.drawing">图号 {{ line.drawing }}</span>
-                <span v-if="line.requiredDeliveryDate">要求交货 {{ line.requiredDeliveryDate.slice(0, 10) }}</span>
+                <span v-if="line.drawing">{{ t('DrawingNumber') }} {{ line.drawing }}</span>
+                <span v-if="line.requiredDeliveryDate">{{ t('RequiredDeliveryDate') }} {{ line.requiredDeliveryDate.slice(0, 10) }}</span>
             </header>
             <div class="product-fields">
                 <label>
-                    <span>未税单价</span>
+                    <span>{{ t('NetUnitPrice') }}</span>
                     <el-input-number
                         v-model="draft.netPrice"
                         :min="0"
                         :precision="4"
                         :controls="false"
                         :disabled="!selected.includes(line.id)"
-                        :aria-label="line.productName + ' 未税单价'">
-                        <template #suffix>元/{{ draft.unit }}</template>
+                        :aria-label="line.productName + ' ' + t('NetUnitPrice')">
+                        <template #suffix>{{ t('CnyPerUnit', undefined, draft.unit) }}</template>
                     </el-input-number>
                 </label>
                 <label>
-                    <span>交货日期</span>
+                    <span>{{ t('DeliveryDate') }}</span>
                     <el-date-picker
                         v-model="draft.delivery"
                         type="date"
                         value-format="YYYY-MM-DD"
-                        placeholder="选择交货日期"
+                        :placeholder="t('SelectDeliveryDate')"
                         :disabled="!selected.includes(line.id)" />
                 </label>
                 <label>
-                    <span>报价有效至</span>
+                    <span>{{ t('ValidUntil') }}</span>
                     <el-date-picker
                         v-model="draft.validUntil"
                         type="date"
                         value-format="YYYY-MM-DD"
-                        placeholder="选择有效期"
+                        :placeholder="t('SelectValidityDate')"
                         :disabled="!selected.includes(line.id)" />
                 </label>
             </div>
@@ -161,10 +162,10 @@ async function submit() {
                     type="button"
                     :aria-expanded="expanded === line.id"
                     @click="expanded = expanded === line.id ? undefined : line.id">
-                    {{ expanded === line.id ? '收起条件' : '税费及其他条件' }}
+                    {{ t(expanded === line.id ? 'CollapseConditions' : 'TaxesAndOtherConditions') }}
                 </button>
                 <span>
-                    <span class="amount-label">含税到厂金额</span>
+                    <span class="amount-label">{{ t('DeliveredTotalIncludingTax') }}</span>
                     <strong>{{ money(byId.get(line.id)?.total ?? null) }}</strong>
                 </span>
             </div>
@@ -177,8 +178,8 @@ async function submit() {
                 :line="line" />
         </article>
         <footer>
-            <strong>{{ selected.length }} 项产品 · 合计 {{ money(amount) }}</strong>
-            <el-button type="primary" :disabled="!selected.length || saving" @click="submit">提交整份报价</el-button>
+            <strong>{{ t('QuoteSheetTotal', undefined, selected.length, money(amount)) }}</strong>
+            <el-button type="primary" :disabled="!selected.length || saving" @click="submit">{{ t('SubmitFullQuote') }}</el-button>
         </footer>
     </section>
 </template>

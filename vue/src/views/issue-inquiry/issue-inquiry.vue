@@ -3,6 +3,7 @@ import ProcurementAttachment from '../../components/procurement-panel/procuremen
 import { computed, onActivated, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { t } from '../../api';
 import dayjs from 'dayjs';
 import { getProducts, getSuppliers } from '../../api/catalog';
 import type { Product, Supplier } from '../../api/procurement';
@@ -28,7 +29,7 @@ async function loadEdit() {
     editError.value = '';
     if (!id) {
         editLoading.value = false;
-        if (isEdit) editError.value = '请选择要修改的询价。';
+        if (isEdit) editError.value = 'SelectInquiryToEdit';
         return;
     }
     editLoading.value = true;
@@ -36,7 +37,7 @@ async function loadEdit() {
         const inquiry = await purchaseInquiries.get(id);
         if (request !== editRequest) return;
         if (!inquiry.canEdit || !inquiry.version) {
-            editError.value = '当前询价已截止或已有厂商响应，无法修改。';
+            editError.value = 'InquiryCannotEdit';
             return;
         }
         Object.assign(draft, {
@@ -59,7 +60,7 @@ async function loadEdit() {
         files.value = [];
         editVersion.value = inquiry.version;
     } catch {
-        if (request === editRequest) editError.value = '询价加载失败。';
+        if (request === editRequest) editError.value = 'InquiryLoadFailed';
     } finally {
         if (request === editRequest) editLoading.value = false;
     }
@@ -128,11 +129,11 @@ async function submit() {
                 !(line.supplierIds.length || draft.supplierIds.length)
         )
     ) {
-        ElMessage.warning('请核对询价主题、截止时间、产品数量，并为每条明细指定厂商。');
+        ElMessage.warning(t('InquiryValidationFailed'));
         return;
     }
     if (files.value.length + retainedFiles.value.length > 3) {
-        ElMessage.warning('询价最多保留 3 个附件。');
+        ElMessage.warning(t('InquiryAttachmentLimit'));
         return;
     }
     saving.value = true;
@@ -168,7 +169,7 @@ async function submit() {
         Object.assign(draft, blank());
         files.value = [];
         retainedFiles.value = [];
-        ElMessage.success(isEdit ? '询价已更新' : '询价已发布');
+        ElMessage.success(t(isEdit ? 'InquiryUpdated' : 'InquiryPublished'));
         await router.push({ name: 'purchase-inquiries', query: { id: inquiry.id } });
     } catch {
         // The API client reports request errors and form entries are retained.
@@ -183,25 +184,25 @@ async function submit() {
             <div class="page-heading">
                 <span class="page-icon"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i></span>
                 <div>
-                    <h1>{{ isEdit ? '修改询价' : '发起询价' }}</h1>
-                    <p>填写采购需求并指定受邀厂商，发布后由厂商在线报价。</p>
+                    <h1>{{ t(isEdit ? 'EditInquiry' : 'IssueInquiry') }}</h1>
+                    <p>{{ t('IssueInquiryDescription') }}</p>
                 </div>
             </div>
         </template>
         <template #actions>
             <el-button @click="router.push({ name: 'purchase-inquiries', query: isEdit ? { id: editId } : {} })">
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
-                {{ isEdit ? '返回询价' : '返回列表' }}
+                {{ t(isEdit ? 'BackToInquiry' : 'BackToList') }}
             </el-button>
-            <el-button v-if="isEdit && editError" @click="loadEdit">重新加载</el-button>
-            <el-button v-if="loadFailed" :loading="loading" @click="loadCatalogs">重试加载档案</el-button>
+            <el-button v-if="isEdit && editError" @click="loadEdit">{{ t('Reload') }}</el-button>
+            <el-button v-if="loadFailed" :loading="loading" @click="loadCatalogs">{{ t('RetryLoadCatalogs') }}</el-button>
         </template>
         <el-alert
             v-if="!loading && !loadFailed && (!products.length || !suppliers.length)"
             type="info"
             :closable="false"
-            title="请先在产品列表和厂商列表中添加询价所需的产品和厂商。" />
-        <el-alert v-if="isEdit && editError" :title="editError" type="warning" :closable="false" />
+            :title="t('CatalogsRequiredForInquiry')" />
+        <el-alert v-if="isEdit && editError" :title="t(editError)" type="warning" :closable="false" />
         <form
             v-if="!isEdit || editVersion"
             v-loading="loading"
@@ -212,70 +213,70 @@ async function submit() {
                 <div class="section-heading">
                     <span class="section-number">01</span>
                     <div>
-                        <h2>询价信息</h2>
-                        <p>确定报价规则、交付要求与默认邀请范围</p>
+                        <h2>{{ t('InquiryInformation') }}</h2>
+                        <p>{{ t('InquiryRulesDescription') }}</p>
                     </div>
                 </div>
                 <div class="fields">
                     <div class="field span-5">
-                        <span class="field-caption required">询价主题</span>
-                        <el-input v-model="draft.title" maxlength="200" placeholder="输入采购项目或用途" />
+                        <span class="field-caption required">{{ t('InquirySubject') }}</span>
+                        <el-input v-model="draft.title" maxlength="200" :placeholder="t('PurchasePurposePlaceholder')" />
                     </div>
                     <div class="field span-3">
-                        <span class="field-caption required">报价截止时间</span>
+                        <span class="field-caption required">{{ t('QuoteDeadline') }}</span>
                         <el-date-picker
                             v-model="draft.closesAt"
                             type="datetime"
                             value-format="YYYY-MM-DDTHH:mm:ss"
-                            placeholder="选择截止时间" />
+                            :placeholder="t('SelectDeadline')" />
                     </div>
                     <div class="field span-4">
-                        <span class="field-caption">默认邀请厂商</span>
+                        <span class="field-caption">{{ t('DefaultInvitedSuppliers') }}</span>
                         <el-select
                             v-model="draft.supplierIds"
                             multiple
                             filterable
                             collapse-tags
                             collapse-tags-tooltip
-                            placeholder="选择厂商，可在明细中单独指定">
+                            :placeholder="t('DefaultSupplierPlaceholder')">
                             <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
                         </el-select>
                     </div>
                     <div class="field span-3">
-                        <span class="field-caption">报价方式</span>
+                        <span class="field-caption">{{ t('BiddingMethod') }}</span>
                         <el-select v-model="draft.sealedBids">
-                            <el-option :value="false" label="明标" />
-                            <el-option :value="true" label="暗标（截止后查看报价）" />
+                            <el-option :value="false" :label="t('OpenBid')" />
+                            <el-option :value="true" :label="t('SealedBidDescription')" />
                         </el-select>
                     </div>
                     <div class="field span-5">
-                        <span class="field-caption">送货地址</span>
+                        <span class="field-caption">{{ t('DeliveryAddress') }}</span>
                         <el-input
                             v-model="draft.deliveryAddress"
                             maxlength="256"
-                            placeholder="填写收货地点或工厂地址" />
+                            :placeholder="t('DeliveryAddressPlaceholder')" />
                     </div>
                     <div class="field span-4 invoice-field">
-                        <span class="field-caption">发票要求</span>
-                        <el-checkbox v-model="draft.requiresInvoice">要求厂商提供发票</el-checkbox>
+                        <span class="field-caption">{{ t('InvoiceRequirement') }}</span>
+                        <el-checkbox v-model="draft.requiresInvoice">{{ t('RequireSupplierInvoice') }}</el-checkbox>
                     </div>
                     <div class="field span-7">
-                        <span class="field-caption">询价说明</span>
+                        <span class="field-caption">{{ t('InquiryNotes') }}</span>
                         <el-input
                             v-model="draft.notes"
                             type="textarea"
                             :rows="3"
                             maxlength="2000"
-                            placeholder="补充技术、包装或交付要求" />
+                            :placeholder="t('InquiryNotesPlaceholder')" />
                     </div>
                     <div class="field span-5">
-                        <span class="field-caption">图纸与技术附件</span>
+                        <span class="field-caption">{{ t('TechnicalAttachments') }}</span>
                         <label class="upload-zone">
                             <input type="file" multiple @change="chooseFiles" />
                             <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
                             <span>
-                                <strong>选择文件</strong>
-                                <small>最多 3 个，每个不超过 1 MB</small>
+                                <strong>{{ t('SelectFiles') }}</strong>
+                                <small>{{ t('AttachmentUploadLimit') }}</small>
                             </span>
                         </label>
                         <div v-if="retainedFiles.length || files.length" class="file-list">
@@ -284,9 +285,9 @@ async function submit() {
                                 <button
                                     type="button"
                                     class="remove-file"
-                                    :aria-label="'移除 ' + file.fileName"
+                                    :aria-label="t('RemoveFile', undefined, file.fileName)"
                                     @click="retainedFiles = retainedFiles.filter((item) => item.id !== file.id)">
-                                    移除
+                                    {{ t('Remove') }}
                                 </button>
                             </div>
                             <div v-for="(file, index) in files" :key="file.name + index" class="file-item">
@@ -294,9 +295,9 @@ async function submit() {
                                 <button
                                     type="button"
                                     class="remove-file"
-                                    :aria-label="'移除 ' + file.name"
+                                    :aria-label="t('RemoveFile', undefined, file.name)"
                                     @click="files.splice(index, 1)">
-                                    移除
+                                    {{ t('Remove') }}
                                 </button>
                             </div>
                         </div>
@@ -307,26 +308,26 @@ async function submit() {
                 <div class="section-heading">
                     <span class="section-number">02</span>
                     <div>
-                        <h2>询价明细</h2>
-                        <p>逐项填写数量与交期，可为每项指定不同的报价厂商</p>
+                        <h2>{{ t('InquiryDetails') }}</h2>
+                        <p>{{ t('InquiryLinesDescription') }}</p>
                     </div>
-                    <span class="line-count">{{ draft.lines.length }} 项产品</span>
+                    <span class="line-count">{{ t('ProductCount', undefined, draft.lines.length) }}</span>
                 </div>
                 <div v-for="(line, index) in draft.lines" :key="line.key" class="line-entry">
                     <div class="line-heading">
-                        <strong>明细 {{ String(index + 1).padStart(2, '0') }}</strong>
+                        <strong>{{ t('InquiryLine', undefined, String(index + 1).padStart(2, '0')) }}</strong>
                         <el-button
                             text
                             type="danger"
                             :disabled="draft.lines.length === 1"
                             @click="draft.lines.splice(index, 1)">
-                            移除
+                            {{ t('Remove') }}
                         </el-button>
                     </div>
                     <div class="line-fields">
                         <div class="field line-product">
-                            <span class="field-caption required">产品规格</span>
-                            <el-select v-model="line.productId" filterable placeholder="选择产品">
+                            <span class="field-caption required">{{ t('ProductSpecification') }}</span>
+                            <el-select v-model="line.productId" filterable :placeholder="t('SelectProduct')">
                                 <el-option
                                     v-for="p in products"
                                     :key="p.id"
@@ -335,34 +336,34 @@ async function submit() {
                             </el-select>
                         </div>
                         <div class="field line-quantity">
-                            <span class="field-caption required">需求数量</span>
+                            <span class="field-caption required">{{ t('RequiredQuantity') }}</span>
                             <div class="quantity-control">
                                 <el-input-number
                                     v-model="line.quantity"
-                                    aria-label="数量"
+                                    :aria-label="t('Quantity')"
                                     :min="0.0001"
                                     :precision="4"
                                     :controls="false" />
-                                <span>{{ products.find((p) => p.id === line.productId)?.unit || '单位' }}</span>
+                                <span>{{ products.find((p) => p.id === line.productId)?.unit || t('Unit') }}</span>
                             </div>
                         </div>
                         <div class="field">
-                            <span class="field-caption">需求日期</span>
+                            <span class="field-caption">{{ t('RequiredDeliveryDate') }}</span>
                             <el-date-picker
                                 v-model="line.delivery"
                                 type="date"
                                 value-format="YYYY-MM-DD"
-                                placeholder="选择日期" />
+                                :placeholder="t('SelectDate')" />
                         </div>
                         <div class="field">
-                            <span class="field-caption">本明细邀请厂商</span>
+                            <span class="field-caption">{{ t('LineInvitedSuppliers') }}</span>
                             <el-select
                                 v-model="line.supplierIds"
                                 multiple
                                 filterable
                                 collapse-tags
                                 collapse-tags-tooltip
-                                placeholder="留空则沿用默认厂商">
+                                :placeholder="t('UseDefaultSuppliers')">
                                 <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
                             </el-select>
                         </div>
@@ -370,20 +371,20 @@ async function submit() {
                 </div>
                 <el-button class="add-line" plain @click="draft.lines.push(newLine())">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    添加明细
+                    {{ t('AddInquiryLine') }}
                 </el-button>
             </section>
             <div class="form-actions">
-                <span>发布后，受邀厂商将在报价管理中查看询价。</span>
+                <span>{{ t('InquiryPublicationHint') }}</span>
                 <el-button @click="router.push({ name: 'purchase-inquiries', query: isEdit ? { id: editId } : {} })">
-                    取消
+                    {{ t('Cancel') }}
                 </el-button>
                 <el-button
                     type="primary"
                     native-type="submit"
                     :loading="saving"
                     :disabled="loading || loadFailed || !products.length || !suppliers.length">
-                    {{ isEdit ? '保存修改' : '发起询价' }}
+                    {{ t(isEdit ? 'SaveChanges' : 'IssueInquiry') }}
                 </el-button>
             </div>
         </form>

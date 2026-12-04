@@ -6,7 +6,7 @@ import { state, hasSupplierRole, initialize, setCookie, t } from '../../api';
 import { initializeNavigation } from '../../router/navigation';
 import { accountApi } from '../../api/account';
 import { useValidation } from '../../composables/validation';
-import { changeLanguage } from '../../composables/language';
+import { changeLanguage, useLanguageOptions } from '../../composables/language';
 import { startNotifications } from '../../services/notifications';
 import ChangeTenantDialog from './change-tenant-dialog.vue';
 
@@ -19,6 +19,21 @@ const route = useRoute(),
     form = ref<any>({ userNameOrEmailAddress: route.query.account ?? '' });
 
 const { rules, requiredRule } = useValidation(form);
+const changingLanguage = ref(false);
+const { languages, currentLanguage } = useLanguageOptions();
+
+async function selectLanguage(name: string) {
+    if (changingLanguage.value || name === currentLanguage.value?.name) return;
+
+    changingLanguage.value = true;
+    try {
+        await changeLanguage(name);
+    } catch {
+        // The API layer already displays the server error.
+    } finally {
+        changingLanguage.value = false;
+    }
+}
 
 watch(
     () => route.path,
@@ -227,24 +242,62 @@ async function register() {
                 <div class="brand-footer"><span class="brand-status"></span> CUSTOMERBOT <span class="brand-divider">/</span> INDUSTRIAL PROCUREMENT</div>
             </section>
             <section class="form-stage">
-                <div class="account-tools">
-                    <el-select
-                        v-if="state.config?.localization?.languages?.length"
-                        :model-value="state.config.localization.currentLanguage?.name"
-                        @change="changeLanguage"
-                        :aria-label="t('Language', '语言')"
-                        class="language-picker">
-                        <el-option
-                            v-for="l in state.config.localization.languages.filter((x) => !x.isDisabled)"
-                            :key="l.name"
-                            :label="l.displayName"
-                            :value="l.name" />
-                    </el-select>
-                </div>
                 <div class="account-card">
                     <div class="account-emblem" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></div>
                     <div class="account-heading">
                         <h1>{{ page === 'login' ? t('LogIn', '登录') : t('Register', '注册') }}</h1>
+                        <el-dropdown
+                            v-if="languages.length"
+                            trigger="click"
+                            placement="bottom-end"
+                            popper-class="account-language-popover"
+                            :show-arrow="false"
+                            :disabled="changingLanguage"
+                            @command="selectLanguage">
+                            <button
+                                type="button"
+                                class="language-trigger"
+                                :aria-label="
+                                    currentLanguage
+                                        ? `${t('Language', '语言')} · ${currentLanguage.displayName}`
+                                        : t('Language', '语言')
+                                "
+                                :aria-disabled="changingLanguage">
+                                <img
+                                    v-if="currentLanguage?.flag"
+                                    :src="currentLanguage.flag"
+                                    class="language-flag"
+                                    alt="" />
+                                <i v-else class="fa-solid fa-globe language-globe" aria-hidden="true"></i>
+                                <span class="language-name" dir="auto">
+                                    {{ currentLanguage?.displayName || t('Language', '语言') }}
+                                </span>
+                                <i class="fa-solid fa-chevron-down language-chevron" aria-hidden="true"></i>
+                            </button>
+                            <template #dropdown>
+                                <el-dropdown-menu class="language-menu">
+                                    <el-dropdown-item
+                                        v-for="language in languages"
+                                        :key="language.name"
+                                        :command="language.name"
+                                        :aria-current="language.name === currentLanguage?.name ? 'true' : undefined">
+                                        <span class="language-option-name">
+                                            <img
+                                                v-if="language.flag"
+                                                :src="language.flag"
+                                                class="language-flag"
+                                                alt="" />
+                                            <i v-else class="fa-solid fa-globe language-globe" aria-hidden="true"></i>
+                                            <span :lang="language.locale" dir="auto">{{ language.displayName }}</span>
+                                        </span>
+                                        <i
+                                            v-if="language.name === currentLanguage?.name"
+                                            class="fa-solid fa-check language-check"
+                                            aria-hidden="true"></i>
+                                    </el-dropdown-item>
+                                </el-dropdown-menu>
+                            </template>
+                        </el-dropdown>
                     </div>
                     <div v-if="state.config?.multiTenancy?.isEnabled" class="tenant-line">
                         {{ t('CurrentTenant', '当前租户') }}：{{
@@ -413,24 +466,124 @@ async function register() {
     place-items: center;
     padding: 96px clamp(28px, 6vw, 110px);
 }
-.account-tools {
-    position: absolute;
-    top: 24px;
-    right: clamp(24px, 3vw, 56px);
-}
-.language-picker {
-    width: 140px;
-}
 .account-card {
     width: 100%;
     max-width: 380px;
 }
+.account-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 25px;
+}
 .account-heading h1 {
-    margin: 0 0 28px;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: clamp(28px, 2.4vw, 38px);
     font-weight: 650;
     line-height: 1.2;
     color: var(--app-text);
+}
+.language-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 11px;
+    border: 1px solid #dbe5f1;
+    border-radius: 999px;
+    background: #f5f8fc;
+    color: #354a61;
+    font: 600 13px/1 var(--app-font-family);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.language-trigger:hover,
+.language-trigger[aria-expanded='true'] {
+    border-color: #b6cef1;
+    background: #edf3fd;
+}
+.language-trigger:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+}
+.language-trigger[aria-disabled='true'] {
+    cursor: wait;
+}
+.language-name {
+    max-inline-size: min(14ch, 24vw);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.language-globe,
+.language-check {
+    color: var(--app-accent);
+}
+.language-globe,
+.language-flag {
+    flex: none;
+    inline-size: 20px;
+    text-align: center;
+}
+.language-flag {
+    display: block;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px #183b641c;
+}
+.language-chevron {
+    color: #526579;
+    font-size: 10px;
+}
+.language-trigger[aria-expanded='true'] .language-chevron {
+    transform: rotate(180deg);
+}
+:global(.account-language-popover.el-popper.is-light) {
+    overflow: hidden;
+    border-color: #dbe5f1;
+    border-radius: 12px;
+    box-shadow: 0 10px 28px #183b6426;
+}
+.language-menu {
+    min-inline-size: 156px;
+    max-inline-size: min(280px, calc(100vw - 24px));
+    max-block-size: 50dvh;
+    overflow-y: auto;
+    padding: 5px;
+    border-radius: inherit;
+}
+.language-menu :deep(.el-dropdown-menu__item) {
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: #354a61;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.language-menu :deep(.el-dropdown-menu__item[aria-current='true']) {
+    background: #edf3fd;
+    color: var(--app-accent);
+    font-weight: 600;
+}
+.language-menu :deep(.el-dropdown-menu__item:hover),
+.language-menu :deep(.el-dropdown-menu__item:focus) {
+    background: #e3edfc;
+    color: #164b9e;
+}
+.language-option-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-inline-size: 0;
+}
+.language-menu .language-globe,
+.language-menu .language-check {
+    margin: 0;
 }
 .tenant-line {
     display: flex;
@@ -484,10 +637,6 @@ async function register() {
     .form-stage {
         padding: 72px 24px 44px;
         align-items: start;
-    }
-    .account-tools {
-        top: 16px;
-        right: 24px;
     }
 }
 /* Modern industrial enterprise theme */
@@ -587,8 +736,6 @@ async function register() {
     padding: 92px clamp(28px, 5vw, 80px) 64px;
     background: radial-gradient(ellipse at top right, #e7eff9, transparent 65%), #f5f7fa;
 }
-.account-tools { top: 28px; inset-inline-end: clamp(24px, 3vw, 56px); right: auto; }
-.language-picker { width: 150px; }
 .account-card {
     max-width: 440px;
     padding: clamp(26px, 3.2vw, 44px);
@@ -608,7 +755,7 @@ async function register() {
     color: #245dc1;
     font-size: 21px;
 }
-.account-heading h1 { margin-bottom: 25px; color: #142b43; font-size: 32px; letter-spacing: -0.02em; }
+.account-heading h1 { color: #142b43; font-size: 32px; letter-spacing: -0.02em; }
 .tenant-line {
     min-height: 46px;
     padding: 10px 13px;
@@ -927,9 +1074,6 @@ async function register() {
     box-shadow: 0 0 10px #7dd3b570;
     animation: account-status-pulse 3s ease-in-out infinite;
 }
-.account-tools {
-    animation: account-enter 500ms 100ms ease-out both;
-}
 .account-card {
     animation: account-card-enter 750ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -967,7 +1111,6 @@ async function register() {
     .drawing::before,
     .beam,
     .brand-status,
-    .account-tools,
     .account-card {
         animation: none;
         will-change: auto;
@@ -989,7 +1132,6 @@ async function register() {
     .brand-wordmark i { width: 36px; height: 36px; }
     .brand-intro, .brand-footer, .drawing { display: none; }
     .form-stage { padding: 78px 18px 32px; align-items: start; }
-    .account-tools { top: 20px; inset-inline-end: 24px; }
     .account-card { max-width: 440px; padding: 26px; border-radius: 14px; }
     .account-heading h1 { font-size: 28px; }
 }
@@ -1074,7 +1216,7 @@ async function register() {
 .form-stage {
     grid-template-rows: minmax(min-content, 1fr);
     align-items: safe center;
-    padding-block: clamp(56px, 8dvh, 92px) clamp(16px, 4dvh, 48px);
+    padding-block: clamp(16px, 4dvh, 48px);
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: none;
@@ -1085,13 +1227,13 @@ async function register() {
 @media (max-height: 850px) {
     .account-card { padding-block: clamp(18px, 3dvh, 32px); }
     .account-emblem { width: 40px; height: 40px; margin-bottom: 12px; }
-    .account-heading h1 { font-size: 28px; margin-bottom: 18px; }
+    .account-heading { margin-bottom: 18px; }
+    .account-heading h1 { font-size: 28px; }
     .tenant-line { min-height: 36px; padding-block: 6px; margin-bottom: 16px; }
     .account-card :deep(.el-form-item) { margin-bottom: 18px; }
     .account-card :deep(.el-input__wrapper) { min-height: 44px; }
     .login-button { height: 44px; margin-top: 10px; }
     .login-links { margin-top: 14px; }
-    .account-tools { top: 12px; }
 }
 @media (min-width: 761px) and (max-height: 620px) {
     .brand-wordmark { padding-block: 12px; }
@@ -1101,10 +1243,10 @@ async function register() {
     .workflow-node { gap: 3px; }
     .workflow-icon { margin-bottom: 3px; }
     .brand-footer { padding-block: 8px; }
-    .form-stage { padding-block: 48px 12px; }
+    .form-stage { padding-block: 12px; }
     .account-card { padding-block: 16px; }
     .account-emblem { display: none; }
-    .account-heading h1 { margin-bottom: 12px; }
+    .account-heading { margin-bottom: 12px; }
     .tenant-line { margin-bottom: 12px; }
     .account-card :deep(.el-form-item) { margin-bottom: 16px; }
 }
@@ -1117,14 +1259,13 @@ async function register() {
     .workflow-icon { margin-bottom: 2px; }
     .workflow-progress { margin-top: 10px; }
     .workflow-benefits { margin-top: 8px; gap: 8px; }
-    .form-stage { padding: 48px 16px 12px; }
-    .account-tools { top: 8px; inset-inline-end: 16px; }
+    .form-stage { padding: 16px; }
     .account-card { padding: clamp(16px, 3dvh, 26px); }
 }
 @media (max-width: 760px) and (max-height: 720px) {
     .workflow-benefits, .workflow-header-caption, .workflow-node small { display: none; }
     .account-emblem { display: none; }
-    .account-heading h1 { margin-bottom: 12px; }
+    .account-heading { margin-bottom: 12px; }
     .business-workflow { margin-bottom: 8px; }
 }
 @media (max-height: 480px) {

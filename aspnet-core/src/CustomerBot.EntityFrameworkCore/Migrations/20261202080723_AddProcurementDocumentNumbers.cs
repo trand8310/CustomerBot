@@ -38,7 +38,7 @@ namespace CustomerBot.Migrations
                     SELECT Id, DayKey, ROW_NUMBER() OVER (PARTITION BY DayKey ORDER BY FirstAt, Id) AS Seq
                     FROM dated
                 )
-                UPDATE q SET Number = CONCAT('QUO-', n.DayKey, '-',
+                UPDATE q SET Number = CONCAT('SQ-', n.DayKey, '-',
                     CASE WHEN n.Seq < 1000 THEN RIGHT('0000' + CAST(n.Seq AS varchar(20)), 4)
                          ELSE CAST(n.Seq AS varchar(20)) END)
                 FROM dbo.AppSupplierQuotes q JOIN numbered n ON q.Id = n.Id;

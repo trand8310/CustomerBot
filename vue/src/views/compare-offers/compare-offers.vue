@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import dayjs from 'dayjs';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import { t } from '../../api';
 import { purchaseInquiries, type Inquiry, type Quote } from '../../api/procurement-workflow';
 import { money } from '../../api/procurement';
 import ProcurementAttachment from '../../components/procurement-panel/procurement-attachment.vue';
@@ -116,20 +117,20 @@ const chosen = computed(() => activeOffers.value.find((offer) => offer.id === wi
 const comparison = computed<ComparisonRow[]>(() =>
     activeOffers.value.length
         ? [
-              { label: '加工范围', values: activeOffers.value.map((o) => o.scope || '—') },
-              { label: '原始未税单价', values: activeOffers.value.map((o) => o.netPrice + ' 元/' + (o.unit || '—')) },
-              { label: '税率', values: activeOffers.value.map((o) => o.taxRate + '%') },
-              { label: '含税运费', values: activeOffers.value.map((o) => money(o.freight)) },
-              { label: '含税到厂金额', total: true, values: activeOffers.value.map((o) => money(o.deliveredTotal)) },
-              { label: '较最低价差额', difference: true, values: priceGapValues.value },
-              { label: '交货日期', values: activeOffers.value.map((o) => o.deliveryDate?.slice(0, 10) || '未提供') },
-              { label: '交期评估', values: activeOffers.value.map(deliveryAssessment) },
-              { label: '报价有效状态', values: activeOffers.value.map(validityAssessment) },
-              { label: '报价提交时间', values: activeOffers.value.map((o) => dayjs(o.submittedAt).format('YYYY-MM-DD HH:mm')) },
-              { label: '报价备注', values: activeOffers.value.map((o) => o.notes || '—') },
-              { label: '有效至', values: activeOffers.value.map((o) => (o.validUntil ? dayjs(o.validUntil).format('YYYY-MM-DD HH:mm') : '未提供')) },
-              { label: '报价单号 / 版本', values: activeOffers.value.map((o) => o.quoteNumber + ' · V' + o.version) },
-              { label: '附件', files: true },
+              { label: 'ProcessingScope', values: activeOffers.value.map((o) => o.scope || '—') },
+              { label: 'NetUnitPrice', values: activeOffers.value.map((o) => t('NetPricePerUnit', undefined, o.netPrice, o.unit || '—')) },
+              { label: 'TaxRate', values: activeOffers.value.map((o) => o.taxRate + '%') },
+              { label: 'FreightIncludingTax', values: activeOffers.value.map((o) => money(o.freight)) },
+              { label: 'DeliveredTotalIncludingTax', total: true, values: activeOffers.value.map((o) => money(o.deliveredTotal)) },
+              { label: 'DifferenceFromLowest', difference: true, values: priceGapValues.value },
+              { label: 'DeliveryDate', values: activeOffers.value.map((o) => o.deliveryDate?.slice(0, 10) || t('NotProvided', 'Not provided')) },
+              { label: 'DeliveryAssessment', values: activeOffers.value.map((o) => deliveryAssessment(o).text) },
+              { label: 'QuoteValidityStatus', values: activeOffers.value.map((o) => validityAssessment(o).text) },
+              { label: 'QuoteSubmittedAt', values: activeOffers.value.map((o) => dayjs(o.submittedAt).format('YYYY-MM-DD HH:mm')) },
+              { label: 'Notes', values: activeOffers.value.map((o) => o.notes || '—') },
+              { label: 'ValidUntil', values: activeOffers.value.map((o) => (o.validUntil ? dayjs(o.validUntil).format('YYYY-MM-DD HH:mm') : t('NotProvided', 'Not provided'))) },
+              { label: 'QuoteNumberAndVersion', values: activeOffers.value.map((o) => o.quoteNumber + ' · V' + o.version) },
+              { label: 'Attachments', files: true },
           ]
         : []
 );
@@ -163,40 +164,41 @@ const priceGapValues = computed(() => {
     return activeOffers.value.map((offer) => {
         if (offer.deliveredTotal === null || !Number.isFinite(offer.deliveredTotal) || lowest === undefined) return '—';
         const gap = Math.max(0, offer.deliveredTotal - lowest);
-        if (gap === 0) return `${money(0)}（最低）`;
+        if (gap === 0) return `${money(0)} (${t('Lowest', 'Lowest')})`; 
         const percent = lowest > 0 ? `（+${((gap / lowest) * 100).toFixed(1)}%）` : '';
         return `${money(gap)}${percent}`;
     });
 });
-function deliveryAssessment(offer: Quote) {
-    if (!offer.deliveryDate) return '未提供交期';
+type Assessment = { text: string; type: 'success' | 'danger' | 'warning' | 'info' };
+function deliveryAssessment(offer: Quote): Assessment {
+    if (!offer.deliveryDate) return { text: t('DeliveryDateNotProvided', 'Delivery date not provided'), type: 'warning' };
     const offeredDate = dayjs(offer.deliveryDate);
-    if (!offeredDate.isValid()) return '交期格式异常';
-    if (!line.value?.requiredDeliveryDate) return offeredDate.format('YYYY-MM-DD');
+    if (!offeredDate.isValid()) return { text: t('InvalidDeliveryDate', 'Invalid delivery date'), type: 'danger' };
+    if (!line.value?.requiredDeliveryDate) return { text: offeredDate.format('YYYY-MM-DD'), type: 'info' };
     const requiredDate = dayjs(line.value.requiredDeliveryDate);
-    if (!requiredDate.isValid()) return offeredDate.format('YYYY-MM-DD');
+    if (!requiredDate.isValid()) return { text: offeredDate.format('YYYY-MM-DD'), type: 'info' };
     const days = offeredDate.startOf('day').diff(requiredDate.startOf('day'), 'day');
-    if (days > 0) return `延期 ${days} 天`;
-    if (days < 0) return `提前 ${Math.abs(days)} 天`;
-    return '按期交付';
+    if (days > 0) return { text: t('DeliveryLateDays', '{0} days late', days), type: 'danger' };
+    if (days < 0) return { text: t('DeliveryEarlyDays', '{0} days early', Math.abs(days)), type: 'success' };
+    return { text: t('DeliveryOnTime', 'On time'), type: 'success' };
 }
-function validityAssessment(offer: Quote) {
-    if (!offer.validUntil) return '未提供有效期';
+function validityAssessment(offer: Quote): Assessment {
+    if (!offer.validUntil) return { text: t('ValidityNotProvided', 'Validity not provided'), type: 'warning' };
     const validUntil = dayjs(offer.validUntil);
-    if (!validUntil.isValid()) return '有效期格式异常';
+    if (!validUntil.isValid()) return { text: t('InvalidValidityDate', 'Invalid validity date'), type: 'warning' };
     const expiry = offer.validUntil.length === 10 ? validUntil.endOf('day') : validUntil;
-    return expiry.isBefore(dayjs()) ? '报价已过期' : '报价有效';
+    return expiry.isBefore(dayjs()) ? { text: t('QuoteExpired', 'Quote expired'), type: 'danger' } : { text: t('QuoteValid', 'Quote valid'), type: 'success' };
 }
 async function confirm() {
     if (saving.value || !canAward.value) return;
     if (!chosen.value || !reason.value.trim()) {
-        ElMessage.warning('请选择有效的厂商报价并填写定标理由');
+        ElMessage.warning(t('AwardValidationFailed', 'Select a valid supplier quote and enter an award reason.'));
         return;
     }
     saving.value = true;
     try {
         const decision = await purchaseInquiries.award(chosen.value.id, reason.value.trim());
-        ElMessage.success('定标已归档');
+        ElMessage.success(t('AwardArchived', 'Award archived'));
         await router.push({ name: 'award-archive', query: { line: decision.lineId } });
     } catch {
         // The API client reports stale quote versions and other errors.
@@ -207,30 +209,30 @@ async function confirm() {
 </script>
 <template>
     <ProcurementPanel class="compare-page">
-        <template #heading><h2>逐项比价</h2></template>
+        <template #heading><h2>{{ t('CompareByItem') }}</h2></template>
         <template #actions>
             <el-select v-model="inquiryId" filterable remote :remote-method="searchInquiries" :loading="listing"
-                aria-label="切换询价单" placeholder="按询价单号或主题搜索" class="inquiry-picker"
+                :aria-label="t('SelectInquiry', 'Select inquiry')" :placeholder="t('SearchInquiryNumberOrSubject')" class="inquiry-picker"
                 :disabled="saving" @change="(id) => loadInquiry(id)">
                 <el-option v-for="item in candidates" :key="item.id" :value="item.id" :label="item.title + ' · ' + item.number" />
                 <el-option v-if="detail && !candidates.some((item) => item.id === detail?.id)"
                     :value="detail.id" :label="detail.title + ' · ' + detail.number" />
             </el-select>
-            <el-button :disabled="loading || saving" @click="inquiryId ? loadInquiry(inquiryId, lineId) : searchInquiries('', true)">刷新</el-button>
+            <el-button :disabled="loading || saving" @click="inquiryId ? loadInquiry(inquiryId, lineId) : searchInquiries('', true)">{{ t('Refresh') }}</el-button>
         </template>
-        <el-alert v-if="listFailed" title="询价单列表加载失败" type="error" :closable="false">
-            <el-button link @click="searchInquiries('', !inquiryId)">重试</el-button>
+        <el-alert v-if="listFailed" :title="t('InquiryListLoadFailed', 'Failed to load inquiries')" type="error" :closable="false">
+            <el-button link @click="searchInquiries('', !inquiryId)">{{ t('Retry') }}</el-button>
         </el-alert>
         <section v-if="detail" class="workspace">
             <aside class="products">
-                <h3>询价产品 <small>{{ detail.lines.length }} 项</small></h3>
-                <nav aria-label="选择比价产品">
+                <h3>{{ t('InquiryProducts', 'Inquiry products') }} <small>{{ t('ProductCount', undefined, detail.lines.length) }}</small></h3>
+                <nav :aria-label="t('SelectProductDetails')">
                     <button v-for="item in detail.lines" :key="item.id" type="button" :aria-pressed="item.id === lineId"
                         :disabled="saving" @click="selectLine(item.id)">
                         <strong>{{ item.productName }}</strong>
                         <span>{{ [item.specification, item.quantity + ' ' + item.unit].filter(Boolean).join(' · ') }}</span>
-                        <small>{{ item.invitations?.filter((invitation) => invitation.quote && !invitation.quote.isWithdrawn).length ?? 0 }} 家已报价 / {{ item.invitations?.length ?? 0 }} 家受邀</small>
-                        <small v-if="item.awarded">已定标</small>
+                        <small>{{ t('SupplierQuoteProgress', '{0} quoted / {1} invited', item.invitations?.filter((invitation) => invitation.quote && !invitation.quote.isWithdrawn).length ?? 0, item.invitations?.length ?? 0) }}</small>
+                        <small v-if="item.awarded">{{ t('Awarded') }}</small>
                     </button>
                 </nav>
             </aside>
@@ -238,31 +240,31 @@ async function confirm() {
                 <template v-if="line">
                     <div class="product-heading">
                         <h3>{{ line.productName }}</h3>
-                        <el-tag v-if="detail.voidedAt" type="danger">已作废</el-tag>
-                        <el-tag v-else-if="line.awarded" type="success">已定标</el-tag>
+                        <el-tag v-if="detail.voidedAt" type="danger">{{ t('Voided') }}</el-tag>
+                        <el-tag v-else-if="line.awarded" type="success">{{ t('Awarded') }}</el-tag>
                     </div>
-                    <p class="facts">{{ [line.specification, line.material, '需求 ' + line.quantity + ' ' + line.unit,
-                        line.requiredDeliveryDate && '要求交期 ' + line.requiredDeliveryDate.slice(0, 10)].filter(Boolean).join(' · ') }}</p>
-                    <el-alert v-if="sealed" title="暗标询价截止后才能比价" type="info" :closable="false" />
-                    <el-alert v-else-if="failed" title="报价加载失败，请刷新重试" type="error" :closable="false" />
+                    <p class="facts">{{ [line.specification, line.material, t('RequiredQuantity') + ' ' + line.quantity + ' ' + line.unit,
+                        line.requiredDeliveryDate && t('RequiredDeliveryDate') + ' ' + line.requiredDeliveryDate.slice(0, 10)].filter(Boolean).join(' · ') }}</p>
+                    <el-alert v-if="sealed" :title="t('SealedInquiryInProgress')" type="info" :closable="false" />
+                    <el-alert v-else-if="failed" :title="t('QuoteLoadFailed', 'Failed to load quotes. Refresh to retry.')" type="error" :closable="false" />
                     <template v-else-if="offers.length">
-                        <el-alert v-if="withdrawnCount && !activeOffers.length" :title="`${withdrawnCount} 份报价均已撤回，当前没有可参与比价的有效报价`" type="warning" :closable="false" />
+                        <el-alert v-if="withdrawnCount && !activeOffers.length" :title="t('AllQuotesWithdrawn', 'All {0} quotes have been withdrawn; no valid quotes are available.', withdrawnCount)" type="warning" :closable="false" />
                         <template v-if="activeOffers.length">
-                            <el-alert v-if="withdrawnCount" :title="`${withdrawnCount} 份已撤回报价已排除，不参与本次比价`" type="info" :closable="false" />
-                        <el-alert v-if="scopeNeedsReview" title="加工范围存在差异或未填写，请核对后再定标" type="warning" :closable="false" />
-                        <section v-if="priceSummary" class="price-summary" aria-label="价格分析">
-                            <div class="summary-heading"><strong>含税到厂价格分析</strong><small>{{ priceSummary.count }} 份可计算金额的报价</small></div>
+                            <el-alert v-if="withdrawnCount" :title="t('WithdrawnQuotesExcluded', '{0} withdrawn quotes are excluded from comparison.', withdrawnCount)" type="info" :closable="false" />
+                        <el-alert v-if="scopeNeedsReview" :title="t('ScopeReviewRequired', 'Processing scopes differ or are missing. Review before awarding.')" type="warning" :closable="false" />
+                        <section v-if="priceSummary" class="price-summary" :aria-label="t('PriceAnalysis', 'Price analysis')">
+                            <div class="summary-heading"><strong>{{ t('DeliveredPriceAnalysis', 'Delivered price analysis (including tax)') }}</strong><small>{{ t('ComparableQuoteCount', '{0} quotes with calculable totals', priceSummary.count) }}</small></div>
                             <div class="summary-grid">
-                                <div class="summary-card"><span>最低报价</span><strong>{{ money(priceSummary.lowest.deliveredTotal) }}</strong><small>{{ priceSummary.lowest.supplierName }}</small></div>
-                                <div class="summary-card"><span>最高报价</span><strong>{{ money(priceSummary.highest.deliveredTotal) }}</strong><small>{{ priceSummary.highest.supplierName }}</small></div>
-                                <div class="summary-card"><span>平均报价</span><strong>{{ money(priceSummary.average) }}</strong><small>按可计算金额的报价统计</small></div>
-                                <div class="summary-card"><span>最高与最低价差</span><strong>{{ money(priceSummary.spread) }}</strong><small>占最高报价 {{ priceSummary.spreadPercent.toFixed(1) }}%</small></div>
+                                <div class="summary-card"><span>{{ t('LowestQuote', 'Lowest quote') }}</span><strong>{{ money(priceSummary.lowest.deliveredTotal) }}</strong><small>{{ priceSummary.lowest.supplierName }}</small></div>
+                                <div class="summary-card"><span>{{ t('HighestQuote', 'Highest quote') }}</span><strong>{{ money(priceSummary.highest.deliveredTotal) }}</strong><small>{{ priceSummary.highest.supplierName }}</small></div>
+                                <div class="summary-card"><span>{{ t('AverageQuote', 'Average quote') }}</span><strong>{{ money(priceSummary.average) }}</strong><small>{{ t('ComparableQuotesOnly', 'Based on quotes with calculable totals') }}</small></div>
+                                <div class="summary-card"><span>{{ t('PriceSpread', 'Highest-to-lowest price difference') }}</span><strong>{{ money(priceSummary.spread) }}</strong><small>{{ t('ShareOfHighestQuote', '{0}% of the highest quote', priceSummary.spreadPercent.toFixed(1)) }}</small></div>
                             </div>
-                            <p v-if="scopeNeedsReview" class="summary-note">加工范围存在差异或未填写，以上仅为报价金额统计，不代表实际采购成本排名。</p>
+                            <p v-if="scopeNeedsReview" class="summary-note">{{ t('ScopePriceAnalysisDisclaimer', 'Processing scopes differ or are missing. These figures summarize quotes, not actual procurement cost rankings.') }}</p>
                         </section>
-                        <div class="matrix" tabindex="0" aria-label="厂商报价对比">
+                        <div class="matrix" tabindex="0" :aria-label="t('SupplierQuoteComparison', 'Supplier quote comparison')">
                             <table>
-                                <thead><tr><th scope="col">比较项目</th>
+                                <thead><tr><th scope="col">{{ t('ComparisonItem', 'Comparison item') }}</th>
                                     <th v-for="offer in activeOffers" :key="offer.id" scope="col" :class="{ picked: winner === offer.id }">
                                         <label v-if="canAward"><input v-model="winner" type="radio" name="winning-offer"
                                             :value="offer.id" :disabled="saving" /><span class="supplier-heading"><strong>{{ offer.supplierName }}</strong><small>{{ offer.quoteNumber }} · V{{ offer.version }}</small></span></label>
@@ -270,21 +272,19 @@ async function confirm() {
                                     </th>
                                 </tr></thead>
                                 <tbody><tr v-for="row in comparison" :key="row.label">
-                                    <th scope="row">{{ row.label }}</th>
+                                    <th scope="row">{{ t(row.label) }}</th>
                                     <td v-for="(offer, index) in activeOffers" :key="offer.id" :class="{ picked: winner === offer.id }">
                                         <template v-if="row.files">
                                             <ProcurementAttachment v-for="file in offer.attachments" :key="file.id" :file="file" />
                                             <span v-if="!offer.attachments.length">—</span>
                                         </template>
                                         <strong v-else-if="row.total">{{ row.values?.[index] }}
-                                            <small v-if="priceSummary?.lowest.id === offer.id" class="lowest">最低</small>
+                                            <small v-if="priceSummary?.lowest.id === offer.id" class="lowest">{{ t('Lowest', 'Lowest') }}</small>
                                         </strong>
                                         <strong v-else-if="row.difference" class="price-difference">{{ row.values?.[index] }}</strong>
-                                        <el-tag v-else-if="row.label === '报价有效状态' || row.label === '交期评估'"
+                                        <el-tag v-else-if="row.label === 'QuoteValidityStatus' || row.label === 'DeliveryAssessment'"
                                             size="small"
-                                            :type="row.label === '报价有效状态'
-                                                ? (row.values?.[index] === '报价有效' ? 'success' : row.values?.[index] === '报价已过期' ? 'danger' : 'warning')
-                                                : (row.values?.[index] === '按期交付' || row.values?.[index]?.startsWith('提前') ? 'success' : row.values?.[index]?.startsWith('延期') || row.values?.[index] === '交期格式异常' ? 'danger' : row.values?.[index] === '未提供交期' ? 'warning' : 'info')">
+                                            :type="row.label === 'QuoteValidityStatus' ? validityAssessment(offer).type : deliveryAssessment(offer).type">
                                             {{ row.values?.[index] || '—' }}
                                         </el-tag>
                                         <template v-else>{{ row.values?.[index] || '—' }}</template>
@@ -293,21 +293,21 @@ async function confirm() {
                             </table>
                         </div>
                         <form v-if="canAward" class="decision" @submit.prevent="confirm">
-                            <h3>定标决策 <small>{{ chosen?.supplierName || '请在表头选择厂商' }}</small></h3>
-                            <p v-if="chosen" class="decision-hint">含税到厂金额：{{ money(chosen.deliveredTotal) }} · {{ deliveryAssessment(chosen) }} · {{ validityAssessment(chosen) }}</p>
-                            <p v-else class="decision-hint">选择供应商后，请综合价格、交期、加工范围填写定标理由。</p>
-                            <div><el-input v-model="reason" aria-label="定标理由" placeholder="填写定标理由，如价格、交期或加工能力" maxlength="1000" />
-                                <el-button type="primary" native-type="submit" :disabled="!chosen || !reason.trim()" :loading="saving">确认定标</el-button></div>
+                            <h3>{{ t('AwardDecision', 'Award decision') }} <small>{{ chosen?.supplierName || t('SelectSupplierInHeader', 'Select a supplier in the table header') }}</small></h3>
+                            <p v-if="chosen" class="decision-hint">{{ t('DeliveredTotalIncludingTax') }}: {{ money(chosen.deliveredTotal) }} · {{ deliveryAssessment(chosen).text }} · {{ validityAssessment(chosen).text }}</p>
+                            <p v-else class="decision-hint">{{ t('AwardDecisionHint', 'After selecting a supplier, consider price, delivery and scope when entering the award reason.') }}</p>
+                            <div><el-input v-model="reason" :aria-label="t('AwardReason')" :placeholder="t('AwardReasonPlaceholder', 'Enter the award reason, such as price, delivery or processing capabilities')" maxlength="1000" />
+                                <el-button type="primary" native-type="submit" :disabled="!chosen || !reason.trim()" :loading="saving">{{ t('ConfirmAward', 'Confirm award') }}</el-button></div>
                         </form>
                         </template>
-                        <el-empty v-else :image-size="60" description="报价均已撤回，暂无有效报价" />
+                        <el-empty v-else :image-size="60" :description="t('NoValidQuotes', 'No valid quotes')" />
                     </template>
-                    <el-empty v-else-if="!loading" :image-size="60" description="此产品暂无有效报价" />
+                    <el-empty v-else-if="!loading" :image-size="60" :description="t('NoValidQuotes', 'No valid quotes')" />
                 </template>
-                <el-empty v-else description="此询价单暂无产品" />
+                <el-empty v-else :description="t('NoInquiryProducts', 'No products in this inquiry')" />
             </article>
         </section>
-        <el-empty v-else :image-size="64" :description="loading || listing ? '正在加载询价单…' : failed ? '询价单加载失败，请刷新重试' : listFailed ? '询价单暂不可用' : '暂无询价单'" />
+        <el-empty v-else :image-size="64" :description="loading || listing ? t('Loading') : failed ? t('InquiryLoadFailed') : listFailed ? t('InquiryUnavailable', 'Inquiries unavailable') : t('NoInquiries', 'No inquiries')" />
     </ProcurementPanel>
 </template>
 <style scoped>

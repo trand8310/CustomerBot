@@ -3,7 +3,7 @@ import { computed, onActivated, ref } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import dayjs from 'dayjs';
 import DashboardChart from '../../components/dashboard-chart/dashboard-chart.vue';
-import { hasSupplierRole, permitted, state } from '../../api';
+import { hasSupplierRole, permitted, state, t } from '../../api';
 import {
     purchaseInquiries,
     supplierQuotes,
@@ -57,45 +57,45 @@ const workflow = computed(() => {
     if (supplier.value && !allowed.value) return [];
     const steps = supplier.value
         ? [
-              { title: '接收询价', hint: '打开受邀询价，核对规格、数量和截止时间。', route: 'supplier-inquiries' },
-              { title: '提交报价', hint: '进入询价明细，填写价格和交期后提交。', route: 'supplier-inquiries' },
-              { title: '跟踪报价', hint: '在报价记录中查看已提交的报价和版本。', route: 'supplier-offers' },
-              { title: '确认接单', hint: '收到定标结果后，在对应询价明细中确认接单。', route: 'supplier-inquiries' },
+              { id: 'receive', title: t('ReceiveInquiry'), hint: t('ReviewInvitedInquiry'), route: 'supplier-inquiries' },
+              { id: 'submit', title: t('SubmitQuote'), hint: t('EnterQuotePriceAndDelivery'), route: 'supplier-inquiries' },
+              { id: 'track', title: t('TrackQuotes'), hint: t('ReviewSubmittedQuotes'), route: 'supplier-offers' },
+              { id: 'confirm', title: t('ConfirmOrder'), hint: t('ConfirmAcceptanceAfterAward'), route: 'supplier-inquiries' },
           ]
         : [
-              { title: '准备资料', hint: '核对本次询价使用的产品资料。', route: 'product-catalog' },
-              { title: '发起询价', hint: '填写采购需求，选择受邀厂商并发布。', route: 'issue-inquiry' },
-              { title: '跟进报价', hint: '查看厂商提交的报价及更新记录。', route: 'offer-history' },
-              { title: '比价定标', hint: '按产品明细比较报价，选定厂商。', route: 'compare-offers' },
-              { title: '查看接单', hint: '在定标记录中查看厂商确认接单的情况。', route: 'award-archive' },
+              { id: 'prepare', title: t('PrepareProductInfo'), hint: t('CheckProductInfo'), route: 'product-catalog' },
+              { id: 'issue', title: t('StartInquiry'), hint: t('FillPurchaseRequirement'), route: 'issue-inquiry' },
+              { id: 'follow', title: t('FollowQuotes'), hint: t('ReviewSupplierQuotes'), route: 'offer-history' },
+              { id: 'compare', title: t('CompareAndAward'), hint: t('CompareQuotesByProduct'), route: 'compare-offers' },
+              { id: 'accept', title: t('CheckOrderAcceptance'), hint: t('ReviewSupplierAcceptance'), route: 'award-archive' },
           ];
     return steps.filter((step) => canOpen(step.route));
 });
 
 const stats = computed(() => [
     {
-        label: supplier.value ? '待我报价' : '待收报价',
+        label: supplier.value ? t('WaitingForMyQuote') : t('WaitingForQuotes'),
         value: summary.value?.waiting,
         color: 'amber',
         icon: 'fa-hourglass-half',
         name: inquiryRoute.value,
     },
     {
-        label: supplier.value ? '已报价' : '待比价定标',
+        label: supplier.value ? t('Quoted') : t('PendingComparisonAward'),
         value: summary.value?.quoted,
         color: 'blue',
         icon: supplier.value ? 'fa-file-invoice-dollar' : 'fa-scale-balanced',
         name: supplier.value ? 'supplier-offers' : 'compare-offers',
     },
     {
-        label: '已定标',
+        label: t('Awarded'),
         value: summary.value?.awarded,
         color: 'green',
         icon: 'fa-award',
         name: supplier.value ? 'supplier-inquiries' : 'award-archive',
     },
     {
-        label: '已截止或不参与',
+        label: t('ClosedOrDeclined'),
         value: summary.value?.closed,
         color: 'gray',
         icon: 'fa-box-archive',
@@ -107,17 +107,17 @@ const lineStatus = computed(() => {
     const inquiry = detail.value;
     const line = selectedLine.value;
     if (!inquiry || !line) return '';
-    if (inquiry.voidedAt) return '已作废';
-    if (line.award?.acceptedAt) return '已接单';
-    if (line.award) return supplier.value ? '已中标 · 待确认接单' : '已定标 · 待厂商确认';
-    if (line.awarded) return '已定标';
+    if (inquiry.voidedAt) return t('Voided');
+    if (line.award?.acceptedAt) return t('Accepted');
+    if (line.award) return supplier.value ? t('WonPendingAcceptance') : t('AwardedPendingSupplier');
+    if (line.awarded) return t('Awarded');
     const open = !inquiry.closedAt && dayjs(inquiry.closesAt).isAfter(dayjs());
-    if (supplier.value && line.invitations.some((invite) => invite.declinedAt)) return '不参与';
-    if (!supplier.value && inquiry.sealedBids && open) return '暗标询价中 · 截止后比价';
+    if (supplier.value && line.invitations.some((invite) => invite.declinedAt)) return t('NotParticipating');
+    if (!supplier.value && inquiry.sealedBids && open) return t('SealedInquiryInProgress');
     if (line.invitations.some((invite) => invite.quote && !invite.quote.isWithdrawn))
-        return supplier.value ? '已报价' : '已有有效报价';
-    if (supplier.value && line.invitations.some((invite) => invite.quote?.isWithdrawn)) return '已撤回';
-    return open ? (supplier.value ? '待报价' : '询价中 · 待报价') : '已截止';
+        return supplier.value ? t('Quoted') : t('ValidQuoteExists');
+    if (supplier.value && line.invitations.some((invite) => invite.quote?.isWithdrawn)) return t('Withdrawn');
+    return open ? (supplier.value ? t('WaitingForQuote') : t('InquiryInProgressWaitingForQuote')) : t('Closed');
 });
 async function loadDashboard() {
     if (!allowed.value) return;
@@ -185,22 +185,22 @@ onActivated(refresh);
 <template>
     <div class="workbench">
         <header class="page-header">
-            <h1>{{ supplier ? '厂商询价概览' : '采购询价概览' }}</h1>
+            <h1>{{ supplier ? t('SupplierInquiryOverview') : t('PurchaseInquiryOverview') }}</h1>
             <div v-if="allowed" class="actions">
-                <el-button :loading="loading" @click="refresh">刷新</el-button>
+                <el-button :loading="loading" @click="refresh">{{ t('Refresh') }}</el-button>
                 <router-link v-if="!supplier && canOpen('issue-inquiry')" class="primary" :to="target('issue-inquiry')">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                    发起询价
+                    {{ t('IssueInquiry') }}
                 </router-link>
             </div>
         </header>
         <el-alert
             v-if="!allowed"
-            :title="supplier ? '当前账号尚未关联厂商。' : '当前账号没有询价管理权限。'"
+            :title="supplier ? t('SupplierNotLinked') : t('InquiryPermissionRequired')"
             type="info"
             :closable="false" />
         <template v-else>
-            <section class="metrics" v-loading="loading" aria-label="业务统计">
+            <section class="metrics" v-loading="loading" :aria-label="t('BusinessStatistics')">
                 <div v-for="stat in stats" :key="stat.label" class="metric">
                     <span>{{ stat.label }}</span>
                     <i class="metric-icon fa-solid" :class="[stat.icon, stat.color]" aria-hidden="true"></i>
@@ -208,19 +208,19 @@ onActivated(refresh);
                     <router-link
                         v-if="canOpen(stat.name)"
                         :to="target(stat.name)"
-                        :aria-label="'查看' + stat.label + '相关业务'"></router-link>
+                        :aria-label="t('ViewRelatedBusiness', undefined, stat.label)"></router-link>
                 </div>
             </section>
             <el-alert
                 v-if="dashboardFailed"
-                title="业务统计加载失败，请点击刷新重试。"
+:title="t('DashboardStatisticsLoadFailed')"
                 type="warning"
                 :closable="false" />
             <div class="columns inquiry-panels">
                 <section class="panel">
                     <header>
-                        <h2>{{ supplier ? '待我报价' : '待跟进询价' }}</h2>
-                        <router-link v-if="canOpen(inquiryRoute)" :to="target(inquiryRoute)">查看全部</router-link>
+                        <h2>{{ supplier ? t('WaitingForMyQuote') : t('InquiriesToFollowUp') }}</h2>
+                        <router-link v-if="canOpen(inquiryRoute)" :to="target(inquiryRoute)">{{ t('ViewAll') }}</router-link>
                     </header>
                     <ul v-if="summary?.pending.length" class="pending">
                         <li v-for="(item, index) in summary.pending" :key="item.inquiryId + '-' + index">
@@ -228,47 +228,47 @@ onActivated(refresh);
                                 <small>{{ item.number }}</small>
                                 <h3>{{ item.title }}</h3>
                                 <small>
-                                    {{ item.productName }} · 截止 {{ dayjs(item.closesAt).format('MM-DD HH:mm') }}
+                                    {{ item.productName }} · {{ t('Deadline') }} {{ dayjs(item.closesAt).format('MM-DD HH:mm') }}
                                 </small>
                             </div>
                             <el-tag size="small" effect="plain" :type="item.quoted ? 'primary' : 'warning'">
                                 {{
                                     item.quoted
                                         ? supplier
-                                            ? '已报价'
-                                            : '待比价定标'
+                                            ? t('Quoted')
+                                            : t('PendingComparisonAward')
                                         : supplier
-                                          ? '待我报价'
-                                          : '待收报价'
+                                          ? t('WaitingForMyQuote')
+                                          : t('WaitingForQuotes')
                                 }}
                             </el-tag>
                             <router-link
                                 v-if="canOpen(inquiryRoute)"
                                 :to="target(inquiryRoute, { id: item.inquiryId })"
-                                :aria-label="'处理询价 ' + item.number">
-                                处理
+                                :aria-label="t('HandleInquiryNumber', undefined, item.number)">
+                                {{ t('Handle') }}
                             </router-link>
                         </li>
                     </ul>
                     <el-empty
                         v-else
-                        :description="dashboardFailed ? '待办加载失败' : loading ? '正在加载' : '暂无待处理询价'"
+                        :description="dashboardFailed ? t('PendingTasksLoadFailed') : loading ? t('Loading') : t('NoPendingInquiries')"
                         :image-size="64" />
                 </section>
                 <section class="panel lookup" v-loading="detailLoading">
-                    <header><h2>继续处理询价</h2></header>
+                    <header><h2>{{ t('ContinueProcessingInquiry') }}</h2></header>
                     <div class="fields">
                         <label>
-                            询价单
+                            {{ t('Inquiry') }}
                             <el-select
                                 v-model="inquiryId"
-                                aria-label="询价单"
+:aria-label="t('Inquiry')"
                                 filterable
                                 remote
                                 clearable
                                 :remote-method="searchInquiries"
                                 :loading="searching"
-                                placeholder="搜索单号或主题"
+:placeholder="t('SearchInquiryNumberOrSubject')"
                                 @change="(id) => loadDetail(id)">
                                 <el-option
                                     v-for="item in candidates"
@@ -282,12 +282,12 @@ onActivated(refresh);
                             </el-select>
                         </label>
                         <label>
-                            产品明细
+                            {{ t('ProductDetails') }}
                             <el-select
                                 v-model="lineId"
-                                aria-label="产品明细"
+:aria-label="t('ProductDetails')"
                                 :disabled="!detail"
-                                placeholder="选择产品明细"
+:placeholder="t('SelectProductDetails')"
                                 filterable>
                                 <el-option
                                     v-for="line in detail?.lines ?? []"
@@ -297,37 +297,37 @@ onActivated(refresh);
                             </el-select>
                         </label>
                         <p v-if="searchFailed || detailFailed" role="alert">
-                            {{ detailFailed ? '明细加载失败，请重新选择或刷新。' : '搜索失败，请重试。' }}
+                            {{ detailFailed ? t('InquiryDetailsLoadFailed') : t('SearchFailedRetry') }}
                         </p>
                         <template v-if="detail">
                             <div class="detail-status">
                                 <el-tag v-if="lineStatus" size="small" effect="plain">{{ lineStatus }}</el-tag>
-                                <small>截止 {{ dayjs(detail.closesAt).format('YYYY-MM-DD HH:mm') }}</small>
+                                <small>{{ t('Deadline') }} {{ dayjs(detail.closesAt).format('YYYY-MM-DD HH:mm') }}</small>
                             </div>
                             <div class="detail-actions">
-                                <router-link v-if="canOpen(inquiryRoute)" :to="inquiryTarget()">打开询价</router-link>
+                                <router-link v-if="canOpen(inquiryRoute)" :to="inquiryTarget()">{{ t('OpenInquiry') }}</router-link>
                                 <router-link v-if="selectedLine && canOpen('compare-offers')" :to="compareTarget()">
-                                    逐项比价
+                                    {{ t('CompareByItemAction') }}
                                 </router-link>
                                 <router-link v-if="selectedLine && canOpen('award-archive')" :to="archiveTarget()">
-                                    查看定标
+                                    {{ t('ViewAward') }}
                                 </router-link>
                             </div>
                         </template>
                     </div>
                 </section>
             </div>
-            <div v-if="summary" class="columns" aria-label="询价统计图表">
-                <DashboardChart title="近七天询价与报价趋势" :trend="summary.trend" />
-                <DashboardChart title="询价明细状态分布" :distribution="distribution" />
+            <div v-if="summary" class="columns" :aria-label="t('InquiryCharts')">
+                <DashboardChart :title="t('RecentSevenDayTrend')" :trend="summary.trend" />
+                <DashboardChart :title="t('InquiryStatusDistribution')" :distribution="distribution" />
             </div>
         </template>
         <section v-if="workflow.length" class="panel guide">
             <header>
-                <h2>{{ supplier ? '厂商操作流程' : '采购操作流程' }}</h2>
+                <h2>{{ supplier ? t('SupplierWorkflow') : t('PurchaseWorkflow') }}</h2>
             </header>
             <ol class="workflow-steps">
-                <li v-for="(step, index) in workflow" :key="step.title">
+                <li v-for="(step, index) in workflow" :key="step.id">
                     <router-link :to="{ name: step.route }">
                         <span class="step-number" aria-hidden="true">{{ index + 1 }}</span>
                         <strong>{{ step.title }}</strong>

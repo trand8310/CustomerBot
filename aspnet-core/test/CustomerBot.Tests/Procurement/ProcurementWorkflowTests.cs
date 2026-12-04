@@ -133,7 +133,7 @@ public class ProcurementWorkflowTests : CustomerBotTestBase
         var listed = (await quotes.GetInvitations(new InquirySearchInput())).Items.Single(item => item.Id == inquiry.Id);
         listed.QuotedLineCount.ShouldBe(1);
         listed.InvitedLineCount.ShouldBe((await quotes.GetInquiry(new EntityDto(inquiry.Id))).Lines.Count);
-        firstVersion.QuoteNumber.ShouldMatch(@"^QUO-\d{8}-0001$");
+        firstVersion.QuoteNumber.ShouldMatch(@"^SQ-\d{8}-0001$");
         firstVersion.Version.ShouldBe(1);
         (await quotes.GetVersions(new EntityDto(firstVersion.Id))).ShouldHaveSingleItem();
         firstVersion.DeliveredTotal.ShouldBe(49m);

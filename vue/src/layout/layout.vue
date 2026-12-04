@@ -123,6 +123,7 @@ watch(
             <div class="sidebar-wrapper">
                 <el-menu
                     router
+                    popper-class="sidebar-menu-popper"
                     :collapse="!mobile && !sidebarOpen"
                     :collapse-transition="false"
                     :default-active="route.path">
@@ -175,7 +176,7 @@ watch(
 <style>
 .customerbot-layout {
     --topbar-height: 56px;
-    --sidebar-width: 250px;
+    --sidebar-width: 232px;
     --workspace-gutter: clamp(12px, 1.5vw, 20px);
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
@@ -196,11 +197,10 @@ watch(
         display: none;
     }
     .collapsed .sidebar-wrapper {
-        padding: 10px 4px 0;
+        padding-inline: 6px;
     }
-    .collapsed .el-menu--collapse {
-        width: 100%;
-        --el-menu-base-level-padding: 18px;
+    .collapsed .sidebar-wrapper > .el-menu--collapse {
+        --el-menu-base-level-padding: 16px;
     }
     .collapsed .menu-icon {
         margin-inline-end: 0;
@@ -222,19 +222,25 @@ watch(
     display: flex;
     align-items: center;
     height: var(--topbar-height);
-    padding: 0 12px;
-    border-bottom: 1px solid #ffffff38;
+    padding-inline: 16px;
+    border-block-end: 1px solid #ffffff38;
 }
 .brand-link {
     display: flex;
     align-items: center;
-    gap: 11px;
+    gap: 10px;
+    min-width: 0;
     color: #fff;
     font-weight: 700;
     font-size: 16px;
 }
 .brand-link:hover {
     color: #fff;
+    text-decoration: none;
+}
+.brand-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 .brand-link i {
     display: grid;
@@ -244,70 +250,90 @@ watch(
     flex: 0 0 30px;
     background: #3977d4;
     color: #fff;
-    border-radius: 9px;
+    border-radius: 8px;
+    font-size: 13px;
 }
 .sidebar-wrapper {
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    padding: 8px 7px 0;
+    padding: 12px 12px 16px;
 }
-.sidebar-wrapper > .el-menu > .el-sub-menu > .el-sub-menu__title {
-    font-weight: 500;
-}
-.app-sidebar .el-sub-menu .el-menu-item {
-    margin-inline-start: 6px;
-    padding-inline-start: calc(
-        var(--el-menu-base-level-padding) + var(--el-menu-level) * var(--el-menu-level-padding) - 6px
-    );
-    height: 40px;
-    min-height: 40px;
-    font-size: 14px;
-}
-.app-sidebar .el-sub-menu .el-menu-item .menu-icon {
-    font-size: 12px;
-}
-.app-sidebar .el-sub-menu .el-menu-item.is-active::after {
-    content: '';
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #c3ddff;
-    margin-inline-start: auto;
+.app-sidebar .el-menu,
+.sidebar-menu-popper .el-menu {
+    --el-menu-item-height: 40px;
+    --el-menu-sub-item-height: 36px;
+    --el-menu-base-level-padding: 12px;
+    min-width: 0;
+    border: 0;
 }
 .app-sidebar .el-menu {
     --el-menu-bg-color: transparent;
     --el-menu-text-color: #b7c8d6;
     --el-menu-hover-bg-color: #223e62;
     --el-menu-active-color: #fff;
-    --el-menu-item-height: 40px;
-    --el-menu-sub-item-height: 40px;
-    --el-menu-base-level-padding: 16px;
-    --el-menu-level-padding: 10px;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    border: 0;
+    --el-menu-item-font-size: 14px;
 }
-.app-sidebar .el-menu-item,
-.app-sidebar .el-sub-menu__title {
-    border-radius: 5px;
-    margin-bottom: 3px;
-    font-size: 14px;
+.sidebar-wrapper > .el-menu {
+    width: 100%;
+}
+.sidebar-wrapper > .el-menu > .el-sub-menu > .el-sub-menu__title {
+    font-weight: 500;
+}
+:is(.app-sidebar, .sidebar-menu-popper) :is(.el-menu-item, .el-sub-menu__title) {
+    height: auto;
+    min-height: var(--el-menu-item-height);
+    padding-block: 7px;
+    margin-block-end: 2px;
+    border-radius: 7px;
+}
+:is(.app-sidebar, .sidebar-menu-popper) .menu-label {
+    min-inline-size: 0;
+    line-height: normal;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.app-sidebar .el-menu--inline {
+    --el-menu-level-padding: 0px;
+    margin-block: 2px 5px;
+    margin-inline-start: 21px;
+    padding-inline-start: 12px;
+}
+.app-sidebar .el-menu--inline .el-menu-item {
+    min-height: var(--el-menu-sub-item-height);
+}
+.app-sidebar .el-menu--inline .el-menu-item > .menu-icon {
+    display: none;
+}
+.sidebar-menu-popper .el-menu--popup {
+    min-inline-size: 172px;
+    max-inline-size: min(300px, calc(100vw - 24px));
+    padding: 5px;
 }
 .app-sidebar .el-menu-item.is-active {
     background: #24599e;
     font-weight: 500;
 }
-.app-sidebar a {
-    color: inherit;
+.app-sidebar .el-sub-menu .el-menu-item.is-active::after {
+    content: '';
+    flex: 0 0 5px;
+    width: 5px;
+    height: 5px;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: #c3ddff;
 }
-.sidebar-brand .brand-link {
-    color: #fff;
+.app-sidebar .el-sub-menu .el-menu-item.is-active .menu-label {
+    margin-inline-end: 8px;
+}
+.app-sidebar a.el-menu-item:hover {
+    text-decoration: none;
 }
 .menu-icon {
-    width: 20px;
-    margin-inline-end: 9px;
+    width: 18px;
+    flex: 0 0 18px;
+    margin-inline-end: 10px;
+    font-size: 0.8125rem;
     text-align: center;
 }
 .topbar {
@@ -356,6 +382,12 @@ watch(
 .sidebar-backdrop {
     display: none;
 }
+@media (max-width: 700px), (pointer: coarse) {
+    .app-sidebar .el-menu {
+        --el-menu-item-height: 44px;
+        --el-menu-sub-item-height: 44px;
+    }
+}
 @media (max-width: 700px) {
     .customerbot-layout.collapsed .app-sidebar {
         display: none;
@@ -365,8 +397,9 @@ watch(
     }
     .customerbot-layout .app-sidebar {
         position: fixed;
-        inset: 0 auto 0 0;
-        width: var(--sidebar-width);
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: min(var(--sidebar-width), calc(100vw - 36px));
         z-index: 31;
     }
     .sidebar-backdrop {

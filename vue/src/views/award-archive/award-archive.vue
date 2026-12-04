@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { t } from '../../api';
 import { useRoute } from 'vue-router';
 import dayjs from 'dayjs';
 import { VxeTable, VxeColumn } from 'vxe-table';
@@ -35,50 +36,50 @@ watch(
                     line = undefined;
                     search();
                 ">
-                明细 {{ line }}
+                {{ t('InquiryLine', undefined, line) }}
             </el-tag>
             <el-input
                 v-model="keyword"
                 clearable
-                placeholder="询价单号或主题"
+                :placeholder="t('SearchInquiryNumberOrSubject')"
                 style="width: 210px"
                 @keyup.enter="search"
                 @clear="search" />
-            <el-button :loading="loading" @click="search">搜索</el-button>
-            <el-button @click="load">刷新</el-button>
+            <el-button :loading="loading" @click="search">{{ t('Search') }}</el-button>
+            <el-button @click="load">{{ t('Refresh') }}</el-button>
         </template>
         <VxeTable
             border
             size="small"
             v-loading="loading"
             :data="rows"
-            :empty-text="failed ? '定标记录加载失败' : '暂无定标记录'">
+            :empty-text="failed ? t('AwardRecordsLoadFailed') : t('NoAwardRecords')">
             <RowNumber />
-            <VxeColumn title="询价单号" min-width="245">
+            <VxeColumn :title="t('InquiryNumber')" min-width="245">
                 <template #default="{ row }">
                     <router-link :to="{ name: 'purchase-inquiries', query: { id: row.inquiryId } }">
                         {{ row.inquiryNumber }}
                     </router-link>
                 </template>
             </VxeColumn>
-            <VxeColumn field="productName" title="产品" min-width="120" />
-            <VxeColumn field="supplierName" title="中选厂商" min-width="150" />
-            <VxeColumn field="version" title="版本" width="85" />
-            <VxeColumn field="scope" title="加工范围" min-width="110" />
-            <VxeColumn title="含税到厂金额" min-width="145">
+            <VxeColumn field="productName" :title="t('Product')" min-width="120" />
+            <VxeColumn field="supplierName" :title="t('SelectedSupplier')" min-width="150" />
+            <VxeColumn field="version" :title="t('Version')" width="85" />
+            <VxeColumn field="scope" :title="t('ProcessingScope')" min-width="110" />
+            <VxeColumn :title="t('DeliveredTotalIncludingTax')" min-width="145">
                 <template #default="{ row }">{{ money(row.deliveredTotal) }}</template>
             </VxeColumn>
-            <VxeColumn field="decision.reason" title="定标理由" min-width="155" show-overflow />
-            <VxeColumn title="经办人" min-width="100">
+            <VxeColumn field="decision.reason" :title="t('AwardReason')" min-width="155" show-overflow />
+            <VxeColumn :title="t('AwardedBy')" min-width="100">
                 <template #default="{ row }">{{ row.awardedByName || row.decision.awardedByUserId }}</template>
             </VxeColumn>
-            <VxeColumn title="定标时间" min-width="145">
+            <VxeColumn :title="t('AwardTime')" min-width="145">
                 <template #default="{ row }">{{ dayjs(row.decision.awardedAt).format('YYYY-MM-DD HH:mm') }}</template>
             </VxeColumn>
-            <VxeColumn title="接单状态" width="100">
+            <VxeColumn :title="t('OrderAcceptanceStatus')" width="100">
                 <template #default="{ row }">
                     <el-tag size="small" :type="row.decision.acceptedAt ? 'success' : 'info'">
-                        {{ row.decision.acceptedAt ? '已接单' : '待确认' }}
+                        {{ row.decision.acceptedAt ? t('Accepted') : t('PendingConfirmation') }}
                     </el-tag>
                 </template>
             </VxeColumn>

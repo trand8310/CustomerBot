@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { t } from '../../api';
 import dayjs from 'dayjs';
 import type { Inquiry, InquiryLine } from '../../api/procurement-workflow';
 import ProcurementAttachment from '../../components/procurement-panel/procurement-attachment.vue';
@@ -9,39 +10,39 @@ const inquiryFacts = computed(() => {
     return [
         ...(line
             ? [
-                  ['产品', line.productName],
-                  ['需求数量', `${line.quantity} ${line.unit}`],
-                  ['材质', line.material],
-                  ['规格', line.specification],
-                  ['图号', line.drawing],
-                  ['要求交货日期', line.requiredDeliveryDate?.slice(0, 10)],
+                  ['Product', line.productName],
+                  ['RequiredQuantity', `${line.quantity} ${line.unit}`],
+                  ['Material', line.material],
+                  ['Specification', line.specification],
+                  ['DrawingNumber', line.drawing],
+                  ['RequiredDeliveryDate', line.requiredDeliveryDate?.slice(0, 10)],
               ]
             : []),
-        ['报价截止', dayjs(inquiry.closesAt).format('YYYY-MM-DD HH:mm')],
-        ['发票要求', inquiry.requiresInvoice ? '需要发票' : '无发票要求'],
-        ['报价方式', inquiry.sealedBids ? '暗标' : '明标'],
+        ['QuoteDeadline', dayjs(inquiry.closesAt).format('YYYY-MM-DD HH:mm')],
+        ['InvoiceRequirement', t(inquiry.requiresInvoice ? 'InvoiceRequired' : 'NoInvoiceRequired')],
+        ['BiddingMethod', t(inquiry.sealedBids ? 'SealedBid' : 'OpenBid')],
     ].filter(([, value]) => value);
 });
 </script>
 <template>
-    <section class="inquiry-summary" aria-label="询价要求">
-        <h2>询价要求</h2>
+    <section class="inquiry-summary" :aria-label="t('InquiryRequirements', 'Inquiry requirements')">
+        <h2>{{ t('InquiryRequirements', 'Inquiry requirements') }}</h2>
         <dl>
             <div v-for="[label, value] in inquiryFacts" :key="label">
-                <dt>{{ label }}</dt>
+                <dt>{{ t(label) }}</dt>
                 <dd>{{ value }}</dd>
             </div>
             <div v-if="inquiry.deliveryAddress" class="wide">
-                <dt>送货地址</dt>
+                <dt>{{ t('DeliveryAddress') }}</dt>
                 <dd>{{ inquiry.deliveryAddress }}</dd>
             </div>
             <div v-if="inquiry.notes" class="wide">
-                <dt>询价说明</dt>
+                <dt>{{ t('InquiryNotes') }}</dt>
                 <dd>{{ inquiry.notes }}</dd>
             </div>
         </dl>
         <div v-if="inquiry.attachments.length" class="reference-files">
-            <strong>采购方询价附件</strong>
+            <strong>{{ t('BuyerInquiryAttachments', 'Buyer inquiry attachments') }}</strong>
             <ul>
                 <li v-for="file in inquiry.attachments" :key="file.id">
                     <ProcurementAttachment :file="file" supplier show-action />

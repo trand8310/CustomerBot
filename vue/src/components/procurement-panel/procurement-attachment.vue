@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onDeactivated, onScopeDispose, ref } from 'vue';
+import { t } from '../../api';
 import type { Attachment } from '../../api/procurement-workflow';
 import { readProcurementFile } from '../../composables/procurement-files';
 
@@ -64,8 +65,8 @@ async function open() {
     <div v-if="showAction" class="attachment-file">
         <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
         <span>{{ name }}</span>
-        <button type="button" :disabled="loading" :aria-label="(mime ? '预览 ' : '下载 ') + name" @click="open">
-            {{ loading ? '读取中…' : mime ? '预览' : '下载' }}
+        <button type="button" :disabled="loading" :aria-label="t(mime ? 'PreviewFile' : 'DownloadFile', undefined, name)" @click="open">
+            {{ loading ? t('ReadingFile') : mime ? t('Preview') : t('Download') }}
         </button>
     </div>
     <el-button
@@ -74,7 +75,7 @@ async function open() {
         link
         type="primary"
         :loading="loading"
-        :title="(mime ? '预览 ' : '下载 ') + name"
+        :title="t(mime ? 'PreviewFile' : 'DownloadFile', undefined, name)"
         @click="open">
         <span>{{ name }}</span>
         <i v-if="!loading" :class="mime ? 'fa-regular fa-eye' : 'fa-solid fa-download'" aria-hidden="true"></i>
@@ -88,11 +89,11 @@ async function open() {
         append-to-body
         @close="close">
         <iframe v-if="mime === 'application/pdf'" :src="url" :title="name" class="pdf-preview"></iframe>
-        <el-empty v-else-if="imageFailed" description="图片无法显示，可下载原件查看。" />
+        <el-empty v-else-if="imageFailed" :description="t('ImagePreviewFailed')" />
         <img v-else :src="url" :alt="name" class="image-preview" @error="imageFailed = true" />
         <template #footer>
-            <a :href="url" :download="name">下载原件</a>
-            <el-button @click="close">关闭</el-button>
+            <a :href="url" :download="name">{{ t('DownloadOriginal') }}</a>
+            <el-button @click="close">{{ t('Close') }}</el-button>
         </template>
     </el-dialog>
 </template>

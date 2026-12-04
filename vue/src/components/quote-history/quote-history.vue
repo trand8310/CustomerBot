@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onActivated, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { permitted, state } from '../../api';
+import { permitted, state, t } from '../../api';
 import { getSuppliers } from '../../api/catalog';
 import type { Supplier } from '../../api/procurement';
 import { purchaseInquiries, supplierQuotes } from '../../api/procurement-workflow';
@@ -46,12 +46,12 @@ onActivated(async () => {
                     filterLine = undefined;
                     search();
                 ">
-                明细 {{ filterLine }}
+                {{ t('InquiryLine', undefined, filterLine) }}
             </el-tag>
             <el-input
                 v-model="keyword"
                 clearable
-                placeholder="询价单号、报价单号或主题"
+                :placeholder="t('SearchInquiryOrQuoteNumberOrSubject')"
                 style="width: 210px"
                 @keyup.enter="search"
                 @clear="search" />
@@ -60,24 +60,24 @@ onActivated(async () => {
                 v-model="supplierId"
                 clearable
                 filterable
-                placeholder="全部厂商"
+                :placeholder="t('AllSuppliers')"
                 style="width: 180px"
                 @change="search">
                 <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="Number(s.id)" />
             </el-select>
-            <el-button :loading="loading" @click="search">搜索</el-button>
-            <el-button @click="load">刷新</el-button>
+            <el-button :loading="loading" @click="search">{{ t('Search') }}</el-button>
+            <el-button @click="load">{{ t('Refresh') }}</el-button>
         </template>
         <el-alert
             v-if="supplier && !state.supplierAccess"
-            title="当前账号尚未关联厂商。"
+            :title="t('SupplierNotLinked')"
             :closable="false"
             type="info" />
         <div v-else v-loading="loading" class="offer-table-loading">
             <OfferTable
                 :offers="rows"
                 :supplier="supplier"
-                :empty-text="failed ? '报价记录加载失败' : undefined" />
+                :empty-text="failed ? t('QuoteRecordsLoadFailed') : undefined" />
         </div>
         <el-pagination
             v-if="total"

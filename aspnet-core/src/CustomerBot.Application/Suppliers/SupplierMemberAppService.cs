@@ -71,6 +71,7 @@ public class SupplierMemberAppService : CustomerBotAppServiceBase, ISupplierMemb
         var role = await _roles.FindByNameAsync(SupplierAccountActivationAppService.SupplierRole);
         if (role == null || role.TenantId != AbpSession.TenantId)
             throw new UserFriendlyException("当前租户未配置 Supplier 角色。");
+      
         if ((await _roles.GetGrantedPermissionsAsync(role)).Count > 0)
             throw new UserFriendlyException("Supplier 角色包含后台管理权限，请联系采购方调整角色后再添加成员。");
 
@@ -105,7 +106,10 @@ public class SupplierMemberAppService : CustomerBotAppServiceBase, ISupplierMemb
 
         var member = new SupplierMember
         {
-            TenantId = user.TenantId, SupplierId = access.SupplierId, User = user, CanQuote = input.CanQuote
+            TenantId = user.TenantId,
+            SupplierId = access.SupplierId,
+            User = user,
+            CanQuote = input.CanQuote
         };
         var token = directCreation ? null : IssueActivation(member);
         await _members.InsertAsync(member);
@@ -165,8 +169,14 @@ public class SupplierMemberAppService : CustomerBotAppServiceBase, ISupplierMemb
 
     private static SupplierMemberDto ToDto(SupplierMember row, string token = null) => new()
     {
-        Id = row.Id, Name = row.User.GetDisplayName(), UserName = row.User.UserName, EmailAddress = row.User.EmailAddress,
-        CanQuote = row.CanQuote, IsActive = row.User.IsActive, ActivationPending = row.ActivationHash != null,
-        ActivationToken = token, ActivationTenantId = token == null ? null : row.TenantId
+        Id = row.Id,
+        Name = row.User.GetDisplayName(),
+        UserName = row.User.UserName,
+        EmailAddress = row.User.EmailAddress,
+        CanQuote = row.CanQuote,
+        IsActive = row.User.IsActive,
+        ActivationPending = row.ActivationHash != null,
+        ActivationToken = token,
+        ActivationTenantId = token == null ? null : row.TenantId
     };
 }

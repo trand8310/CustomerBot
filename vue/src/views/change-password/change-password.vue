@@ -25,10 +25,10 @@ async function changePassword() {
             newPassword: form.value.newPassword,
         });
         if (result === false) {
-            ElMessage.error('密码修改失败');
+            ElMessage.error(t('PasswordChangeFailed'));
             return;
         }
-        ElMessage.success('密码修改成功');
+        ElMessage.success(t('PasswordChangedSuccessfully'));
         router.push(router.hasRoute('home') ? { name: 'home' } : { name: 'app' });
     } finally {
         busy.value = false;

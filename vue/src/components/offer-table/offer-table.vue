@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import dayjs from 'dayjs';
+import { t } from '../../api';
 import { onDeactivated, ref, shallowRef } from 'vue';
 import { VxeColumn, VxeTable } from 'vxe-table';
 import { money } from '../../api/procurement';
@@ -29,89 +30,88 @@ const selectedRevision = ref<number | null>(null);
 </script>
 <template>
     <QuoteVersionHistory :revision-id="selectedRevision" :supplier="supplier" @close="selectedRevision = null" />
-    <VxeTable border size="small" :data="offers" :empty-text="emptyText || '暂无报价记录'">
+    <VxeTable border size="small" :data="offers" :empty-text="emptyText || t('NoQuoteRecords')">
         <RowNumber />
-        <VxeColumn field="inquiryNumber" title="询价单号" min-width="250" show-overflow />
-        <VxeColumn title="报价单号 / 版本" min-width="210" show-overflow>
+        <VxeColumn field="inquiryNumber" :title="t('InquiryNumber')" min-width="250" show-overflow />
+        <VxeColumn :title="t('QuoteNumberAndVersion')" min-width="210" show-overflow>
             <template #default="{ row }">
                 <el-button link type="primary" @click="openSheet(row)">
                     {{ row.quoteNumber }} · V{{ row.version }}
                 </el-button>
             </template>
         </VxeColumn>
-        <VxeColumn field="productName" title="产品" min-width="120" />
-        <VxeColumn v-if="!supplier" field="supplierName" title="厂商" min-width="145" />
-        <VxeColumn title="状态" width="95">
-            <template #default="{ row }">{{ row.isWithdrawn ? '已撤回' : '已提交' }}</template>
+        <VxeColumn field="productName" :title="t('Product')" min-width="120" />
+        <VxeColumn v-if="!supplier" field="supplierName" :title="t('Supplier')" min-width="145" />
+        <VxeColumn :title="t('Status')" width="95">
+            <template #default="{ row }">{{ row.isWithdrawn ? t('Withdrawn') : t('Submitted') }}</template>
         </VxeColumn>
-        <VxeColumn title="未税单价" min-width="115">
-            <template #default="{ row }">{{ row.isWithdrawn ? '—' : row.netPrice + ' 元/' + row.unit }}</template>
+        <VxeColumn :title="t('NetUnitPrice')" min-width="115">
+            <template #default="{ row }">{{ row.isWithdrawn ? '—' : t('NetPricePerUnit', undefined, row.netPrice, row.unit) }}</template>
         </VxeColumn>
-        <VxeColumn field="scope" title="加工范围" min-width="110" />
-        <VxeColumn title="含税到厂金额" min-width="145">
+        <VxeColumn field="scope" :title="t('ProcessingScope')" min-width="110" />
+        <VxeColumn :title="t('DeliveredTotalIncludingTax')" min-width="145">
             <template #default="{ row }">{{ row.isWithdrawn ? '—' : money(row.deliveredTotal) }}</template>
         </VxeColumn>
-        <VxeColumn field="submittedByName" title="操作人" min-width="105" />
-        <VxeColumn title="操作时间" min-width="140">
+        <VxeColumn field="submittedByName" :title="t('OperatedBy')" min-width="105" />
+        <VxeColumn :title="t('OperationTime')" min-width="140">
             <template #default="{ row }">{{ dayjs(row.submittedAt).format('YYYY-MM-DD HH:mm') }}</template>
         </VxeColumn>
-        <VxeColumn title="有效至" min-width="135">
+        <VxeColumn :title="t('ValidUntil')" min-width="135">
             <template #default="{ row }">
                 {{ row.validUntil ? dayjs(row.validUntil).format('YYYY-MM-DD') : '—' }}
             </template>
         </VxeColumn>
-        <VxeColumn title="附件" width="110">
+        <VxeColumn :title="t('Attachments')" width="110">
             <template #default="{ row }">
                 <el-button v-if="row.attachments?.length" link type="primary" @click="attachmentQuote = row">
                     <i class="fa-solid fa-paperclip attachment-icon" aria-hidden="true"></i>
-                    {{ row.attachments.length }} 个附件
+                    {{ t('AttachmentCount', undefined, row.attachments.length) }}
                 </el-button>
                 <span v-else>—</span>
             </template>
         </VxeColumn>
-        <VxeColumn title="版本记录" width="100">
+        <VxeColumn :title="t('VersionHistory')" width="100">
             <template #default="{ row }">
-                <el-button link type="primary" @click="selectedRevision = row.id">查看变更</el-button>
+                <el-button link type="primary" @click="selectedRevision = row.id">{{ t('ViewChanges') }}</el-button>
             </template>
         </VxeColumn>
     </VxeTable>
     <el-dialog
         :model-value="!!sheetQuote"
-        title="整份报价"
+        :title="t('FullQuote')"
         width="min(760px, 94vw)"
         append-to-body
         @update:model-value="sheetQuote = undefined">
         <template v-if="sheetQuote">
             <p>{{ sheetQuote.quoteNumber }} · V{{ sheetQuote.version }} · {{ sheetQuote.supplierName }}</p>
             <el-table :data="sheet" v-loading="!sheet.length">
-                <el-table-column prop="productName" label="产品" min-width="130" />
-                <el-table-column label="未税单价" min-width="110">
+                <el-table-column prop="productName" :label="t('Product')" min-width="130" />
+                <el-table-column :label="t('NetUnitPrice')" min-width="110">
                     <template #default="{ row }">
-                        {{ row.isWithdrawn ? '—' : row.netPrice + ' 元/' + row.unit }}
+                        {{ row.isWithdrawn ? '—' : t('NetPricePerUnit', undefined, row.netPrice, row.unit) }}
                     </template>
                 </el-table-column>
-                <el-table-column label="交货日期" min-width="110">
+                <el-table-column :label="t('DeliveryDate')" min-width="110">
                     <template #default="{ row }">{{ row.deliveryDate?.slice(0, 10) || '—' }}</template>
                 </el-table-column>
-                <el-table-column label="含税到厂金额" min-width="130">
+                <el-table-column :label="t('DeliveredTotalIncludingTax')" min-width="130">
                     <template #default="{ row }">{{ row.isWithdrawn ? '—' : money(row.deliveredTotal) }}</template>
                 </el-table-column>
             </el-table>
             <p v-if="sheet.length && !sheetQuote.isWithdrawn">
-                {{ sheet.length }} 项产品 · 合计
-                {{ money(sheet.reduce((sum, row) => sum + (row.deliveredTotal ?? 0), 0)) }}
+                {{ t('QuoteSheetTotal', undefined, sheet.length, money(sheet.reduce((sum, row) => sum + (row.deliveredTotal ?? 0), 0))) }}
             </p>
         </template>
     </el-dialog>
     <el-dialog
         :model-value="!!attachmentQuote"
-        title="报价附件"
+        :title="t('QuoteAttachments')"
         width="min(520px, 94vw)"
         append-to-body
         @update:model-value="attachmentQuote = undefined">
         <template v-if="attachmentQuote">
             <p class="quote-context">
-                {{ attachmentQuote.inquiryNumber }} · {{ attachmentQuote.productName }} · 版本
+                {{ attachmentQuote.inquiryNumber }} · {{ attachmentQuote.productName }} · {{ t('Version') }}
                 {{ attachmentQuote.version }}
             </p>
             <ul class="attachment-list">

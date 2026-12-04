@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { t } from '../../api';
 import dayjs from 'dayjs';
 import { money } from '../../api/procurement';
 import { purchaseInquiries, supplierQuotes, type Quote } from '../../api/procurement-workflow';
@@ -10,17 +11,17 @@ const emit = defineEmits<{ close: [] }>();
 const versions = ref<Quote[]>([]);
 const loading = ref(false);
 const fields: { key: keyof Quote; label: string; format?: (value: any) => string }[] = [
-    { key: 'unit', label: '报价单位' },
-    { key: 'netPrice', label: '未税单价' },
-    { key: 'taxRate', label: '税率', format: (value) => `${value}%` },
-    { key: 'freight', label: '运费', format: money },
-    { key: 'scope', label: '加工范围' },
-    { key: 'deliveryDate', label: '交货日期', format: (value) => dayjs(value).format('YYYY-MM-DD') },
-    { key: 'validUntil', label: '报价有效期', format: (value) => dayjs(value).format('YYYY-MM-DD HH:mm') },
-    { key: 'notes', label: '备注' },
+    { key: 'unit', label: 'QuoteUnit' },
+    { key: 'netPrice', label: 'NetUnitPrice' },
+    { key: 'taxRate', label: 'TaxRate', format: (value) => `${value}%` },
+    { key: 'freight', label: 'Freight', format: money },
+    { key: 'scope', label: 'ProcessingScope' },
+    { key: 'deliveryDate', label: 'DeliveryDate', format: (value) => dayjs(value).format('YYYY-MM-DD') },
+    { key: 'validUntil', label: 'QuoteValidityPeriod', format: (value) => dayjs(value).format('YYYY-MM-DD HH:mm') },
+    { key: 'notes', label: 'Notes' },
     {
         key: 'attachments',
-        label: '附件',
+        label: 'Attachments',
         format: (value) => value.map((file: { fileName: string }) => file.fileName).join('、'),
     },
 ];
@@ -35,7 +36,7 @@ function value(field: (typeof fields)[number], quote?: Quote) {
 function differences(index: number) {
     const current = versions.value[index];
     const previous = versions.value[index + 1];
-    if (current.isWithdrawn) return [{ label: '报价状态', before: '已提交', after: '已撤回' }];
+    if (current.isWithdrawn) return [{ label: t('QuoteStatus'), before: t('Submitted'), after: t('Withdrawn') }];
     return fields
         .filter(
             (field) =>
@@ -48,8 +49,8 @@ function differences(index: number) {
         .map((field) => ({
             label:
                 field.key === 'attachments' && previous && value(field, current) === value(field, previous)
-                    ? '附件（重新上传）'
-                    : field.label,
+                    ? t('AttachmentReuploaded')
+                    : t(field.label),
             before: previous ? value(field, previous) : '—',
             after: value(field, current),
         }));
@@ -69,7 +70,7 @@ watch(
 );
 </script>
 <template>
-    <el-drawer :model-value="revisionId !== null" title="报价版本与变更" size="min(760px, 94vw)" @close="emit('close')">
+    <el-drawer :model-value="revisionId !== null" :title="t('QuoteVersionsAndChanges')" size="min(760px, 94vw)" @close="emit('close')">
         <div v-loading="loading">
             <el-timeline v-if="versions.length">
                 <el-timeline-item
@@ -77,14 +78,14 @@ watch(
                     :key="quote.id"
                     :timestamp="dayjs(quote.submittedAt).format('YYYY-MM-DD HH:mm:ss')">
                     <div class="version-heading">
-                        <strong>{{ quote.quoteNumber }} · V{{ quote.version }} · {{ quote.isWithdrawn ? '撤回报价' : '提交报价' }}</strong>
+                        <strong>{{ quote.quoteNumber }} · V{{ quote.version }} · {{ quote.isWithdrawn ? t('WithdrawQuote') : t('SubmitQuote') }}</strong>
                         <span>{{ quote.submittedByName }}</span>
                     </div>
-                    <p v-if="!quote.isWithdrawn" class="total">含税到厂金额 {{ money(quote.deliveredTotal) }}</p>
+                    <p v-if="!quote.isWithdrawn" class="total">{{ t('DeliveredTotalIncludingTax') }} {{ money(quote.deliveredTotal) }}</p>
                     <el-table :data="differences(index)" size="small" border>
-                        <el-table-column prop="label" label="变更内容" width="130" />
-                        <el-table-column prop="before" label="上一版本" min-width="190" show-overflow-tooltip />
-                        <el-table-column prop="after" label="当前版本" min-width="190" show-overflow-tooltip />
+                        <el-table-column prop="label" :label="t('ChangeContent')" width="130" />
+                        <el-table-column prop="before" :label="t('PreviousVersion')" min-width="190" show-overflow-tooltip />
+                        <el-table-column prop="after" :label="t('CurrentVersion')" min-width="190" show-overflow-tooltip />
                     </el-table>
                     <div v-if="quote.attachments.length" class="files">
                         <ProcurementAttachment
@@ -95,7 +96,7 @@ watch(
                     </div>
                 </el-timeline-item>
             </el-timeline>
-            <el-empty v-else-if="!loading" description="暂无报价版本" />
+            <el-empty v-else-if="!loading" :description="t('NoQuoteVersions')" />
         </div>
     </el-drawer>
 </template>
