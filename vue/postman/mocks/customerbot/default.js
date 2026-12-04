@@ -21,6 +21,11 @@ const seed = {
 http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const body = req.body || {};
+    const cultureCookie = (req.headers.cookie || '').split(';').map((item) => item.trim()).find((item) => item.startsWith('Abp.Localization.CultureName='))?.slice('Abp.Localization.CultureName='.length);
+    const cultureHeader = req.headers['.aspnetcore.culture'];
+    const cultureParts = new URLSearchParams((typeof cultureHeader === 'string' ? cultureHeader : '').replaceAll('|', '&'));
+    const headerCulture = cultureParts.get('uic') || cultureParts.get('c') || undefined;
+    const currentCulture = (cultureCookie ? decodeURIComponent(cultureCookie) : headerCulture) || 'en';
     const send = (code, result) => {
         res.writeHead(code, {
             'Content-Type': 'application/json',
@@ -47,8 +52,14 @@ http.createServer(async (req, res) => {
             multiTenancy: { isEnabled: true },
             localization: {
                 sources: { CustomerBot: {} },
-                languages: [{ name: 'en', displayName: 'English' }],
-                currentLanguage: { name: 'en' },
+                languages: [
+                    { name: 'zh-CN', displayName: '简体中文', icon: 'famfamfam-flags cn' },
+                    { name: 'zh-TW', displayName: '繁體中文', icon: 'famfamfam-flags tw' },
+                    { name: 'en', displayName: 'English', icon: 'famfamfam-flags us' },
+                    { name: 'ja', displayName: '日本語', icon: 'famfamfam-flags jp' },
+                    { name: 'ko', displayName: '한국어', icon: 'famfamfam-flags kr' },
+                ],
+                currentLanguage: { name: currentCulture },
             },
         });
     const supplierToken = 'mock.' + Buffer.from(JSON.stringify({ role: 'Supplier' })).toString('base64url') + '.mock';
@@ -77,6 +88,7 @@ http.createServer(async (req, res) => {
             ? ok(true)
             : send(400, { success: false, error: { message: 'Incorrect password.' } });
     }
+    if (url.pathname === '/api/services/app/Session/ChangeLanguage' && req.method === 'POST') return ok(true);
     if (url.pathname === '/api/services/app/Account/Register') return ok({ canLogin: false });
     if (url.pathname === '/api/services/app/SupplierAccountActivation/Activate' && req.method === 'POST') {
         if (body.token !== activationToken || !(await pm.state.get('customerbot.pendingActivation'))) {

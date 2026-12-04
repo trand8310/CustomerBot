@@ -1,7 +1,7 @@
 import { ref } from 'vue';
 import { createI18n } from 'vue-i18n';
 import dayjs from 'dayjs';
-import { builtInMessages, type MessageDictionary } from './messages';
+import { builtInMessages, loadBuiltInMessages } from './messages';
 import { defaultElementLocale, loadElementLocale, type ElementLocale } from './element';
 
 export type LocaleConfig = Record<string, any>;
@@ -13,6 +13,9 @@ function normalizeLocale(name?: string): string {
 function builtInLanguage(locale: string): string | undefined {
     const name = locale.toLowerCase();
     if (name === 'zh' || /^zh-(cn|hans)(-|$)/.test(name)) return 'zh';
+    if (/^zh-(tw|hk|mo|hant)(-|$)/.test(name)) return 'zh-tw';
+    if (name === 'ja' || name.startsWith('ja-')) return 'ja';
+    if (name === 'ko' || name.startsWith('ko-')) return 'ko';
     if (name === 'en' || name.startsWith('en-')) return 'en';
     return undefined;
 }
@@ -70,7 +73,7 @@ function resolveDayjsLocale(locale: string): string {
 export async function loadMessages(config: LocaleConfig): Promise<void> {
     const locale = normalizeLocale(config?.localization?.currentLanguage?.name);
     const builtInKey = builtInLanguage(locale);
-    const builtIn: MessageDictionary = builtInKey ? builtInMessages[builtInKey] : builtInMessages.en;
+    const builtIn = await loadBuiltInMessages(builtInKey);
     const backend = config?.localization?.sources?.CustomerBot || {};
     const messages = mergeMessages(builtIn, backend);
 

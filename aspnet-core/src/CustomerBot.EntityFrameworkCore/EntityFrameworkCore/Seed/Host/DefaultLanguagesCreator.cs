@@ -19,6 +19,9 @@ public class DefaultLanguagesCreator
         {
             new ApplicationLanguage(tenantId, "en", "English", "famfamfam-flags us"),
             new ApplicationLanguage(tenantId, "zh-Hans", "简体中文", "famfamfam-flags cn"),
+            new ApplicationLanguage(tenantId, "zh-Hant", "繁體中文", "famfamfam-flags tw"),
+            new ApplicationLanguage(tenantId, "ja", "日本語", "famfamfam-flags jp"),
+            new ApplicationLanguage(tenantId, "ko", "한국어", "famfamfam-flags kr"),
         };
     }
 

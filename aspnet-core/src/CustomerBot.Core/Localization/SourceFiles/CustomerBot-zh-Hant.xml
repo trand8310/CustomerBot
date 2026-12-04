@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<localizationDictionary culture="zh-Hant">
+	<texts>
+		<text name="HomePage" value="首頁" />
+		<text name="Workbench" value="工作台" />
+		<text name="About" value="關於我們" />
+		<text name="WelcomeMessage" value="歡迎使用 CustomerBot!" />
+		<text name="FormIsNotValidMessage" value="部分輸入資訊不符合要求，請檢查並修正。" />
+		<text name="TenantNameCanNotBeEmpty" value="租戶名稱不能為空" />
+		<text name="InvalidUserNameOrPassword" value="使用者名稱或密碼無效" />
+		<text name="ThereIsNoTenantDefinedWithName{0}" value="找不到名稱為 {0} 的租戶" />
+		<text name="TenantIsNotActive" value="租戶 {0} 尚未啟用。" />
+		<text name="UserIsNotActiveAndCanNotLogin" value="使用者 {0} 尚未啟用，無法登入。" />
+		<text name="PleaseEnterLoginInformation" value="請輸入登入資訊" />
+		<text name="TenancyName" value="租戶識別碼" />
+		<text name="UserNameOrEmail" value="使用者名稱或電子郵件地址" />
+		<text name="Password" value="密碼" />
+		<text name="RememberMe" value="記住我" />
+		<text name="ForgetPassword" value="忘記密碼"/>
+		<text name="NotSelected" value="未選取"/>
+		<text name="ChangeTenant" value="切換租戶"/>
+		<text name="LeaveEmptyToSwitchToHost" value="留空即可切換至主機"/>
+		<text name="LogIn" value="登入" />
+		<text name="LoginFailed" value="登入失敗!" />
+		<text name="AppName" >CustomerBot</text>
+		<text name="UserNamePlaceholder" >請輸入帳號</text>
+		<text name="PasswordPlaceholder" >請輸入密碼</text>
+		<text name="CopyRight" >© 2018 CustomerBot</text>
+		<text name="LoginPrompt" >正在登入，請稍候！</text>
+		<text name="UserProfile" >使用者資料</text>
+		<text name="Users" >使用者</text>
+		<text name="Roles" >角色</text>
+		<text name="Tenants" >租戶</text>
+		<text name="Logout" >登出</text>
+		<text name="ManageMenu" >選單</text>
+		<text name="LabelOptions" >分頁操作</text>
+		<text name="ClearAll" >關閉全部</text>
+		<text name="ClearOthers" >關閉其他</text>
+		<text name="Create" >建立</text>
+		<text name="Add" >新增</text>
+		<text name="Edit" >編輯</text>
+		<text name="Delete">刪除</text>
+		<text name="Find" >查詢</text>
+		<text name="CreationTime">建立時間</text>
+		<text name="Actions">操作</text>
+		<text name="Keyword">關鍵字</text>
+		<text name="NoDatas">沒有資料</text>
+		<text name="Select">請選擇</text>
+		<text name="SelectDate">請選擇日期</text>
+		<text name="Tips">提示</text>
+		<text name="DeleteConfirm">確定要刪除嗎？</text>
+		<text name="Title" >標題</text>
+		<text name="Content" >內容</text>
+		<text name="ChangePassword" >變更密碼</text>
+		<text name="PasswordComplexityNotSatisfied">密碼複雜度不符合要求。</text>
+		<text name="PasswordRequireDigit">密碼至少需要包含一個 0 到 9 的數字。</text>
+		<text name="PasswordRequireLowercase">密碼至少需要包含一個 a 到 z 的小寫英文字母。</text>
+		<text name="PasswordRequireNonAlphanumeric">密碼至少需要包含一個特殊字元（非英文字母或數字的字元）。</text>
+		<text name="PasswordRequireUppercase">密碼至少需要包含一個 A 到 Z 的大寫英文字母。</text>
+		<text name="PasswordTooShort">密碼長度不足</text>
+		<text name="UserName">使用者名稱</text>
+		<text name="Name">名稱</text>
+		<text name="IsActive">是否啟用</text>
+		<text name="LastLoginTime">最近登入時間</text>
+		<text name="RoleName">角色名稱</text>
+		<text name="DisplayName">顯示名稱</text>
+		<text name="Description">描述</text>
+		<text name="IsStatic">是否為內建</text>
+
+		<text name="All">全部</text>
+		<text name="Actived">已啟用</text>
+		<text name="NoActive">未啟用</text>
+
+		<text name="Yes">是</text>
+		<text name="No">否</text>
+
+		<text name="Cancel">取消</text>
+		<text name="OK">確定</text>
+		<text name="CreateNewRole">建立新角色</text>
+		<text name="RoleDetails">角色詳細資料</text>
+		<text name="RolePermission">角色權限</text>
+		<text name="EditRole">編輯角色</text>
+		<text name="DeleteRolesConfirm">確定要刪除此角色嗎？</text>
+
+		<text name="CreateNewUser">建立新使用者</text>
+		<text name="UserDetails">使用者詳細資料</text>
+		<text name="UserRoles">使用者角色</text>
+		<text name="ConfirmPassword">確認密碼</text>
+		<text name="EmailAddress">電子郵件地址</text>
+		<text name="Surname">姓氏</text>
+		<text name="DeleteUserConfirm">確定要刪除此使用者嗎？</text>
+		<text name="EditUser">編輯使用者</text>
+
+		<text name="CreateNewTenant">建立新租戶</text>
+		<text name="DatabaseConnectionString">資料庫連線字串</text>
+		<text name="AdminEmailAddress">管理員電子郵件地址</text>
+		<text name="DefaultPasswordIs">預設密碼為：{0}</text>
+		<text name="DeleteTenantConfirm">確定要刪除此租戶嗎？</text>
+		<text name="EditTenant">編輯租戶</text>
+		<text name="SearchWithThreeDot">搜尋...</text>
+
+		<text name="Products">產品列表</text>
+		<text name="Suppliers">供應商列表</text>
+		<text name="PersonName">姓名</text>
+		<text name="PurchaseInquiries">採購詢價</text>
+	</texts>
+</localizationDictionary>

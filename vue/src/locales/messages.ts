@@ -1013,3 +1013,17 @@ const zh: MessageDictionary = {
 };
 
 export const builtInMessages: Record<string, MessageDictionary> = { en, zh };
+
+// Load additional language dictionaries only when the corresponding language is selected.
+const languageLoaders: Record<string, () => Promise<{ default: MessageDictionary }>> = {
+    ja: () => import('./messages/ja'),
+    ko: () => import('./messages/ko'),
+    'zh-tw': () => import('./messages/zh-tw'),
+};
+
+export async function loadBuiltInMessages(language?: string): Promise<MessageDictionary> {
+    if (!language) return builtInMessages.en;
+    if (builtInMessages[language]) return builtInMessages[language];
+    const loader = languageLoaders[language];
+    return loader ? (await loader()).default : builtInMessages.en;
+}

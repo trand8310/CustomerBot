@@ -4,8 +4,15 @@ import { userApi } from '../api/users';
 import { i18n, loadMessages } from '../locales';
 import chinaFlag from '../locales/flags/cn.svg';
 import usFlag from '../locales/flags/us.svg';
+import japanFlag from '../locales/flags/jp.svg';
+import koreaFlag from '../locales/flags/kr.svg';
+import taiwanFlag from '../locales/flags/tw.svg';
 
 type ConfiguredLanguage = { name: string; displayName: string; icon?: string; isDisabled?: boolean };
+
+function normalizeLanguageName(name?: string): string {
+    return (name || '').trim().replaceAll('_', '-').toLowerCase();
+}
 
 const languageFlags: Record<string, string | undefined> = {
     'famfamfam-flags cn': chinaFlag,
@@ -13,8 +20,18 @@ const languageFlags: Record<string, string | undefined> = {
     zh: chinaFlag,
     'zh-cn': chinaFlag,
     'zh-hans': chinaFlag,
+    'zh-tw': taiwanFlag,
+    'zh-hant': taiwanFlag,
+    'zh-hant-tw': taiwanFlag,
+    'famfamfam-flags tw': taiwanFlag,
     en: usFlag,
     'en-us': usFlag,
+    ja: japanFlag,
+    'ja-jp': japanFlag,
+    'famfamfam-flags jp': japanFlag,
+    ko: koreaFlag,
+    'ko-kr': koreaFlag,
+    'famfamfam-flags kr': koreaFlag,
 };
 
 export function useLanguageOptions() {
@@ -23,12 +40,13 @@ export function useLanguageOptions() {
         return configuredLanguages
             .filter((language) => !language.isDisabled)
             .map((language) => {
-                const locale = language.name.replaceAll('_', '-').toLowerCase();
-                return { ...language, locale, flag: languageFlags[language.icon || ''] || languageFlags[locale] };
+                const locale = normalizeLanguageName(language.name);
+                const icon = language.icon?.trim().toLowerCase() || '';
+                return { ...language, locale, flag: languageFlags[icon] || languageFlags[locale] };
             });
     });
     const currentLanguage = computed(() =>
-        languages.value.find((language) => language.locale === i18n.global.locale.value.toLowerCase())
+        languages.value.find((language) => language.locale === normalizeLanguageName(i18n.global.locale.value))
     );
 
     return { languages, currentLanguage };
@@ -46,11 +64,11 @@ export async function changeLanguage(languageName: string): Promise<void> {
     const localization = state.config?.localization;
     const available = localization?.languages?.find(
         (language: { name: string; isDisabled?: boolean }) =>
-            language.name.toLowerCase() === name.toLowerCase() && !language.isDisabled
+            normalizeLanguageName(language.name) === normalizeLanguageName(name) && !language.isDisabled
     );
 
     if (localization?.languages?.length && !available) return;
-    if ((localization?.currentLanguage?.name || '').toLowerCase() === name.toLowerCase()) return;
+    if (normalizeLanguageName(localization?.currentLanguage?.name) === normalizeLanguageName(name)) return;
 
     // Persist first. Do not change the UI if the server rejects the preference.
     if (state.session?.user) await userApi.changeLanguage(name);
