@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import { state, permitted, logout, t } from '../api';
 import { usePermissionSync } from '../composables/permission-sync';
 import TopbarActions from '../components/topbar-actions/topbar-actions.vue';
+import ChatWidget from '../components/chat-widget/chat-widget.vue';
 import NavigationBreadcrumb from '../components/navigation-breadcrumb/navigation-breadcrumb.vue';
 import NavigationMenuItem from '../components/navigation-menu/navigation-menu-item.vue';
 import { useNavigationStore } from '../store/navigation';
@@ -171,6 +172,7 @@ watch(
                 </template>
             </span>
         </footer>
+        <ChatWidget />
     </div>
 </template>
 <style>

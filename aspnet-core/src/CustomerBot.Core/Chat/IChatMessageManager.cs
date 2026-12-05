@@ -7,7 +7,7 @@ namespace CustomerBot.Chat;
 
 public interface IChatMessageManager : IDomainService
 {
-    Task SendMessageAsync(UserIdentifier sender, UserIdentifier receiver, string message, string senderTenancyName, string senderUserName, Guid? senderProfilePictureId);
+    Task SendMessageAsync(UserIdentifier sender, UserIdentifier receiver, string message);
 
     long Save(ChatMessage message);
 

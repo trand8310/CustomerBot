@@ -23,7 +23,7 @@ public class AppFeatureProvider : FeatureProvider
 
         #region ######## Example Features - You can delete them #########
 
-        context.Create("TestTenantScopeFeature", "false", L("TestTenantScopeFeature"), scope: FeatureScopes.Tenant);
+        context.Create("TestTenantScopeFeature", "true", L("TestTenantScopeFeature"), scope: FeatureScopes.Tenant);
         context.Create("TestEditionScopeFeature", "false", L("TestEditionScopeFeature"), scope: FeatureScopes.Edition);
 
         context.Create(
@@ -52,7 +52,7 @@ public class AppFeatureProvider : FeatureProvider
 
         var chatFeature = context.Create(
             AppFeatures.ChatFeature,
-            defaultValue: "false",
+            defaultValue: "true",
             displayName: L("ChatFeature"),
             inputType: new CheckboxInputType()
         );

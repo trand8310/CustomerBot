@@ -2,11 +2,14 @@
 using Abp.AspNetCore.Configuration;
 using Abp.AspNetCore.SignalR;
 using Abp.Configuration.Startup;
+using Abp.HtmlSanitizer;
+using Abp.HtmlSanitizer.Configuration;
 using Abp.Modules;
 using Abp.Reflection.Extensions;
 using Abp.Threading.BackgroundWorkers;
 using Abp.Zero.Configuration;
 using CustomerBot.Authentication.JwtBearer;
+using CustomerBot.Authorization.Accounts;
 using CustomerBot.Configuration;
 using CustomerBot.EntityFrameworkCore;
 using CustomerBot.Procurement;
@@ -25,6 +28,7 @@ namespace CustomerBot
          typeof(CustomerBotEntityFrameworkModule),
          typeof(AbpAspNetCoreModule)
         , typeof(AbpAspNetCoreSignalRModule)
+        , typeof(AbpHtmlSanitizerModule)
      )]
     public class CustomerBotWebCoreModule : AbpModule
     {
@@ -56,6 +60,11 @@ namespace CustomerBot
             Configuration.ReplaceService<IAppConfigurationAccessor, AppConfigurationAccessor>();
 
             Configuration.ReplaceService<IAppConfigurationWriter, AppConfigurationWriter>();
+
+            Configuration.Modules.AbpHtmlSanitizer()
+            .KeepChildNodes()
+            .AddSelector<IAccountAppService>(x => nameof(x.IsTenantAvailable))
+            .AddSelector<IAccountAppService>(x => nameof(x.Register));
         }
 
         private void ConfigureTokenAuth()

@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus';
 import { state, hasSupplierRole, initialize, setCookie, t } from '../../api';
 import { initializeNavigation } from '../../router/navigation';
 import { accountApi } from '../../api/account';
+import { saveToken } from '../../api/auth';
 import { useValidation } from '../../composables/validation';
 import { changeLanguage, useLanguageOptions } from '../../composables/language';
 import { startNotifications } from '../../services/notifications';
@@ -52,6 +53,7 @@ async function login() {
             rememberClient: !!form.value.rememberMe,
         });
         const age = form.value.rememberMe ? r.expireInSeconds : undefined;
+        saveToken(r, !!form.value.rememberMe);
         setCookie('Abp.AuthToken', r.accessToken, age);
         setCookie('enc_auth_token', r.encryptedAccessToken, age);
         await initialize();

@@ -1,11 +1,14 @@
 ﻿using System.Threading.Tasks;
 using Abp.Application.Services;
+using Abp.Application.Services.Dto;
 using CustomerBot.Friendships.Dto;
 
 namespace CustomerBot.Friendships;
 
 public interface IFriendshipAppService : IApplicationService
 {
+    Task<PagedResultDto<FriendCandidateDto>> FindNonFriends(FindNonFriendsInput input);
+
     Task<FriendDto> CreateFriendshipRequest(CreateFriendshipRequestInput input);
 
     Task<FriendDto> CreateFriendshipWithDifferentTenant(CreateFriendshipWithDifferentTenantInput input);

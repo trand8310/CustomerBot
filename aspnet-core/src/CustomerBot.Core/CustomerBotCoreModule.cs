@@ -1,20 +1,38 @@
-﻿using Abp.Localization;
+﻿using Abp.AutoMapper;
+using Abp.Configuration.Startup;
+using Abp.Dependency;
+using Abp.Localization;
+using Abp.MailKit;
 using Abp.Modules;
+using Abp.Net.Mail;
+using Abp.Net.Mail.Smtp;
 using Abp.Reflection.Extensions;
 using Abp.Runtime.Security;
 using Abp.Timing;
 using Abp.Zero;
 using Abp.Zero.Configuration;
+using CustomerBot.Authorization.PasswordlessLogin;
 using CustomerBot.Authorization.Roles;
 using CustomerBot.Authorization.Users;
+using CustomerBot.Chat;
 using CustomerBot.Configuration;
+using CustomerBot.Debugging;
+using CustomerBot.Features;
+using CustomerBot.Friendships;
+using CustomerBot.Friendships.Cache;
 using CustomerBot.Localization;
 using CustomerBot.MultiTenancy;
+using CustomerBot.Notifications;
 using CustomerBot.Timing;
+using MailKit.Security;
 
 namespace CustomerBot;
 
-[DependsOn(typeof(AbpZeroCoreModule))]
+[DependsOn(
+    typeof(AbpZeroCoreModule),
+    typeof(AbpAutoMapperModule),
+    typeof(AbpMailKitModule)
+)]
 public class CustomerBotCoreModule : AbpModule
 {
     public override void PreInitialize()
@@ -27,6 +45,18 @@ public class CustomerBotCoreModule : AbpModule
         Configuration.Modules.Zero().EntityTypes.User = typeof(User);
 
         CustomerBotLocalizationConfigurer.Configure(Configuration.Localization);
+
+
+        //Adding feature providers
+        Configuration.Features.Providers.Add<AppFeatureProvider>();
+
+        //Adding setting providers
+        Configuration.Settings.Providers.Add<AppSettingProvider>();
+
+        //Adding notification providers
+        Configuration.Notifications.Providers.Add<AppNotificationProvider>();
+
+
 
         // Enable this line to create a multi-tenant application.
         Configuration.MultiTenancy.IsEnabled = CustomerBotConsts.MultiTenancyEnabled;
@@ -42,6 +72,38 @@ public class CustomerBotCoreModule : AbpModule
 
 
 
+        // MailKit configuration
+        Configuration.Modules.AbpMailKit().SecureSocketOption = SecureSocketOptions.Auto;
+        //Configuration.ReplaceService<IMailKitSmtpBuilder, AbpZeroTemplateMailKitSmtpBuilder>(DependencyLifeStyle.Transient);
+
+        ////Configure roles
+        //AppRoleConfig.Configure(Configuration.Modules.Zero().RoleManagement);
+
+        //if (DebugHelper.IsDebug)
+        //{
+        //    //Disabling email sending in debug mode
+        //    Configuration.ReplaceService<IEmailSender, NullEmailSender>(DependencyLifeStyle.Transient);
+        //}
+
+        //Configuration.ReplaceService(typeof(IEmailSenderConfiguration), () =>
+        //{
+        //    Configuration.IocManager.IocContainer.Register(
+        //        Component.For<IEmailSenderConfiguration, ISmtpEmailSenderConfiguration>()
+        //                 .ImplementedBy<AbpZeroTemplateSmtpEmailSenderConfiguration>()
+        //                 .LifestyleTransient()
+        //    );
+        //});
+
+        // Configures caching with sliding expiration times for  cache items.
+        ConfigureCaching();
+
+        //IocManager.Register<DashboardConfiguration>();
+
+        ///Configuration.Notifications.Notifiers.Add<SmsRealTimeNotifier>();
+        //Configuration.Notifications.Notifiers.Add<EmailRealTimeNotifier>();
+
+
+
         Configuration.Settings.SettingEncryptionConfiguration.DefaultPassPhrase = CustomerBotConsts.DefaultPassPhrase;
         SimpleStringCipher.DefaultPassPhrase = CustomerBotConsts.DefaultPassPhrase;
     }
@@ -53,6 +115,26 @@ public class CustomerBotCoreModule : AbpModule
 
     public override void PostInitialize()
     {
+        IocManager.RegisterIfNot<IChatCommunicator, NullChatCommunicator>();
+        //IocManager.Register<IUserDelegationConfiguration, UserDelegationConfiguration>();
+
+        IocManager.Resolve<ChatUserStateWatcher>().Initialize();
         IocManager.Resolve<AppTimes>().StartupTime = Clock.Now;
+    }
+
+    private void ConfigureCaching()
+    {
+        Configuration.Caching.Configure(FriendCacheItem.CacheName, cache =>
+        {
+            cache.DefaultSlidingExpireTime = FriendCacheItem.DefaultSlidingExpireTime;
+        });
+
+        Configuration.Caching.Configure(PasswordlessLoginCodeCacheItem.CacheName, cache =>
+        {
+            cache.DefaultSlidingExpireTime = PasswordlessLoginCodeCacheItem.DefaultSlidingExpireTime;
+        });
+
+ 
+ 
     }
 }

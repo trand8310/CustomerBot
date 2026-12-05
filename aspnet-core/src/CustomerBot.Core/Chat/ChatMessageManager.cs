@@ -52,25 +52,64 @@ public class ChatMessageManager : CustomerBotDomainServiceBase, IChatMessageMana
         _unitOfWorkManager = unitOfWorkManager;
     }
 
-    public async Task SendMessageAsync(UserIdentifier sender, UserIdentifier receiver, string message,
-        string senderTenancyName, string senderUserName, Guid? senderProfilePictureId)
+    public async Task SendMessageAsync(UserIdentifier sender, UserIdentifier receiver, string message)
     {
-        CheckReceiverExists(receiver);
+        if (sender == null || receiver == null || sender.UserId <= 0 || receiver.UserId <= 0)
+        {
+            throw new UserFriendlyException(L("InvalidChatRecipient"));
+        }
 
+        message = message?.Trim();
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            throw new UserFriendlyException(L("ChatMessageCannotBeEmpty"));
+        }
+
+        if (message.Length > ChatMessage.MaxMessageLength)
+        {
+            throw new UserFriendlyException(L("ChatMessageTooLong"));
+        }
+
+        if (sender.TenantId == receiver.TenantId && sender.UserId == receiver.UserId)
+        {
+            throw new UserFriendlyException(L("YouCannotSendMessageToYourself"));
+        }
+
+        CheckReceiverExists(receiver);
         _chatFeatureChecker.CheckChatFeatures(sender.TenantId, receiver.TenantId);
 
-        var friendshipState = (await _friendshipManager.GetFriendshipOrNullAsync(sender, receiver))?.State;
-        if (friendshipState == FriendshipState.Blocked)
+        // Check both directions before writing either message. Otherwise a block
+        // created by the receiver can leave a one-sided message in the database.
+        var senderFriendship = await _friendshipManager.GetFriendshipOrNullAsync(sender, receiver);
+        var receiverFriendship = await _friendshipManager.GetFriendshipOrNullAsync(receiver, sender);
+        if (senderFriendship?.State == FriendshipState.Blocked ||
+            receiverFriendship?.State == FriendshipState.Blocked)
         {
             throw new UserFriendlyException(L("UserIsBlocked"));
         }
 
-        var sharedMessageId = Guid.NewGuid();
+        // Sender profile data must come from the authenticated account, never from
+        // fields supplied by the SignalR client.
+        var senderUser = await _userManager.GetUserAsync(sender);
+        var senderTenancyName = await GetTenancyNameOrNull(sender.TenantId);
+        var senderUserName = senderUser.UserName;
+        var senderProfilePictureId = senderUser.ProfilePictureId;
+        var createFriendship = senderFriendship == null || receiverFriendship == null;
 
+        var sharedMessageId = Guid.NewGuid();
         await HandleSenderToReceiverAsync(sender, receiver, message, sharedMessageId);
         await HandleReceiverToSenderAsync(sender, receiver, message, sharedMessageId);
         await HandleSenderUserInfoChangeAsync(sender, receiver, senderTenancyName, senderUserName,
             senderProfilePictureId);
+
+        if (createFriendship)
+        {
+            _userFriendsCache.ClearFriendCache();
+        }
+        else
+        {
+            _userFriendsCache.IncreaseUnreadMessageCount(receiver, sender, 1);
+        }
     }
 
     private void CheckReceiverExists(UserIdentifier receiver)

@@ -3,7 +3,7 @@ using Abp.Application.Services.Dto;
 
 namespace CustomerBot.Chat.Dto;
 
-public class ChatMessageDto : EntityDto
+public class ChatMessageDto : EntityDto<long>
 {
     public long UserId { get; set; }
 

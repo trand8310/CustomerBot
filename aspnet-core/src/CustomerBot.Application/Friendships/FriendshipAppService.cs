@@ -1,13 +1,19 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Abp;
+using Abp.Domain.Repositories;
+using Abp.Application.Services.Dto;
+using Abp.Auditing;
 using Abp.Authorization;
+using Abp.Linq.Extensions;
 using Abp.Extensions;
 using Abp.MultiTenancy;
 using Abp.RealTime;
 using Abp.Runtime.Session;
 using Abp.UI;
 using CustomerBot.Authorization.Users;
+using Microsoft.EntityFrameworkCore;
 using CustomerBot.Chat;
 using CustomerBot.Friendships.Dto;
 
@@ -17,6 +23,7 @@ namespace CustomerBot.Friendships;
 public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppService
 {
     private readonly IFriendshipManager _friendshipManager;
+    private readonly IRepository<Friendship, long> _friendshipRepository;
     private readonly IOnlineClientManager _onlineClientManager;
     private readonly IChatCommunicator _chatCommunicator;
     private readonly ITenantCache _tenantCache;
@@ -24,22 +31,94 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
 
     public FriendshipAppService(
         IFriendshipManager friendshipManager,
+        IRepository<Friendship, long> friendshipRepository,
         IOnlineClientManager onlineClientManager,
         IChatCommunicator chatCommunicator,
         ITenantCache tenantCache,
         IChatFeatureChecker chatFeatureChecker)
     {
         _friendshipManager = friendshipManager;
+        _friendshipRepository = friendshipRepository;
         _onlineClientManager = onlineClientManager;
         _chatCommunicator = chatCommunicator;
         _tenantCache = tenantCache;
         _chatFeatureChecker = chatFeatureChecker;
     }
 
+    [DisableAuditing]
+    public async Task<PagedResultDto<FriendCandidateDto>> FindNonFriends(FindNonFriendsInput input)
+    {
+        input ??= new FindNonFriendsInput();
+        var currentUser = AbpSession.ToUserIdentifier();
+        if (currentUser == null)
+        {
+            throw new UserFriendlyException("A logged-in user is required.");
+        }
+
+        var tenantId = currentUser.TenantId;
+
+        // Only list users when chat is enabled for the current tenant.
+        _chatFeatureChecker.CheckChatFeatures(tenantId, tenantId);
+
+        var keyword = input.Filter?.Trim();
+        var pageSize = Math.Clamp(input.MaxResultCount, 1, 100);
+        var skipCount = Math.Max(0, input.SkipCount);
+
+        // Friendship records are stored from each participant's perspective.
+        // RemoveFriend deletes only the current user's record, so only that
+        // direction should be used when deciding whether this user has a friend.
+        // NOT EXISTS avoids loading all friend IDs and building a large SQL IN clause.
+        using (CurrentUnitOfWork.SetTenantId(tenantId))
+        {
+            var currentUserFriendships = _friendshipRepository.GetAll()
+                .Where(f => f.TenantId == tenantId &&
+                    f.UserId == currentUser.UserId &&
+                    f.FriendTenantId == tenantId);
+
+            var query = UserManager.Users
+                .AsNoTracking()
+                .Where(u => u.Id != currentUser.UserId && u.IsActive)
+                .Where(u => !currentUserFriendships.Any(f => f.FriendUserId == u.Id))
+                .WhereIf(!keyword.IsNullOrWhiteSpace(), u =>
+                    (u.Name != null && u.Name.Contains(keyword)) ||
+                    (u.Surname != null && u.Surname.Contains(keyword)) ||
+                    u.UserName.Contains(keyword) ||
+                    (u.EmailAddress != null && u.EmailAddress.Contains(keyword)));
+
+            var totalCount = await query.CountAsync();
+            var users = await query
+                .OrderBy(u => u.Name)
+                .ThenBy(u => u.Surname)
+                .ThenBy(u => u.UserName)
+                .PageBy(skipCount, pageSize)
+                .ToListAsync();
+
+            var tenantName = await GetTenancyNameAsync(tenantId);
+            var candidates = await Task.WhenAll(users.Select(async user => new FriendCandidateDto
+            {
+                UserId = user.Id,
+                TenantId = user.TenantId,
+                UserName = user.UserName,
+                DisplayName = user.GetDisplayName(),
+                TenantName = tenantName,
+                ProfilePictureId = user.ProfilePictureId,
+                IsOnline = await _onlineClientManager.IsOnlineAsync(
+                    new UserIdentifier(user.TenantId, user.Id))
+            }));
+
+            return new PagedResultDto<FriendCandidateDto>(totalCount, candidates.ToList());
+        }
+    }
+
     public async Task<FriendDto> CreateFriendshipRequest(CreateFriendshipRequestInput input)
     {
         var userIdentifier = AbpSession.ToUserIdentifier();
         var probableFriend = new UserIdentifier(input.TenantId, input.UserId);
+
+        if (userIdentifier.UserId == probableFriend.UserId && userIdentifier.TenantId == probableFriend.TenantId)
+        {
+            throw new UserFriendlyException(L("YouCannotBeFriendWithYourself"));
+        }
 
         _chatFeatureChecker.CheckChatFeatures(userIdentifier.TenantId, probableFriend.TenantId);
 
@@ -49,11 +128,20 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
         }
 
         var user = await UserManager.FindByIdAsync(AbpSession.GetUserId().ToString());
+        if (user == null)
+        {
+            throw new UserFriendlyException(L("UserNotFound"));
+        }
 
         User probableFriendUser;
         using (CurrentUnitOfWork.SetTenantId(input.TenantId))
         {
             probableFriendUser = await UserManager.FindByIdAsync(input.UserId.ToString());
+        }
+
+        if (probableFriendUser == null || !probableFriendUser.IsActive)
+        {
+            throw new UserFriendlyException(L("ThereIsNoUserRegisteredWithNameOrEmail{0}", input.UserId));
         }
 
         // Friend requester

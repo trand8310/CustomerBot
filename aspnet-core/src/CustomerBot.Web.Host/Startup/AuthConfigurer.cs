@@ -58,7 +58,8 @@ namespace CustomerBot.Web.Host.Startup
         private static Task QueryStringTokenResolver(MessageReceivedContext context)
         {
             if (!context.HttpContext.Request.Path.HasValue ||
-                !context.HttpContext.Request.Path.Value.StartsWith("/signalr"))
+                (!context.HttpContext.Request.Path.Value.StartsWith("/signalr", StringComparison.OrdinalIgnoreCase) &&
+                 !context.HttpContext.Request.Path.Value.StartsWith("/signalr-chat", StringComparison.OrdinalIgnoreCase)))
             {
                 // We are just looking for signalr clients
                 return Task.CompletedTask;

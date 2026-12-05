@@ -14,6 +14,7 @@ using Abp.Timing;
 using Microsoft.EntityFrameworkCore;
 using CustomerBot.Friendships.Cache;
 using CustomerBot.Friendships.Dto;
+using Abp.UI;
 
 namespace CustomerBot.Chat;
 
@@ -66,13 +67,24 @@ public class ChatAppService : CustomerBotAppServiceBase, IChatAppService
     [DisableAuditing]
     public async Task<ListResultDto<ChatMessageDto>> GetUserChatMessages(GetUserChatMessagesInput input)
     {
+        if (input == null || input.UserId <= 0)
+        {
+            throw new UserFriendlyException("Invalid chat recipient.");
+        }
+
         var userId = AbpSession.GetUserId();
+        var tenantId = AbpSession.TenantId;
+        var take = System.Math.Clamp(input.MaxResultCount, 1, 100);
+
         var messages = await _chatMessageRepository.GetAll()
-                .WhereIf(input.MinMessageId.HasValue, m => m.Id < input.MinMessageId.Value)
-                .Where(m => m.UserId == userId && m.TargetTenantId == input.TenantId && m.TargetUserId == input.UserId)
-                .OrderByDescending(m => m.CreationTime)
-                .Take(input.MaxResultCount)
-                .ToListAsync();
+            .Where(m => m.TenantId == tenantId &&
+                        m.UserId == userId &&
+                        m.TargetTenantId == input.TenantId &&
+                        m.TargetUserId == input.UserId)
+            .WhereIf(input.MinMessageId.HasValue, m => m.Id < input.MinMessageId.Value)
+            .OrderByDescending(m => m.Id)
+            .Take(take)
+            .ToListAsync();
 
         messages.Reverse();
 
@@ -81,49 +93,55 @@ public class ChatAppService : CustomerBotAppServiceBase, IChatAppService
 
     public async Task MarkAllUnreadMessagesOfUserAsRead(MarkAllUnreadMessagesOfUserAsReadInput input)
     {
-        var userId = AbpSession.GetUserId();
-        var tenantId = AbpSession.TenantId;
-
-        // receiver messages
-        var messages = await _chatMessageRepository
-             .GetAll()
-             .Where(m =>
-                    m.UserId == userId &&
-                    m.TargetTenantId == input.TenantId &&
-                    m.TargetUserId == input.UserId &&
-                    m.ReadState == ChatMessageReadState.Unread)
-             .ToListAsync();
-
-        if (!messages.Any())
+        if (input == null || input.UserId <= 0)
         {
-            return;
+            throw new UserFriendlyException("Invalid chat recipient.");
         }
 
-        foreach (var message in messages)
+        var userId = AbpSession.GetUserId();
+        var tenantId = AbpSession.TenantId;
+        var userIdentifier = AbpSession.ToUserIdentifier();
+        var friendIdentifier = input.ToUserIdentifier();
+
+        if (userIdentifier == null ||
+            (tenantId == input.TenantId && userId == input.UserId))
+        {
+            throw new UserFriendlyException("Invalid chat recipient.");
+        }
+
+        // Messages stored in the current user's tenant (received messages).
+        var receivedMessages = await _chatMessageRepository.GetAll()
+            .Where(m => m.TenantId == tenantId &&
+                        m.UserId == userId &&
+                        m.TargetTenantId == input.TenantId &&
+                        m.TargetUserId == input.UserId &&
+                        m.ReadState == ChatMessageReadState.Unread)
+            .ToListAsync();
+
+        foreach (var message in receivedMessages)
         {
             message.ChangeReadState(ChatMessageReadState.Read);
         }
 
-        // sender messages
+        // The sender's copy is stored in the sender's tenant. Do not return early
+        // when there are no received rows: the sender's read receipt still matters.
         using (CurrentUnitOfWork.SetTenantId(input.TenantId))
         {
-            var reverseMessages = await _chatMessageRepository.GetAll()
-                .Where(m => m.UserId == input.UserId && m.TargetTenantId == tenantId && m.TargetUserId == userId)
+            var sentMessages = await _chatMessageRepository.GetAll()
+                .Where(m => m.TenantId == input.TenantId &&
+                            m.UserId == input.UserId &&
+                            m.TargetTenantId == tenantId &&
+                            m.TargetUserId == userId &&
+                            m.ReceiverReadState == ChatMessageReadState.Unread)
                 .ToListAsync();
 
-            if (!reverseMessages.Any())
-            {
-                return;
-            }
-
-            foreach (var message in reverseMessages)
+            foreach (var message in sentMessages)
             {
                 message.ChangeReceiverReadState(ChatMessageReadState.Read);
             }
         }
 
-        var userIdentifier = AbpSession.ToUserIdentifier();
-        var friendIdentifier = input.ToUserIdentifier();
+        await CurrentUnitOfWork.SaveChangesAsync();
 
         _userFriendsCache.ResetUnreadMessageCount(userIdentifier, friendIdentifier);
 

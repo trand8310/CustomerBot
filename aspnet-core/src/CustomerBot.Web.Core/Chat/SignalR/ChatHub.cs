@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Abp;
 using Abp.AspNetCore.SignalR.Hubs;
+using Microsoft.AspNetCore.Authorization;
 using Abp.Localization;
 using Abp.RealTime;
 using Abp.Runtime.Session;
@@ -14,6 +15,7 @@ using CustomerBot.Web.Xss;
 
 namespace CustomerBot.Web.Chat.SignalR;
 
+[Authorize]
 public class ChatHub : OnlineClientHubBase
 {
     private readonly IChatMessageManager _chatMessageManager;
@@ -45,7 +47,12 @@ public class ChatHub : OnlineClientHubBase
 
     public async Task<string> SendMessage(SendChatMessageInput input)
     {
-        input.Message = _htmlSanitizer.Sanitize(input.Message);
+        if (input == null)
+        {
+            return _localizationManager.GetSource("AbpWeb").GetString("InternalServerError");
+        }
+
+        input.Message = _htmlSanitizer.Sanitize(input.Message ?? string.Empty);
         var sender = Context.ToUserIdentifier();
         var receiver = new UserIdentifier(input.TenantId, input.UserId);
 
@@ -53,7 +60,7 @@ public class ChatHub : OnlineClientHubBase
         {
             using (ChatAbpSession.Use(Context.GetTenantId(), Context.GetUserId()))
             {
-                await _chatMessageManager.SendMessageAsync(sender, receiver, input.Message, input.TenancyName, input.UserName, input.ProfilePictureId);
+                await _chatMessageManager.SendMessageAsync(sender, receiver, input.Message);
                 return string.Empty;
             }
         }
