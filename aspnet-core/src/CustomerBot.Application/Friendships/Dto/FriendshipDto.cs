@@ -14,6 +14,8 @@ public class FriendDto
 
     public Guid? FriendProfilePictureId { get; set; }
 
+    public string ProfilePictureContent { get; set; }
+
     public int UnreadMessageCount { get; set; }
 
     public bool IsOnline { get; set; }

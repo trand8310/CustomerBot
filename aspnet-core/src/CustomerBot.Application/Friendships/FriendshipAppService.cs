@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Abp;
@@ -16,6 +17,7 @@ using CustomerBot.Authorization.Users;
 using Microsoft.EntityFrameworkCore;
 using CustomerBot.Chat;
 using CustomerBot.Friendships.Dto;
+using CustomerBot.Authorization.Users.Profile;
 
 namespace CustomerBot.Friendships;
 
@@ -28,6 +30,7 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
     private readonly IChatCommunicator _chatCommunicator;
     private readonly ITenantCache _tenantCache;
     private readonly IChatFeatureChecker _chatFeatureChecker;
+    private readonly ProfileImageServiceFactory _profileImageServiceFactory;
 
     public FriendshipAppService(
         IFriendshipManager friendshipManager,
@@ -35,7 +38,8 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
         IOnlineClientManager onlineClientManager,
         IChatCommunicator chatCommunicator,
         ITenantCache tenantCache,
-        IChatFeatureChecker chatFeatureChecker)
+        IChatFeatureChecker chatFeatureChecker,
+        ProfileImageServiceFactory profileImageServiceFactory)
     {
         _friendshipManager = friendshipManager;
         _friendshipRepository = friendshipRepository;
@@ -43,6 +47,7 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
         _chatCommunicator = chatCommunicator;
         _tenantCache = tenantCache;
         _chatFeatureChecker = chatFeatureChecker;
+        _profileImageServiceFactory = profileImageServiceFactory;
     }
 
     [DisableAuditing]
@@ -73,7 +78,7 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
             var currentUserFriendships = _friendshipRepository.GetAll()
                 .Where(f => f.TenantId == tenantId &&
                     f.UserId == currentUser.UserId &&
-                    f.FriendTenantId == tenantId);
+                    f.FriendTenantId == tenantId && f.State != FriendshipState.Rejected);
 
             var query = UserManager.Users
                 .AsNoTracking()
@@ -94,19 +99,25 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
                 .ToListAsync();
 
             var tenantName = await GetTenancyNameAsync(tenantId);
-            var candidates = await Task.WhenAll(users.Select(async user => new FriendCandidateDto
+            // Load avatar data sequentially because the profile image service uses the current unit of work.
+            var candidates = new List<FriendCandidateDto>();
+            foreach (var user in users)
             {
-                UserId = user.Id,
-                TenantId = user.TenantId,
-                UserName = user.UserName,
-                DisplayName = user.GetDisplayName(),
-                TenantName = tenantName,
-                ProfilePictureId = user.ProfilePictureId,
-                IsOnline = await _onlineClientManager.IsOnlineAsync(
-                    new UserIdentifier(user.TenantId, user.Id))
-            }));
+                var identifier = new UserIdentifier(user.TenantId, user.Id);
+                candidates.Add(new FriendCandidateDto
+                {
+                    UserId = user.Id,
+                    TenantId = user.TenantId,
+                    UserName = user.UserName,
+                    DisplayName = user.GetDisplayName(),
+                    TenantName = tenantName,
+                    ProfilePictureId = user.ProfilePictureId,
+                    ProfilePictureContent = await GetProfilePictureContentAsync(identifier),
+                    IsOnline = await _onlineClientManager.IsOnlineAsync(identifier)
+                });
+            }
 
-            return new PagedResultDto<FriendCandidateDto>(totalCount, candidates.ToList());
+            return new PagedResultDto<FriendCandidateDto>(totalCount, candidates);
         }
     }
 
@@ -122,10 +133,14 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
 
         _chatFeatureChecker.CheckChatFeatures(userIdentifier.TenantId, probableFriend.TenantId);
 
-        if (await _friendshipManager.GetFriendshipOrNullAsync(userIdentifier, probableFriend) != null)
-        {
+        var existingSource = await _friendshipManager.GetFriendshipOrNullAsync(userIdentifier, probableFriend);
+        var existingTarget = await _friendshipManager.GetFriendshipOrNullAsync(probableFriend, userIdentifier);
+        if (existingSource?.State == FriendshipState.Blocked || existingTarget?.State == FriendshipState.Blocked)
+            throw new UserFriendlyException(L("UserIsBlocked"));
+        if ((existingSource != null && existingSource.State != FriendshipState.Rejected) ||
+            existingTarget?.State == FriendshipState.PendingIncoming ||
+            existingTarget?.State == FriendshipState.PendingOutgoing)
             throw new UserFriendlyException(L("YouAlreadySentAFriendshipRequestToThisUser"));
-        }
 
         var user = await UserManager.FindByIdAsync(AbpSession.GetUserId().ToString());
         if (user == null)
@@ -144,42 +159,57 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
             throw new UserFriendlyException(L("ThereIsNoUserRegisteredWithNameOrEmail{0}", input.UserId));
         }
 
-        // Friend requester
+        // Persist the direction of the invitation in each participant's tenant.
         var friendTenancyName = await GetTenancyNameAsync(probableFriend.TenantId);
-        var sourceFriendship = new Friendship(userIdentifier, probableFriend, friendTenancyName,
-            probableFriendUser.UserName, probableFriendUser.ProfilePictureId, FriendshipState.Accepted);
-        await _friendshipManager.CreateFriendshipAsync(sourceFriendship);
+        var sourceFriendship = existingSource ?? new Friendship(userIdentifier, probableFriend, friendTenancyName,
+            probableFriendUser.UserName, probableFriendUser.ProfilePictureId, FriendshipState.PendingOutgoing);
+        sourceFriendship.State = FriendshipState.PendingOutgoing;
+        sourceFriendship.FriendUserName = probableFriendUser.UserName;
+        sourceFriendship.FriendTenancyName = friendTenancyName;
+        sourceFriendship.FriendProfilePictureId = probableFriendUser.ProfilePictureId;
+        sourceFriendship.CreationTime = Abp.Timing.Clock.Now;
+        if (existingSource == null)
+            await _friendshipManager.CreateFriendshipAsync(sourceFriendship);
+        else
+            await _friendshipManager.UpdateFriendshipAsync(sourceFriendship);
 
-        // Target friend
         var userTenancyName = await GetTenancyNameAsync(user.TenantId);
-        var targetFriendship = new Friendship(probableFriend, userIdentifier, userTenancyName, user.UserName,
-            user.ProfilePictureId, FriendshipState.Accepted);
-
-        if (await _friendshipManager.GetFriendshipOrNullAsync(probableFriend, userIdentifier) == null)
-        {
+        var targetFriendship = existingTarget ?? new Friendship(probableFriend, userIdentifier, userTenancyName,
+            user.UserName, user.ProfilePictureId, FriendshipState.PendingIncoming);
+        targetFriendship.State = FriendshipState.PendingIncoming;
+        targetFriendship.FriendUserName = user.UserName;
+        targetFriendship.FriendTenancyName = userTenancyName;
+        targetFriendship.FriendProfilePictureId = user.ProfilePictureId;
+        targetFriendship.CreationTime = Abp.Timing.Clock.Now;
+        if (existingTarget == null)
             await _friendshipManager.CreateFriendshipAsync(targetFriendship);
+        else
+            await _friendshipManager.UpdateFriendshipAsync(targetFriendship);
 
-            var clients = await _onlineClientManager.GetAllByUserIdAsync(probableFriend);
-            if (clients.Any())
-            {
-                var isFriendOnline = await _onlineClientManager.IsOnlineAsync(sourceFriendship.ToUserIdentifier());
-                await _chatCommunicator.SendFriendshipRequestToClient(clients, targetFriendship, false,
-                    isFriendOnline);
-            }
-        }
-
-        var senderClients = await _onlineClientManager.GetAllByUserIdAsync(userIdentifier);
-        if (senderClients.Any())
+        NotifyAfterCommit(async () =>
         {
-            var isFriendOnline = await _onlineClientManager.IsOnlineAsync(targetFriendship.ToUserIdentifier());
-            await _chatCommunicator.SendFriendshipRequestToClient(senderClients, sourceFriendship, true,
-                isFriendOnline);
-        }
+            await _chatCommunicator.SendFriendshipRequestToClient(
+                await _onlineClientManager.GetAllByUserIdAsync(probableFriend), targetFriendship, false,
+                await _onlineClientManager.IsOnlineAsync(userIdentifier));
+            await _chatCommunicator.SendFriendshipRequestToClient(
+                await _onlineClientManager.GetAllByUserIdAsync(userIdentifier), sourceFriendship, true,
+                await _onlineClientManager.IsOnlineAsync(probableFriend));
+        });
 
         var sourceFriendshipRequest = ObjectMapper.Map<FriendDto>(sourceFriendship);
+        sourceFriendshipRequest.ProfilePictureContent = await GetProfilePictureContentAsync(probableFriend);
         sourceFriendshipRequest.IsOnline = (await _onlineClientManager.GetAllByUserIdAsync(probableFriend)).Any();
 
         return sourceFriendshipRequest;
+    }
+
+    private async Task<string> GetProfilePictureContentAsync(UserIdentifier userIdentifier)
+    {
+        using (CurrentUnitOfWork.SetTenantId(userIdentifier.TenantId))
+        using (var profileImageService = await _profileImageServiceFactory.Get(userIdentifier))
+        {
+            return await profileImageService.Object.GetProfilePictureContentForUser(userIdentifier);
+        }
     }
 
     private async Task<string> GetTenancyNameAsync(int? tenantId)
@@ -242,28 +272,80 @@ public class FriendshipAppService : CustomerBotAppServiceBase, IFriendshipAppSer
     {
         var userIdentifier = AbpSession.ToUserIdentifier();
         var friendIdentifier = new UserIdentifier(input.TenantId, input.UserId);
-        await _friendshipManager.AcceptFriendshipRequestAsync(userIdentifier, friendIdentifier);
-
-        var clients = await _onlineClientManager.GetAllByUserIdAsync(userIdentifier);
-        if (clients.Any())
-        {
-            await _chatCommunicator.SendUserStateChangeToClients(clients, friendIdentifier,
-                FriendshipState.Accepted);
-        }
+        var friendship = await _friendshipManager.GetFriendshipOrNullAsync(userIdentifier, friendIdentifier);
+        if (friendship?.State != FriendshipState.Blocked)
+            throw new UserFriendlyException("This friendship is not blocked.");
+        friendship.State = FriendshipState.Accepted;
+        await _friendshipManager.UpdateFriendshipAsync(friendship);
+        NotifyAfterCommit(async () => await _chatCommunicator.SendUserStateChangeToClients(
+            await _onlineClientManager.GetAllByUserIdAsync(userIdentifier), friendIdentifier, FriendshipState.Accepted));
     }
 
     public async Task AcceptFriendshipRequest(AcceptFriendshipRequestInput input)
     {
         var userIdentifier = AbpSession.ToUserIdentifier();
         var friendIdentifier = new UserIdentifier(input.TenantId, input.UserId);
+        _chatFeatureChecker.CheckChatFeatures(userIdentifier.TenantId, friendIdentifier.TenantId);
         await _friendshipManager.AcceptFriendshipRequestAsync(userIdentifier, friendIdentifier);
+        NotifyPairStateAfterCommit(userIdentifier, friendIdentifier, FriendshipState.Accepted);
+    }
 
-        var clients = await _onlineClientManager.GetAllByUserIdAsync(userIdentifier);
-        if (clients.Any())
+    public async Task RejectFriendshipRequest(AcceptFriendshipRequestInput input)
+    {
+        var user = AbpSession.ToUserIdentifier();
+        var friend = new UserIdentifier(input.TenantId, input.UserId);
+        var incoming = await _friendshipManager.GetFriendshipOrNullAsync(user, friend);
+        var outgoing = await _friendshipManager.GetFriendshipOrNullAsync(friend, user);
+        if (incoming?.State != FriendshipState.PendingIncoming || outgoing?.State != FriendshipState.PendingOutgoing)
+            throw new UserFriendlyException("There is no incoming friendship request to reject.");
+        incoming.State = FriendshipState.Rejected;
+        outgoing.State = FriendshipState.Rejected;
+        await _friendshipManager.UpdateFriendshipAsync(incoming);
+        await _friendshipManager.UpdateFriendshipAsync(outgoing);
+        NotifyPairStateAfterCommit(user, friend, FriendshipState.Rejected);
+    }
+
+    public async Task CancelFriendshipRequest(AcceptFriendshipRequestInput input)
+    {
+        var user = AbpSession.ToUserIdentifier();
+        var friend = new UserIdentifier(input.TenantId, input.UserId);
+        var outgoing = await _friendshipManager.GetFriendshipOrNullAsync(user, friend);
+        var incoming = await _friendshipManager.GetFriendshipOrNullAsync(friend, user);
+        if (outgoing?.State != FriendshipState.PendingOutgoing || incoming?.State != FriendshipState.PendingIncoming)
+            throw new UserFriendlyException("There is no outgoing friendship request to cancel.");
+        using (CurrentUnitOfWork.SetTenantId(user.TenantId))
         {
-            await _chatCommunicator.SendUserStateChangeToClients(clients, friendIdentifier,
-                FriendshipState.Blocked);
+            await _friendshipRepository.DeleteAsync(outgoing);
+            await CurrentUnitOfWork.SaveChangesAsync();
         }
+        using (CurrentUnitOfWork.SetTenantId(friend.TenantId))
+        {
+            await _friendshipRepository.DeleteAsync(incoming);
+            await CurrentUnitOfWork.SaveChangesAsync();
+        }
+        NotifyAfterCommit(async () =>
+        {
+            await _chatCommunicator.SendUserDeletedToClients(await _onlineClientManager.GetAllByUserIdAsync(user), friend);
+            await _chatCommunicator.SendUserDeletedToClients(await _onlineClientManager.GetAllByUserIdAsync(friend), user);
+        });
+    }
+
+    private void NotifyPairStateAfterCommit(UserIdentifier user, UserIdentifier friend, FriendshipState state)
+    {
+        NotifyAfterCommit(async () =>
+        {
+            await _chatCommunicator.SendUserStateChangeToClients(await _onlineClientManager.GetAllByUserIdAsync(user), friend, state);
+            await _chatCommunicator.SendUserStateChangeToClients(await _onlineClientManager.GetAllByUserIdAsync(friend), user, state);
+        });
+    }
+
+    private void NotifyAfterCommit(Func<Task> notify)
+    {
+        CurrentUnitOfWork.Completed += (_, _) =>
+        {
+            try { Abp.Threading.AsyncHelper.RunSync(notify); }
+            catch (Exception ex) { Logger.Warn("Unable to deliver friendship notification.", ex); }
+        };
     }
 
     private async Task<UserIdentifier> GetUserIdentifier(string tenancyName, string userName)

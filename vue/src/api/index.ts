@@ -2,6 +2,9 @@ import axios from 'axios';
 import { ElMessage } from 'element-plus';
 import { pinia, useSessionStore } from '../store';
 import { i18n, loadMessages } from '../locales';
+import { parseStoredToken, isTokenExpired } from '../utils/token';
+import { readItem, storageKeys } from './storage';
+import { clearToken, endExpiredSession } from './auth';
 const base = (import.meta.env.VITE_API_BASE_URL || 'https://localhost:44311').replace(/\/$/, '');
 export const state = useSessionStore(pinia);
 export function cookie(name: string): string {
@@ -17,7 +20,12 @@ export function cookie(name: string): string {
 export function hasSupplierRole(): boolean {
     if (!state.session?.user) return false;
     try {
-        const payload = decodeURIComponent(cookie('Abp.AuthToken')).split('.')[1];
+        const storedAuth = parseStoredToken(readItem(storageKeys.auth));
+        const token = storedAuth
+            ? (isTokenExpired(storedAuth) ? '' : storedAuth.accessToken)
+            : decodeURIComponent(cookie('Abp.AuthToken'));
+        if (!token) return false;
+        const payload = token.split('.')[1];
         const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
         const roles = claims['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ?? claims.role;
         return [roles].flat().includes('Supplier');
@@ -37,9 +45,14 @@ export async function api(
         background = false,
     }: { background?: boolean; method?: string; data?: unknown; params?: Record<string, unknown> } = {}
 ): Promise<any> {
-    const token = decodeURIComponent(cookie('Abp.AuthToken'));
-    const tenant = decodeURIComponent(cookie('Abp.TenantId'));
-    const culture = decodeURIComponent(cookie('Abp.Localization.CultureName'));
+    // The current login flow stores credentials and context in Web Storage.
+    // Keep Cookie fallback only for older sessions during migration.
+    const storedAuth = parseStoredToken(readItem(storageKeys.auth));
+    const token = storedAuth
+        ? (isTokenExpired(storedAuth) ? '' : storedAuth.accessToken)
+        : decodeURIComponent(cookie('Abp.AuthToken'));
+    const tenant = readItem(storageKeys.tenantId) || decodeURIComponent(cookie('Abp.TenantId'));
+    const culture = readItem(storageKeys.culture) || decodeURIComponent(cookie('Abp.Localization.CultureName'));
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -66,10 +79,8 @@ export async function api(
         const result = error.response?.data || error.abp;
         const details = result?.error?.validationErrors?.map((x: any) => x.message).join('\n');
         const message = details || result?.error?.details || result?.error?.message || error.message || t('NetworkRequestFailed', 'Network request failed');
-        if ((error.response?.status === 401 || result?.unAuthorizedRequest) && token) {
-            setCookie('Abp.AuthToken', '', 0);
-            setCookie('enc_auth_token', '', 0);
-            if (!location.pathname.startsWith('/account/')) location.assign('/account/login');
+        if (error.response?.status === 401 || result?.unAuthorizedRequest) {
+            endExpiredSession();
         }
         if (!background) ElMessage.error(message);
         throw error;
@@ -116,7 +127,10 @@ export function permitted(name: string) {
     return !!state.config?.auth?.grantedPermissions?.[name];
 }
 export function logout() {
+    // Clear both sessionStorage and localStorage before navigating.
+    clearToken();
     setCookie('Abp.AuthToken', '', 0);
     setCookie('enc_auth_token', '', 0);
-    location.href = '/account/login';
+    state.$reset();
+    location.replace('/account/login');
 }

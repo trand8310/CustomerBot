@@ -19,7 +19,7 @@ function attempt<T>(action: () => T, fallback: T): T {
 
 /** Reads `key`, preferring the tab's sessionStorage over localStorage. Returns '' when absent. */
 export function readItem(key: string): string {
-    return attempt(() => sessionStorage.getItem(key) ?? localStorage.getItem(key) ?? '', '');
+    return attempt(() => sessionStorage.getItem(key), null) ?? attempt(() => localStorage.getItem(key), null) ?? '';
 }
 
 /** Writes `key` to localStorage (persistent) or sessionStorage (cleared when the tab closes). */
@@ -29,8 +29,7 @@ export function writeItem(key: string, value: string, persistent = true): void {
 }
 
 export function removeItem(key: string): void {
-    attempt(() => {
-        sessionStorage.removeItem(key);
-        localStorage.removeItem(key);
-    }, undefined);
+    // Clear each storage independently so a failure in one cannot prevent clearing the other.
+    attempt(() => sessionStorage.removeItem(key), undefined);
+    attempt(() => localStorage.removeItem(key), undefined);
 }

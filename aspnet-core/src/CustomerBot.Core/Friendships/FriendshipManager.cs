@@ -75,6 +75,11 @@ public class FriendshipManager : CustomerBotDomainServiceBase, IFriendshipManage
                 throw new Exception("Friendship does not exist between " + userIdentifier + " and " + probableFriend);
             }
 
+            if (friendship.State == FriendshipState.Blocked)
+                return;
+            if (friendship.State != FriendshipState.Accepted)
+                throw new UserFriendlyException("Only accepted friendships can be blocked.");
+
             friendship.State = FriendshipState.Blocked;
             await UpdateFriendshipAsync(friendship);
         });
@@ -90,7 +95,14 @@ public class FriendshipManager : CustomerBotDomainServiceBase, IFriendshipManage
                 throw new Exception("Friendship does not exist between " + userIdentifier + " and " + probableFriend);
             }
 
-            await _friendshipRepository.DeleteAsync(friendship);
+            if (friendship.State == FriendshipState.PendingIncoming || friendship.State == FriendshipState.PendingOutgoing)
+                throw new UserFriendlyException("Please reject or cancel the pending friendship request first.");
+
+            using (CurrentUnitOfWork.SetTenantId(userIdentifier.TenantId))
+            {
+                await _friendshipRepository.DeleteAsync(friendship);
+                await CurrentUnitOfWork.SaveChangesAsync();
+            }
         });
     }
 
@@ -104,8 +116,18 @@ public class FriendshipManager : CustomerBotDomainServiceBase, IFriendshipManage
                 throw new Exception("Friendship does not exist between " + userIdentifier + " and " + probableFriend);
             }
 
+            var reverse = await GetFriendshipOrNullAsync(probableFriend, userIdentifier);
+            if (friendship.State == FriendshipState.Accepted && reverse?.State == FriendshipState.Accepted)
+                return;
+
+            // Only the recipient can approve a request, and both directions must match.
+            if (friendship.State != FriendshipState.PendingIncoming || reverse?.State != FriendshipState.PendingOutgoing)
+                throw new UserFriendlyException("There is no incoming friendship request to accept.");
+
             friendship.State = FriendshipState.Accepted;
+            reverse.State = FriendshipState.Accepted;
             await UpdateFriendshipAsync(friendship);
+            await UpdateFriendshipAsync(reverse);
         });
     }
 }

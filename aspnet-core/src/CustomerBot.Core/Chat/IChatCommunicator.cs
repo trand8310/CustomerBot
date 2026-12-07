@@ -21,5 +21,7 @@ public interface IChatCommunicator
     Task SendReadStateChangeToClients(IReadOnlyList<IOnlineClient> onlineFriendClients, UserIdentifier user);
 
     Task SendUserDeletedToClients(IReadOnlyList<IOnlineClient> clients, UserIdentifier user);
+
+    Task SendAttachmentChangeToClients(IReadOnlyList<IOnlineClient> clients, ChatAttachmentNotification notification);
 }
 

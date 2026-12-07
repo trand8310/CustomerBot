@@ -11,6 +11,8 @@ using Abp.Zero.Configuration;
 using CustomerBot.Authentication.JwtBearer;
 using CustomerBot.Authorization.Accounts;
 using CustomerBot.Configuration;
+using CustomerBot.Chat;
+using CustomerBot.Web.Chat;
 using CustomerBot.EntityFrameworkCore;
 using CustomerBot.Procurement;
 using CustomerBot.Web.Configuration;
@@ -81,6 +83,9 @@ namespace CustomerBot
 
         public override void Initialize()
         {
+            IocManager.Register<IChatAttachmentStorage, FileSystemChatAttachmentStorage>(
+                Abp.Dependency.DependencyLifeStyle.Singleton);
+
             IocManager.RegisterAssemblyByConvention(typeof(CustomerBotWebCoreModule).GetAssembly());
         }
 

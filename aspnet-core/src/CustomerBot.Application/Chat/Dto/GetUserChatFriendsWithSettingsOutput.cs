@@ -9,6 +9,8 @@ public class GetUserChatFriendsWithSettingsOutput
 {
     public DateTime ServerTime { get; set; }
 
+    public string CurrentUserProfilePictureContent { get; set; }
+
     public List<FriendDto> Friends { get; set; }
 
     public GetUserChatFriendsWithSettingsOutput()

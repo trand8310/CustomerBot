@@ -21,6 +21,10 @@ public interface IFriendshipAppService : IApplicationService
 
     Task AcceptFriendshipRequest(AcceptFriendshipRequestInput input);
 
+    Task RejectFriendshipRequest(AcceptFriendshipRequestInput input);
+
+    Task CancelFriendshipRequest(AcceptFriendshipRequestInput input);
+
     Task RemoveFriend(RemoveFriendInput input);
 }
 

@@ -42,5 +42,10 @@ public class NullChatCommunicator : IChatCommunicator
     {
         await Task.CompletedTask;
     }
+
+    public async Task SendAttachmentChangeToClients(IReadOnlyList<IOnlineClient> clients, ChatAttachmentNotification notification)
+    {
+        await Task.CompletedTask;
+    }
 }
 

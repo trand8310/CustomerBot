@@ -10,5 +10,6 @@ public class FriendCandidateDto
     public string DisplayName { get; set; }
     public string TenantName { get; set; }
     public Guid? ProfilePictureId { get; set; }
+    public string ProfilePictureContent { get; set; }
     public bool IsOnline { get; set; }
 }

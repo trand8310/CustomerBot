@@ -138,6 +138,20 @@ public class SignalRChatCommunicator : IChatCommunicator, ITransientDependency
         }
     }
 
+    public async Task SendAttachmentChangeToClients(IReadOnlyList<IOnlineClient> clients, ChatAttachmentNotification notification)
+    {
+        foreach (var client in clients)
+        {
+            var signalRClient = GetSignalRClientOrNull(client);
+            if (signalRClient == null)
+            {
+                continue;
+            }
+
+            await signalRClient.SendAsync("getChatAttachmentChange", notification);
+        }
+    }
+
     private IClientProxy GetSignalRClientOrNull(IOnlineClient client)
     {
         var signalRClient = _chatHub.Clients.Client(client.ConnectionId);

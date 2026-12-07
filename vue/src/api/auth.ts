@@ -1,5 +1,5 @@
 import { ElNotification } from 'element-plus';
-import { t } from './index';
+import { t, setCookie, state } from './index';
 import { createStoredToken, isTokenExpired, parseStoredToken, type StoredToken } from '../utils/token';
 import { readItem, removeItem, storageKeys, writeItem } from './storage';
 import type { AuthenticateResult } from './types';
@@ -38,7 +38,10 @@ export function saveToken(result: AuthenticateResult, remember: boolean): void {
 }
 
 export function clearToken(): void {
+    // Remove credentials from both Web Storage and legacy authentication cookies.
     removeItem(storageKeys.auth);
+    setCookie('Abp.AuthToken', '', 0);
+    setCookie('enc_auth_token', '', 0);
     clearTimers();
 }
 
@@ -71,7 +74,8 @@ export function endExpiredSession(): void {
     if (ending || location.pathname.startsWith('/account/')) return;
     ending = true;
     const redirect = encodeURIComponent(location.pathname + location.search);
-    location.assign(`/account/login?expired=1&redirect=${redirect}`);
+    state.$reset();
+    location.replace(`/account/login?expired=1&redirect=${redirect}`);
 }
 
 /** Schedules the expiry warning and the automatic return to login for the stored token. */

@@ -88,13 +88,17 @@ public class ChatMessageManager : CustomerBotDomainServiceBase, IChatMessageMana
             throw new UserFriendlyException(L("UserIsBlocked"));
         }
 
+        if (senderFriendship?.State != FriendshipState.Accepted || receiverFriendship?.State != FriendshipState.Accepted)
+        {
+            throw new UserFriendlyException("Both users must accept the friendship before sending messages.");
+        }
+
         // Sender profile data must come from the authenticated account, never from
         // fields supplied by the SignalR client.
         var senderUser = await _userManager.GetUserAsync(sender);
         var senderTenancyName = await GetTenancyNameOrNull(sender.TenantId);
         var senderUserName = senderUser.UserName;
         var senderProfilePictureId = senderUser.ProfilePictureId;
-        var createFriendship = senderFriendship == null || receiverFriendship == null;
 
         var sharedMessageId = Guid.NewGuid();
         await HandleSenderToReceiverAsync(sender, receiver, message, sharedMessageId);
@@ -102,14 +106,7 @@ public class ChatMessageManager : CustomerBotDomainServiceBase, IChatMessageMana
         await HandleSenderUserInfoChangeAsync(sender, receiver, senderTenancyName, senderUserName,
             senderProfilePictureId);
 
-        if (createFriendship)
-        {
-            _userFriendsCache.ClearFriendCache();
-        }
-        else
-        {
-            _userFriendsCache.IncreaseUnreadMessageCount(receiver, sender, 1);
-        }
+        _userFriendsCache.IncreaseUnreadMessageCount(receiver, sender, 1);
     }
 
     private void CheckReceiverExists(UserIdentifier receiver)
@@ -154,31 +151,6 @@ public class ChatMessageManager : CustomerBotDomainServiceBase, IChatMessageMana
     private async Task HandleSenderToReceiverAsync(UserIdentifier senderIdentifier,
         UserIdentifier receiverIdentifier, string message, Guid sharedMessageId)
     {
-        var friendshipState =
-            (await _friendshipManager.GetFriendshipOrNullAsync(senderIdentifier, receiverIdentifier))?.State;
-        if (friendshipState == null)
-        {
-            friendshipState = FriendshipState.Accepted;
-
-            var receiverTenancyName = await GetTenancyNameOrNull(receiverIdentifier.TenantId);
-
-            var receiverUser = await _userManager.GetUserAsync(receiverIdentifier);
-            await _friendshipManager.CreateFriendshipAsync(
-                new Friendship(
-                    senderIdentifier,
-                    receiverIdentifier,
-                    receiverTenancyName,
-                    receiverUser.UserName,
-                    receiverUser.ProfilePictureId,
-                    friendshipState.Value)
-            );
-        }
-
-        if (friendshipState.Value == FriendshipState.Blocked)
-        {
-            //Do not send message if receiver banned the sender
-            return;
-        }
 
         var sentMessage = new ChatMessage(
             senderIdentifier,
@@ -201,38 +173,7 @@ public class ChatMessageManager : CustomerBotDomainServiceBase, IChatMessageMana
     private async Task HandleReceiverToSenderAsync(UserIdentifier senderIdentifier,
         UserIdentifier receiverIdentifier, string message, Guid sharedMessageId)
     {
-        var friendship = await _friendshipManager.GetFriendshipOrNullAsync(receiverIdentifier, senderIdentifier);
-        var friendshipState = friendship?.State;
         var clients = await _onlineClientManager.GetAllByUserIdAsync(receiverIdentifier);
-
-        if (friendshipState == null)
-        {
-            var senderTenancyName = await GetTenancyNameOrNull(senderIdentifier.TenantId);
-            var senderUser = await _userManager.GetUserAsync(senderIdentifier);
-
-            friendship = new Friendship(
-                receiverIdentifier,
-                senderIdentifier,
-                senderTenancyName,
-                senderUser.UserName,
-                senderUser.ProfilePictureId,
-                FriendshipState.Accepted
-            );
-
-            await _friendshipManager.CreateFriendshipAsync(friendship);
-
-            if (clients.Any())
-            {
-                var isFriendOnline = await _onlineClientManager.IsOnlineAsync(receiverIdentifier);
-                await _chatCommunicator.SendFriendshipRequestToClient(clients, friendship, false, isFriendOnline);
-            }
-        }
-
-        if (friendshipState == FriendshipState.Blocked)
-        {
-            //Do not send message if receiver banned the sender
-            return;
-        }
 
         var sentMessage = new ChatMessage(
             receiverIdentifier,

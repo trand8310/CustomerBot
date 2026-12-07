@@ -18,6 +18,7 @@ public class CustomerBotDbContext : AbpZeroDbContext<Tenant, Role, User, Custome
     public virtual DbSet<BinaryObject> BinaryObjects { get; set; }
     public virtual DbSet<Friendship> Friendships { get; set; }
     public virtual DbSet<ChatMessage> ChatMessages { get; set; }
+    public virtual DbSet<ChatAttachment> ChatAttachments { get; set; }
 
 
     public DbSet<Product> Products { get; set; }
@@ -43,6 +44,13 @@ public class CustomerBotDbContext : AbpZeroDbContext<Tenant, Role, User, Custome
             b.HasIndex(e => new { e.TenantId, e.TargetUserId, e.ReadState });
             b.HasIndex(e => new { e.TargetTenantId, e.TargetUserId, e.ReadState });
             b.HasIndex(e => new { e.TargetTenantId, e.UserId, e.ReadState });
+        });
+
+        modelBuilder.Entity<ChatAttachment>(b =>
+        {
+            b.HasIndex(e => new { e.TenantId, e.SenderUserId, e.CreationTime });
+            b.HasIndex(e => new { e.TenantId, e.ReceiverUserId, e.Status });
+            b.HasIndex(e => new { e.TenantId, e.Status, e.ExpiresAt });
         });
 
         modelBuilder.Entity<Friendship>(b =>

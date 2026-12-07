@@ -14,6 +14,7 @@ using Abp.Timing;
 using Microsoft.EntityFrameworkCore;
 using CustomerBot.Friendships.Cache;
 using CustomerBot.Friendships.Dto;
+using CustomerBot.Authorization.Users.Profile;
 using Abp.UI;
 
 namespace CustomerBot.Chat;
@@ -25,17 +26,20 @@ public class ChatAppService : CustomerBotAppServiceBase, IChatAppService
     private readonly IUserFriendsCache _userFriendsCache;
     private readonly IOnlineClientManager _onlineClientManager;
     private readonly IChatCommunicator _chatCommunicator;
+    private readonly ProfileImageServiceFactory _profileImageServiceFactory;
 
     public ChatAppService(
         IRepository<ChatMessage, long> chatMessageRepository,
         IUserFriendsCache userFriendsCache,
         IOnlineClientManager onlineClientManager,
-        IChatCommunicator chatCommunicator)
+        IChatCommunicator chatCommunicator,
+        ProfileImageServiceFactory profileImageServiceFactory)
     {
         _chatMessageRepository = chatMessageRepository;
         _userFriendsCache = userFriendsCache;
         _onlineClientManager = onlineClientManager;
         _chatCommunicator = chatCommunicator;
+        _profileImageServiceFactory = profileImageServiceFactory;
     }
 
     [DisableAuditing]
@@ -49,18 +53,32 @@ public class ChatAppService : CustomerBotAppServiceBase, IChatAppService
 
         var cacheItem = _userFriendsCache.GetCacheItem(userIdentifier);
         var friends = ObjectMapper.Map<List<FriendDto>>(cacheItem.Friends);
+        string currentUserProfilePictureContent;
+
+        using (var profileImageService = await _profileImageServiceFactory.Get(userIdentifier))
+        {
+            currentUserProfilePictureContent = await profileImageService.Object
+                .GetProfilePictureContentForUser(userIdentifier);
+        }
 
         foreach (var friend in friends)
         {
-            friend.IsOnline = await _onlineClientManager.IsOnlineAsync(
-                new UserIdentifier(friend.FriendTenantId, friend.FriendUserId)
-            );
+            var friendIdentifier = new UserIdentifier(friend.FriendTenantId, friend.FriendUserId);
+            friend.IsOnline = await _onlineClientManager.IsOnlineAsync(friendIdentifier);
+
+            using (CurrentUnitOfWork.SetTenantId(friend.FriendTenantId))
+            using (var profileImageService = await _profileImageServiceFactory.Get(friendIdentifier))
+            {
+                friend.ProfilePictureContent = await profileImageService.Object
+                    .GetProfilePictureContentForUser(friendIdentifier);
+            }
         }
 
         return new GetUserChatFriendsWithSettingsOutput
         {
             Friends = friends,
-            ServerTime = Clock.Now
+            ServerTime = Clock.Now,
+            CurrentUserProfilePictureContent = currentUserProfilePictureContent
         };
     }
 
