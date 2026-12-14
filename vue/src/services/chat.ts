@@ -366,6 +366,10 @@ export async function cancelFriendshipRequest(tenantId: number | null, userId: n
     await service('Friendship', 'CancelFriendshipRequest', { method: 'POST', data: { tenantId, userId } });
 }
 
+export async function removeFriend(tenantId: number | null, userId: number): Promise<void> {
+    await service('Friendship', 'RemoveFriend', { method: 'DELETE', params: { TenantId: tenantId, UserId: userId } });
+}
+
 export async function getChatMessages(
     tenantId: number | null,
     userId: number,

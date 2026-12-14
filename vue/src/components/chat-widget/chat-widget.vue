@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import dayjs from 'dayjs';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox, type DropdownInstance } from 'element-plus';
 import { state, t } from '../../api';
 import { usePreferencesStore } from '../../store/preferences';
 import {
     getChatFriends, getChatMessages, markChatMessagesRead, sendChatMessage,
-    findNonFriends, createFriendshipRequest, acceptFriendshipRequest, rejectFriendshipRequest, cancelFriendshipRequest,
+    findNonFriends, createFriendshipRequest, acceptFriendshipRequest, rejectFriendshipRequest, cancelFriendshipRequest, removeFriend,
     createChatImage, createChatFileInvitation, getChatAttachment,
     acceptChatAttachment, rejectChatAttachment, cancelChatAttachment,
     uploadChatAttachment, downloadChatAttachment, downloadChatAttachmentBlob,
@@ -85,11 +85,76 @@ const candidateTotal = ref(0);
 const candidatePageSize = 20;
 let candidateSkipCount = 0;
 let candidateRequestVersion = 0;
+let friendsRequestVersion = 0;
 let unsubscribe: (() => void) | undefined;
 let requestVersion = 0;
 
 const incomingRequests = computed(() => friends.value.filter(friend => friend.state === 4));
 const friendshipBusy = ref('');
+const friendMenu = ref<DropdownInstance>();
+const menuTarget = shallowRef<{ key: string; getBoundingClientRect: () => DOMRect }>();
+const menuVersion = ref(0);
+
+function canRemove(friend: ChatFriend) {
+    // Pending requests have their own cancel / decline flow.
+    return friend.state === 1 || friend.state === 2 || friend.state === 5;
+}
+
+async function openFriendMenu(event: MouseEvent | KeyboardEvent, friend: ChatFriend) {
+    if (friendshipBusy.value || !canRemove(friend)) {
+        friendMenu.value?.handleClose();
+        return;
+    }
+    const rect = event instanceof MouseEvent && event.type === 'contextmenu' && (event.clientX || event.clientY)
+        ? new DOMRect(event.clientX, event.clientY, 0, 0)
+        : (event.currentTarget as HTMLElement).getBoundingClientRect();
+    menuTarget.value = { key: key(friend), getBoundingClientRect: () => rect };
+    menuVersion.value++;
+    await nextTick();
+    friendMenu.value?.handleOpen();
+}
+
+function removeContact(friend: ChatFriend) {
+    const id = key(friend);
+    friends.value = friends.value.filter(item => key(item) !== id);
+    if (menuTarget.value?.key === id) menuTarget.value = undefined;
+    if (!activeFriend.value || key(activeFriend.value) !== id) return;
+    requestVersion++;
+    activeFriend.value = null;
+    messages.value = [];
+    loadingMessages.value = false;
+    draft.value = '';
+    showEmojiPicker.value = false;
+    showStickerPicker.value = false;
+    discardScreenshot();
+    closeAttachmentPreview();
+}
+
+async function confirmRemoveFriend() {
+    const id = menuTarget.value?.key;
+    const friend = friends.value.find(item => key(item) === id);
+    if (!friend || friendshipBusy.value || !canRemove(friend)) return;
+    const name = friend.friendTenancyName ? `${friend.friendUserName} (${friend.friendTenancyName})` : friend.friendUserName;
+    friendshipBusy.value = key(friend);
+    try {
+        await ElMessageBox.confirm(t('ChatRemoveFriendConfirm', undefined, name), t('ChatRemoveFriend'), {
+            type: 'warning',
+            confirmButtonText: t('Delete'),
+            confirmButtonType: 'danger',
+            cancelButtonText: t('Cancel'),
+        });
+        if (!friends.value.some(item => key(item) === id && canRemove(item))) return;
+        await removeFriend(friend.friendTenantId, friend.friendUserId);
+        removeContact(friend);
+        ElMessage.success(t('ChatFriendRemoved'));
+        if (showAddFriend.value) void loadCandidates(false);
+        await loadFriends();
+    } catch {
+        // Cancellation and rejected requests leave the contact intact. The API displays failures.
+    } finally {
+        friendshipBusy.value = '';
+    }
+}
 const unreadTotal = computed(() => friends.value.reduce((sum, friend) => sum + (friend.state === 1 ? (friend.unreadMessageCount || 0) : 0), incomingRequests.value.length));
 function friendshipStatus(friend: ChatFriend) {
     switch (friend.state) {
@@ -108,12 +173,7 @@ async function respondToFriendship(friend: ChatFriend, action: 'accept' | 'rejec
         const operation = action === 'accept' ? acceptFriendshipRequest : action === 'reject' ? rejectFriendshipRequest : cancelFriendshipRequest;
         await operation(friend.friendTenantId, friend.friendUserId);
         if (action === 'cancel') {
-            friends.value = friends.value.filter(item => key(item) !== key(friend));
-            if (activeFriend.value && key(activeFriend.value) === key(friend)) {
-                requestVersion++;
-                activeFriend.value = null;
-                messages.value = [];
-            }
+            removeContact(friend);
         } else {
             const state = action === 'accept' ? 1 : 5;
             const current = friends.value.find(item => key(item) === key(friend));
@@ -214,9 +274,11 @@ function appendMessage(message: ChatMessage) {
     void scrollBottom();
 }
 async function loadFriends() {
+    const version = ++friendsRequestVersion;
     loadingFriends.value = true;
     try {
         const result = await getChatFriends();
+        if (version !== friendsRequestVersion) return;
         friends.value = result.friends;
         currentUserProfilePictureContent.value = result.currentUserProfilePictureContent || null;
         if (activeFriend.value) {
@@ -231,9 +293,9 @@ async function loadFriends() {
             activeFriend.value = current || null;
         }
     } catch {
-        ElMessage.error(t('ChatLoadFriendsFailed', '无法加载聊天联系人'));
+        if (version === friendsRequestVersion) ElMessage.error(t('ChatLoadFriendsFailed', '无法加载聊天联系人'));
     } finally {
-        loadingFriends.value = false;
+        if (version === friendsRequestVersion) loadingFriends.value = false;
     }
 }
 async function openAddFriend() {
@@ -253,6 +315,7 @@ function closeAddFriend() {
 }
 
 function closeChat() {
+    menuTarget.value = undefined;
     visible.value = false;
     showEmojiPicker.value = false;
     showStickerPicker.value = false;
@@ -851,16 +914,12 @@ function handleEvent(event: ChatEvent) {
                 for (const message of messages.value) if (message.side === 1) message.receiverReadState = 2;
             }
             break;
-        case 'deleted':
-            friends.value = friends.value.filter(item => !sameUser(user, { userId: item.friendUserId, tenantId: item.friendTenantId }));
-            if (activeFriend.value && sameUser(user, { userId: activeFriend.value.friendUserId, tenantId: activeFriend.value.friendTenantId })) {
-                requestVersion++;
-                activeFriend.value = null;
-                messages.value = [];
-                loadingMessages.value = false;
-            }
+        case 'deleted': {
+            const friend = friends.value.find(item => sameUser(user, { userId: item.friendUserId, tenantId: item.friendTenantId }));
+            if (friend) removeContact(friend);
             if (showAddFriend.value) void loadCandidates(false);
             break;
+        }
         case 'attachment': {
             const notification = user as ChatAttachmentNotification;
             if (messages.value.some(message => message.sharedMessageId === notification.id)) {
@@ -964,8 +1023,16 @@ onBeforeUnmount(() => {
                 <aside class="chat-friends">
                     <button class="add-friend-button" type="button" @click="openAddFriend"><i class="fa-solid fa-user-plus"></i>{{ t('AddFriend', '添加好友') }}</button>
                     <div class="friend-search"><i class="fa-solid fa-magnifying-glass"></i><input v-model="search" :placeholder="t('SearchContacts', '搜索联系人')" /></div>
-                    <div v-loading="loadingFriends" class="friend-list">
-                        <button v-for="friend in filteredFriends" :key="key(friend)" type="button" class="friend-item" :class="{ active: activeFriend && key(activeFriend) === key(friend) }" @click="selectFriend(friend)">
+                    <div v-loading="loadingFriends" class="friend-list" @scroll="friendMenu?.handleClose()">
+                        <button
+                            v-for="friend in filteredFriends"
+                            :key="key(friend)"
+                            type="button"
+                            class="friend-item"
+                            :class="{ active: activeFriend && key(activeFriend) === key(friend) }"
+                            @click="selectFriend(friend)"
+                            @contextmenu.prevent="openFriendMenu($event, friend)"
+                            @keydown.shift.f10.prevent="openFriendMenu($event, friend)">
                             <span class="friend-avatar"><img v-if="avatarSrc(friend.profilePictureContent)" :src="avatarSrc(friend.profilePictureContent)" :alt="friend.friendUserName" /><span v-else>{{ (friend.friendUserName || '?').slice(0, 1).toUpperCase() }}</span><i :class="{ online: friend.isOnline }"></i></span>
                             <span class="friend-info"><strong>{{ friend.friendUserName }}</strong><small :class="{ 'friend-request-status': friend.state !== 1 }">{{ friendshipStatus(friend) }}</small></span>
                             <span v-if="friend.state === 4" class="friend-unread">!</span>
@@ -973,12 +1040,36 @@ onBeforeUnmount(() => {
                         </button>
                         <div v-if="!loadingFriends && !filteredFriends.length" class="chat-empty-friends"><i class="fa-regular fa-comments"></i><span>{{ search ? t('NoMatchingContacts', '没有匹配的联系人') : t('NoChatFriends', '暂无聊天联系人') }}</span></div>
                     </div>
+                    <el-dropdown
+                        v-if="menuTarget"
+                        :key="menuVersion"
+                        ref="friendMenu"
+                        virtual-triggering
+                        :virtual-ref="menuTarget"
+                        trigger="contextmenu"
+                        placement="bottom-start"
+                        :show-arrow="false"
+                        @command="confirmRemoveFriend">
+                        <template #dropdown>
+                            <el-dropdown-menu class="friend-menu">
+                                <el-dropdown-item command="remove" class="remove-friend" :disabled="!!friendshipBusy">
+                                    <i class="fa-solid fa-user-minus" aria-hidden="true"></i>
+                                    {{ t('ChatRemoveFriend') }}
+                                </el-dropdown-item>
+                            </el-dropdown-menu>
+                        </template>
+                    </el-dropdown>
                 </aside>
                 <main class="chat-conversation">
                     <template v-if="activeFriend">
                         <div class="conversation-header">
                             <span class="friend-avatar large"><img v-if="avatarSrc(activeFriend.profilePictureContent)" :src="avatarSrc(activeFriend.profilePictureContent)" :alt="activeFriend.friendUserName" /><span v-else>{{ (activeFriend.friendUserName || '?').slice(0, 1).toUpperCase() }}</span><i :class="{ online: activeFriend.isOnline }"></i></span>
                             <div><strong>{{ activeFriend.friendUserName }}</strong><small>{{ activeFriend.isOnline ? t('Online', '在线') : t('Offline', '离线') }}</small></div>
+                            <button v-if="canRemove(activeFriend)" type="button" class="friend-actions"
+                                :aria-label="t('Actions')" aria-haspopup="menu" :disabled="!!friendshipBusy"
+                                @click="openFriendMenu($event, activeFriend)">
+                                <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                            </button>
                         </div>
                         <div v-if="activeFriend.state !== 1" class="friendship-request-panel">
                             <i :class="activeFriend.state === 2 ? 'fa-solid fa-ban' : 'fa-solid fa-user-clock'"></i>
@@ -1114,6 +1205,28 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.friend-actions {
+    margin-inline-start: auto;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--app-muted);
+    cursor: pointer;
+}
+.friend-actions:hover {
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
+}
+.friend-menu :deep(.remove-friend) {
+    color: var(--el-color-danger);
+    min-width: 136px;
+}
+.friend-menu :deep(.remove-friend:focus) {
+    background: var(--el-color-danger-light-9);
+}
 .chat-widget{position:fixed;right:24px;bottom:22px;z-index:80;font-family:inherit}.chat-launcher{position:relative;display:flex;align-items:center;gap:9px;padding:12px 18px;border:0;border-radius:24px;background:var(--app-accent);color:var(--app-on-accent);box-shadow:0 5px 22px #102b4b35;cursor:pointer;font:inherit;font-weight:600}.chat-launcher:hover{filter:brightness(1.06)}.launcher-badge,.friend-unread{display:inline-flex;min-width:19px;height:19px;align-items:center;justify-content:center;padding:0 5px;border-radius:12px;background:#d83b4b;color:white;font-size:11px;font-weight:700}.chat-panel{position:absolute;right:0;bottom:58px;display:flex;flex-direction:column;width:min(780px,calc(100vw - 32px));height:min(590px,calc(100dvh - 115px));overflow:hidden;border:1px solid var(--app-border,#e5eaf0);border-radius:13px;background:var(--app-surface,#fff);color:var(--app-text,#253348);box-shadow:0 12px 42px #142d4930}.chat-header{display:flex;flex:0 0 54px;align-items:center;justify-content:space-between;padding:0 17px;border-bottom:1px solid var(--app-border,#e5eaf0)}.chat-heading{display:flex;align-items:center;gap:12px}.chat-heading strong{font-size:15px}.chat-heading small,.conversation-header small{color:var(--app-muted,#8491a3);font-size:11px}.chat-heading small.connected{color:color-mix(in srgb,var(--el-color-success) 60%,var(--app-text))}.chat-heading small.reconnecting{color:color-mix(in srgb,var(--el-color-warning) 60%,var(--app-text))}.chat-header-actions{display:flex;gap:5px}.chat-header-actions button{width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--app-muted,#8491a3);cursor:pointer}.chat-header-actions button:hover{background:var(--app-canvas,#f4f6f9);color:var(--app-text,#253348)}.chat-body{display:flex;flex:1;min-height:0}.chat-friends{display:flex;flex:0 0 245px;flex-direction:column;min-width:0;border-right:1px solid var(--app-border,#e5eaf0);background:var(--app-canvas,#f8fafc)}.friend-search{display:flex;align-items:center;gap:8px;margin:12px;padding:8px 10px;border:1px solid var(--app-border,#e5eaf0);border-radius:7px;background:var(--app-surface,#fff);color:var(--app-muted,#8491a3)}.friend-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--app-text,#253348);font:inherit;font-size:12px}.friend-list{flex:1;min-height:0;overflow-y:auto}.friend-item{display:flex;width:100%;align-items:center;gap:10px;padding:11px 12px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}.friend-item:hover,.friend-item.active{background:var(--app-surface,#fff)}.friend-item.active{box-shadow:inset 3px 0 var(--app-accent,#2867bd)}.friend-avatar{position:relative;display:inline-flex;flex:0 0 36px;width:36px;height:36px;align-items:center;justify-content:center;border-radius:50%;background:var(--el-color-primary-light-9);color:var(--app-accent);font-size:14px;font-weight:700}.friend-avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}.friend-avatar i{position:absolute;right:0;bottom:0;width:9px;height:9px;border:2px solid var(--app-surface,#fff);border-radius:50%;background:var(--el-text-color-placeholder)}.friend-avatar i.online{background:var(--el-color-success)}.friend-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}.friend-info strong{overflow:hidden;font-size:12px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.friend-info small{overflow:hidden;color:var(--app-muted,#8491a3);font-size:10px;text-overflow:ellipsis;white-space:nowrap}.chat-empty-friends{display:flex;flex-direction:column;align-items:center;gap:10px;padding:45px 12px;color:var(--app-muted,#8491a3);font-size:12px;text-align:center}.chat-empty-friends i{font-size:25px}.chat-conversation{display:flex;flex:1;min-width:0;flex-direction:column}.conversation-header{display:flex;flex:0 0 59px;align-items:center;gap:11px;padding:0 17px;border-bottom:1px solid var(--app-border,#e5eaf0)}.friend-avatar.large{flex-basis:34px;width:34px;height:34px}.conversation-header>div{display:flex;flex-direction:column;gap:4px}.conversation-header strong{font-size:13px}.message-list{display:flex;flex:1;min-height:0;flex-direction:column;gap:12px;overflow-y:auto;padding:15px 17px;background:var(--app-canvas,#f8fafc)}.load-older{align-self:center;padding:5px 10px;border:0;background:transparent;color:var(--app-accent,#2867bd);cursor:pointer;font:inherit;font-size:11px}.message-row{display:flex;width:100%;align-items:flex-end;gap:8px}.message-row.outgoing{justify-content:flex-end}.message-row.incoming{justify-content:flex-start}.message-avatar{display:flex;flex:0 0 28px;width:28px;height:28px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:var(--el-color-primary-light-9);color:var(--app-accent);font-size:11px;font-weight:700}.message-avatar img{width:100%;height:100%;object-fit:cover}.message-row.outgoing .message-avatar{order:2}.message-row.outgoing .message-bubble{order:1}.message-bubble{max-width:min(78%,470px);padding:9px 12px 6px;border-radius:10px;background:var(--app-surface,#fff);box-shadow:0 1px 3px #18355312;overflow-wrap:anywhere}.outgoing .message-bubble{border-bottom-right-radius:3px;background:var(--el-color-primary-light-9);color:var(--app-text)}.incoming .message-bubble{border-bottom-left-radius:3px}.message-bubble p{margin:0;white-space:pre-wrap;font-size:12px;line-height:1.6}.message-bubble footer{display:flex;justify-content:flex-end;gap:7px;margin-top:4px;color:var(--app-muted);font-size:9px}.read-status{color:var(--app-accent)}.chat-loading,.chat-empty-messages{margin:auto;color:var(--app-muted,#8491a3);font-size:12px}.chat-empty-messages{display:flex;flex-direction:column;align-items:center;gap:10px}.chat-empty-messages i,.select-conversation>i{font-size:32px;opacity:.55}.message-composer{position:relative;flex:0 0 auto;padding:10px 13px;border-top:1px solid var(--app-border,#e5eaf0)}.composer-toolbar{display:flex;align-items:center;margin-bottom:6px}.emoji-toggle{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:0;border-radius:5px;background:transparent;color:var(--app-muted,#8491a3);cursor:pointer;font:inherit;font-size:11px}.emoji-toggle:hover,.emoji-toggle.active{background:var(--app-canvas,#f4f6f9);color:var(--app-accent,#2867bd)}.emoji-picker{position:absolute;bottom:100%;left:12px;z-index:5;display:grid;width:min(300px,calc(100% - 24px));grid-template-columns:repeat(8,1fr);gap:3px;padding:9px;border:1px solid var(--app-border,#e5eaf0);border-radius:9px;background:var(--app-surface,#fff);box-shadow:0 6px 24px #142d4925}.emoji-picker button{display:flex;align-items:center;justify-content:center;min-width:0;height:32px;border:0;border-radius:5px;background:transparent;font-size:20px;cursor:pointer}.emoji-picker button:hover{background:var(--app-canvas,#f0f3f8)}.sticker-picker{position:absolute;bottom:100%;left:12px;z-index:5;display:grid;width:min(340px,calc(100% - 24px));grid-template-columns:repeat(4,1fr);gap:7px;padding:10px;border:1px solid var(--app-border,#e5eaf0);border-radius:10px;background:var(--app-surface,#fff);box-shadow:0 6px 24px #142d4925}.sticker-picker button{display:flex;min-width:0;min-height:76px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:8px;background:var(--app-canvas,#f8fafc);cursor:pointer}.sticker-picker button:hover{border-color:var(--app-accent,#2867bd);background:var(--el-color-primary-light-9)}.sticker-picker button:disabled{opacity:.5;cursor:not-allowed}.sticker-picker button span{font-size:38px;line-height:1.2}.sticker-picker button small{color:var(--app-muted,#8491a3);font-size:10px}.message-bubble.sticker-bubble{padding:3px 7px;background:transparent!important;box-shadow:none}.message-sticker{display:flex;min-width:76px;flex-direction:column;align-items:center;gap:1px}.message-sticker span{font-size:64px;line-height:1.15;filter:drop-shadow(0 2px 2px #142d4920)}.message-sticker small{color:var(--app-muted,#8491a3);font-size:10px}.message-composer textarea{display:block;width:100%;resize:vertical;min-height:43px;max-height:110px;box-sizing:border-box;padding:7px 9px;border:1px solid var(--app-border,#e5eaf0);border-radius:7px;outline:0;background:var(--app-surface,#fff);color:var(--app-text,#253348);font:inherit;font-size:12px}.message-composer textarea:focus{border-color:var(--app-accent,#2867bd)}.composer-footer{display:flex;align-items:center;justify-content:space-between;margin-top:7px}.composer-footer small{color:var(--app-muted,#8491a3);font-size:10px}.composer-footer button{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border:0;border-radius:6px;background:var(--app-accent);color:var(--app-on-accent);cursor:pointer;font:inherit;font-size:11px}.composer-footer button:disabled{opacity:.45;cursor:not-allowed}.blocked-notice{padding:14px;background:var(--app-canvas,#f8fafc);color:color-mix(in srgb,var(--el-color-danger) 65%,var(--app-text));text-align:center;font-size:12px}.select-conversation{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--app-muted,#8491a3)}.select-conversation strong{color:var(--app-text,#253348);font-size:14px}.select-conversation span{font-size:11px}@media(max-width:600px){.chat-widget{right:12px;bottom:12px}.chat-panel{position:fixed;inset:8px;width:auto;height:auto;max-height:none}.chat-friends{flex-basis:112px}.friend-item{position:relative;flex-wrap:wrap;justify-content:center;gap:4px;padding:9px 4px}.friend-info{flex:0 0 100%;align-items:center}.friend-info small{display:none}.friend-unread{position:absolute;top:5px;right:9px}.message-bubble{max-width:88%}}
 .add-friend-button{display:flex;width:calc(100% - 24px);align-items:center;justify-content:center;gap:8px;margin:12px 12px 0;padding:9px;border:1px solid var(--app-accent,#2867bd);border-radius:7px;background:var(--app-surface,#fff);color:var(--app-accent,#2867bd);cursor:pointer;font:inherit;font-size:12px;font-weight:600}.add-friend-button:hover{background:var(--el-color-primary-light-9)}.add-friend-overlay{position:absolute;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;background:#10203380;backdrop-filter:blur(2px)}.add-friend-dialog{display:flex;width:min(480px,100%);max-height:min(590px,85dvh);flex-direction:column;overflow:hidden;border:1px solid var(--app-border,#e5eaf0);border-radius:12px;background:var(--app-surface,#fff);color:var(--app-text,#253348);box-shadow:0 16px 50px #10203340}.add-friend-header{display:flex;flex:0 0 62px;align-items:center;justify-content:space-between;padding:0 17px;border-bottom:1px solid var(--app-border,#e5eaf0)}.add-friend-header>div{display:flex;flex-direction:column;gap:5px}.add-friend-header strong{font-size:15px}.add-friend-header small{color:var(--app-muted,#8491a3);font-size:11px}.add-friend-header>button{width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--app-muted,#8491a3);cursor:pointer}.add-friend-header>button:hover{background:var(--app-canvas,#f4f6f9)}.candidate-search{display:flex;align-items:center;gap:9px;margin:13px;padding:8px 10px;border:1px solid var(--app-border,#e5eaf0);border-radius:7px;color:var(--app-muted,#8491a3)}.candidate-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--app-text,#253348);font:inherit;font-size:12px}.candidate-search>button,.candidate-add{padding:7px 12px;border:0;border-radius:6px;background:var(--app-accent);color:var(--app-on-accent);cursor:pointer;font:inherit;font-size:11px}.candidate-search>button:disabled,.candidate-add:disabled{opacity:.5;cursor:not-allowed}.candidate-list{flex:1;min-height:120px;overflow-y:auto;padding:0 13px}.candidate-item{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid var(--app-border,#edf0f4)}.candidate-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}.candidate-info strong{overflow:hidden;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.candidate-info small{overflow:hidden;color:var(--app-muted,#8491a3);font-size:10px;text-overflow:ellipsis;white-space:nowrap}.candidate-add{min-width:58px}.candidate-empty{padding:45px 10px;color:var(--app-muted,#8491a3);font-size:12px;text-align:center}.candidate-footer{display:flex;flex:0 0 45px;align-items:center;justify-content:space-between;padding:0 16px;border-top:1px solid var(--app-border,#e5eaf0);color:var(--app-muted,#8491a3);font-size:11px}.candidate-footer button{border:0;background:transparent;color:var(--app-accent,#2867bd);cursor:pointer;font:inherit}.candidate-footer button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:600px){.add-friend-overlay{padding:10px}.add-friend-dialog{max-height:85dvh}.candidate-info small{max-width:190px}}
 .message-time-divider{align-self:center;margin:5px 0 2px;padding:4px 11px;border-radius:12px;background:var(--app-surface);color:var(--app-muted);font-size:10px;line-height:1.4;text-align:center;}

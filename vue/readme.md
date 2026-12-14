@@ -24,6 +24,7 @@ npm run dev -- --port 8082
 # In a third terminal (set BROWSER_PATH if Edge is installed elsewhere):
 node tests/smoke.mjs
 node tests/settings.mjs
+node tests/chat-friends.mjs
 ```
 
 The stand-in does not implement SignalR or prove real authentication, permission enforcement, database behavior, or every validation rule. Its assumptions are documented in `postman/simulations/customerbot.context.yaml`.

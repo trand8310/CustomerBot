@@ -26,7 +26,7 @@ async function changeTenant() {
 }
 </script>
 <template>
-    <el-dialog v-model="visible" :title="t('ChangeTenant', '切换租户')" width="420">
+    <el-dialog v-model="visible" :title="t('ChangeTenant', '切换租户')" width="min(420px, calc(100vw - 32px))">
         <p>{{ t('LeaveEmptyToSwitchToHost', '留空以切换到宿主。') }}</p>
         <el-input v-model="tenantName" :placeholder="t('TenancyName', '租户名称')" />
         <template #footer>
