@@ -6,6 +6,7 @@ using Abp.MailKit;
 using Abp.Net.Mail.Smtp;
 using Abp.UI;
 using MailKit.Net.Smtp;
+using MailKit.Security;
 
 namespace CustomerBot.Net.Emailing;
 
@@ -13,6 +14,7 @@ public class CustomerBotMailKitSmtpBuilder : DefaultMailKitSmtpBuilder
 {
     private readonly ILocalizationManager _localizationManager;
     private readonly IEmailSettingsChecker _emailSettingsChecker;
+    private readonly ISmtpEmailSenderConfiguration _smtp;
 
     public CustomerBotMailKitSmtpBuilder(
         ISmtpEmailSenderConfiguration smtpEmailSenderConfiguration,
@@ -21,7 +23,15 @@ public class CustomerBotMailKitSmtpBuilder : DefaultMailKitSmtpBuilder
         IEmailSettingsChecker emailSettingsChecker) : base(smtpEmailSenderConfiguration, abpMailKitConfiguration)
     {
         _localizationManager = localizationManager;
+        _smtp = smtpEmailSenderConfiguration;
         _emailSettingsChecker = emailSettingsChecker;
+    }
+
+    protected override SecureSocketOptions GetSecureSocketOption()
+    {
+        // Preserve automatic negotiation for existing installations unless TLS is required.
+        if (!_smtp.EnableSsl) return SecureSocketOptions.Auto;
+        return _smtp.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
     }
 
     protected override void ConfigureClient(SmtpClient client)

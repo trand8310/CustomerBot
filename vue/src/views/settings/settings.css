@@ -1,0 +1,137 @@
+.settings {
+    container-type: inline-size;
+    --spacing: clamp(16px, 1.65vw, 26px);
+}
+.settings .heading {
+    margin: 10px 0 20px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.settings .save-status,
+.settings small {
+    color: var(--app-muted);
+    font-size: 13px;
+    font-weight: 400;
+}
+.settings .save-status i {
+    margin-inline-end: 4px;
+    color: var(--app-accent);
+}
+.settings .settings-sheet {
+    padding: 0;
+    border-radius: 10px;
+}
+.settings-nav {
+    display: flex;
+    gap: 0 clamp(12px, 1.8cqi, 32px);
+    padding: 0 var(--spacing);
+    border-bottom: 1px solid var(--app-border);
+}
+.settings-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    min-height: 58px;
+    padding: 8px 4px;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--app-muted);
+    font-weight: 500;
+    text-decoration: none;
+}
+.settings-nav a.selected,
+.settings-nav a:hover {
+    color: var(--app-accent);
+}
+.settings-nav a.selected {
+    border-color: currentColor;
+    font-weight: 650;
+}
+.settings-content {
+    padding: 0 var(--spacing) 12px;
+}
+.settings-group + .settings-group {
+    border-top: 1px solid var(--app-border);
+    margin-top: 8px;
+}
+.settings-group > header,
+.settings-group > h2,
+.settings .setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.settings-group > header,
+.settings-group > h2 {
+    padding-block: 19px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+.settings-group h2 {
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 650;
+    margin: 0;
+}
+.settings .setting {
+    min-height: 60px;
+    padding-block: 13px;
+    font-weight: 500;
+    border-top: 1px solid var(--app-border);
+}
+.settings .setting small {
+    display: block;
+    margin-top: 4px;
+}
+.settings .setting > :is(.el-select, .el-input-number) {
+    flex: 0 0 200px;
+    font-weight: 400;
+}
+.settings .setting > .wide-control {
+    width: min(60%, 530px);
+    font-weight: 400;
+}
+@container (max-width: 940px) {
+    .settings-nav {
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 10px;
+    }
+    .settings-nav a {
+        flex: 1 0 23%;
+        min-width: 0;
+        min-height: 44px;
+        border: 0;
+        border-radius: 6px;
+    }
+    .settings-nav a.selected {
+        background: var(--el-color-primary-light-9);
+    }
+    .settings-nav:has(> :last-child:nth-child(6)) a {
+        flex-basis: 30%;
+    }
+}
+@container (max-width: 570px) {
+    .settings-nav {
+        padding: 8px 6px;
+    }
+    .settings-nav a {
+        padding-inline: 1px;
+        flex-direction: column;
+        font-size: clamp(11px, 3.8cqi, 13px);
+        gap: 5px;
+        overflow-wrap: anywhere;
+    }
+    .settings .setting:has(.el-select, .el-input-number, .wide-control) {
+        flex-wrap: wrap;
+    }
+    .settings .setting > :is(.el-select, .el-input-number) {
+        flex-basis: 148px;
+    }
+    .settings .setting > .wide-control {
+        width: 100%;
+    }
+}

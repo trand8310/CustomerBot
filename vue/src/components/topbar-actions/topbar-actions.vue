@@ -138,18 +138,20 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
                             {{ t('PrimaryAccount', 'Primary account') }} {{ state.supplierAccess.primaryUserName }}
                         </span>
                     </li>
-                    <el-dropdown-item v-if="state.session?.tenant" disabled>
-                        {{ state.session.tenant.tenancyName }}
-                    </el-dropdown-item>
                     <el-dropdown-item v-if="router.hasRoute('settings')" @click="router.push({ name: 'settings' })">
+                        <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
                         {{ t('PersonalSettings') }}
                     </el-dropdown-item>
                     <el-dropdown-item
                         v-if="router.hasRoute('update-password')"
                         @click="router.push({ name: 'update-password' })">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
                         {{ t('UpdatePassword', '修改密码') }}
                     </el-dropdown-item>
-                    <el-dropdown-item @click="$emit('logout')">{{ t('Logout', '退出登录') }}</el-dropdown-item>
+                    <el-dropdown-item @click="$emit('logout')">
+                        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                        {{ t('Logout', '退出登录') }}
+                    </el-dropdown-item>
                 </el-dropdown-menu>
             </template>
         </el-dropdown>
@@ -286,6 +288,11 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
     min-height: 38px;
     padding-inline: 12px;
     border-radius: 6px;
+}
+.account-menu .fa-solid:not(.fa-user) {
+    width: 16px;
+    margin-inline-end: 10px;
+    text-align: center;
 }
 .supplier-identity {
     display: grid;

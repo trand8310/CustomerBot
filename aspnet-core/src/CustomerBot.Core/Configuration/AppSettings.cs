@@ -133,11 +133,6 @@ public static class AppSettings
         }
     }
 
-    public static class Email
-    {
-        public const string UseHostDefaultEmailSettings = "App.Email.UseHostDefaultEmailSettings";
-    }
-
     public static class Recaptcha
     {
         public const string SiteKey = "Recaptcha.SiteKey";

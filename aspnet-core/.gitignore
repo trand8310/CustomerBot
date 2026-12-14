@@ -253,4 +253,5 @@ paket-files/
 
 src/CustomerBot.Web.Mvc/secrets.json
 src/CustomerBot.Web.Host/secrets.json
+src/CustomerBot.Web.Host/appsettings.Local.json
 src/CustomerBot.Migrator/secrets.json

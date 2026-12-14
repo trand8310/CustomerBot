@@ -1,6 +1,14 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <localizationDictionary culture="ja">
   <texts>
+    <text name="SystemSettings" value="システム設定" />
+    <text name="CaptchaRequired" value="画像の文字を入力してください。" />
+    <text name="InvalidCaptcha" value="コードが正しくないか期限切れです。新しい画像の文字を入力してください。" />
+    <text name="InvalidMailSettings" value="送信者と SMTP 設定を確認してください。" />
+    <text name="MailPasswordRequired" value="初回設定時と接続先またはアカウントの変更時にはパスワードを入力してください。" />
+    <text name="MailTestSubject" value="CustomerBot テストメール" />
+    <text name="MailTestBody" value="メールの送信設定は正常です。" />
+    <text name="MailTestFailed" value="送信に失敗しました。SMTP 接続と認証情報を確認してください。" />
     <text name="HomePage" value="ホームページ" />
     <text name="Workbench" value="ワークスペース" />
     <text name="NewUserRegisteredNotificationDefinition" value="新規ユーザー登録" />

@@ -16,6 +16,10 @@ public class CustomerBotAuthorizationProvider : AuthorizationProvider
         context.CreatePermission(AppPermissions.Pages_Administration_PurchaseInquiries, L("PurchaseInquiries"));
 
         context.CreatePermission(AppPermissions.Pages_Administration_Roles, L("Roles"));
+        context.CreatePermission(AppPermissions.Pages_Administration_Host_Settings, L("SystemSettings"),
+            multiTenancySides: MultiTenancySides.Host);
+        context.CreatePermission(AppPermissions.Pages_Administration_Tenant_Settings, L("SystemSettings"),
+            multiTenancySides: MultiTenancySides.Tenant);
         context.CreatePermission(AppPermissions.Pages_Tenants, L("Tenants"), multiTenancySides: MultiTenancySides.Host);
     }
 

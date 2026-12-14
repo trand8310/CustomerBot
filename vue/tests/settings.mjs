@@ -9,6 +9,12 @@ const browser = await chromium.launch({
 });
 const errors = [];
 
+async function openPersonalMenu(page) {
+    assert.equal(await page.locator('.app-sidebar').getByText('个人设置', { exact: true }).count(), 0);
+    await page.locator('.topbar .account').click();
+    await page.locator('.account-menu').getByText('个人设置', { exact: true }).click();
+}
+
 async function openSettings(user) {
     const page = await browser.newPage();
     page.setDefaultTimeout(10000);
@@ -19,7 +25,7 @@ async function openSettings(user) {
     await page.getByPlaceholder('密码', { exact: true }).fill('password');
     await page.getByRole('button', { name: '登录', exact: true }).click();
     await page.waitForURL(user === 'admin' ? '**/app/home' : '**/app/supplier-inquiries');
-    await page.getByRole('menuitem', { name: '个人设置' }).click();
+    await openPersonalMenu(page);
     await page.getByRole('heading', { name: '界面主题' }).waitFor();
     return page;
 }
@@ -95,7 +101,7 @@ async function verifyBusinessDrafts(page) {
     const address = page.getByPlaceholder('填写收货地点或工厂地址');
     assert.equal(await address.inputValue(), '原有地址');
     await address.fill('修改暂未提交');
-    await page.getByRole('menuitem', { name: '个人设置' }).click();
+    await openPersonalMenu(page);
     await page.locator('#settings-link-business').click();
     await page.getByRole('textbox', { name: '送货地址' }).fill('新默认地址');
     await page.locator('[data-tab="edit-inquiry"] a').click();
@@ -181,7 +187,7 @@ try {
     await page.waitForURL('**/app/issue-inquiry');
     assert.equal(await page.getByPlaceholder('填写收货地点或工厂地址').inputValue(), '模拟一号仓');
     assert.ok(await page.getByRole('checkbox', { name: '要求厂商提供发票' }).isChecked());
-    await page.getByRole('menuitem', { name: '个人设置' }).click();
+    await openPersonalMenu(page);
     await section(page, 'notifications');
     const subscriptions = row('接收系统通知');
     await subscriptions.waitFor();

@@ -44,6 +44,7 @@ public class CustomerBotTestModule : AbpModule
         Configuration.Modules.Zero().LanguageManagement.EnableDbLocalization();
 
         RegisterFakeService<AbpZeroDbMigrator<CustomerBotDbContext>>();
+        RegisterFakeService<CustomerBot.Configuration.IAppConfigurationAccessor>();
 
         var counters = new ConcurrentDictionary<string, int>();
         var sequence = Substitute.For<IProcurementNumberSequence>();

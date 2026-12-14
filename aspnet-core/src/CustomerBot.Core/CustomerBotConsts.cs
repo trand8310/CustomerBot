@@ -10,7 +10,7 @@ public class CustomerBotConsts
 
     public const bool MultiTenancyEnabled = false;
 
-    public const bool AllowTenantsToChangeEmailSettings = false;
+    public const bool AllowTenantsToChangeEmailSettings = true;
 
     public const string DateTimeOffsetFormat = "yyyy-MM-ddTHH:mm:sszzz";
 

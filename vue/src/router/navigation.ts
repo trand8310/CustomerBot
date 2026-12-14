@@ -1,6 +1,7 @@
 import router from './index';
 import { getSupplierAccess } from '../api/supplier-members';
 import { hasSupplierRole, state } from '../api';
+import { settingsScope } from '../api/account';
 import { fetchNavigation } from '../api/navigation';
 import { pinia } from '../store';
 import { collectPages, useNavigationStore } from '../store/navigation';
@@ -46,6 +47,12 @@ const pages = {
     roles: { component: () => import('../views/roles/roles.vue'), permission: 'Pages.Administration.Roles' },
     tenants: { component: () => import('../views/tenants/tenants.vue'), permission: 'Pages.Tenants' },
     settings: { component: () => import('../views/settings/settings.vue') },
+    'system-settings': {
+        component: () => import('../views/settings/system-settings.vue'),
+        get permission() {
+            return `Pages.Administration.${settingsScope()}.Settings`;
+        },
+    },
     'update-password': { component: () => import('../views/change-password/change-password.vue') },
 } as const;
 

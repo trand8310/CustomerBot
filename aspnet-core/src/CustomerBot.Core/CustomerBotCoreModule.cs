@@ -117,6 +117,24 @@ public class CustomerBotCoreModule : AbpModule
 
     public override void PostInitialize()
     {
+        // Both the settings editor and the mail sender must use the same tenant-local defaults.
+        var definitions = IocManager.Resolve<Abp.Configuration.ISettingDefinitionManager>();
+        void MailDefault(string name, string value)
+        {
+            var definition = definitions.GetSettingDefinition(name);
+            definition.IsInherited = false;
+            definition.DefaultValue = value;
+        }
+        MailDefault(EmailSettingNames.DefaultFromAddress, "");
+        MailDefault(EmailSettingNames.DefaultFromDisplayName, "");
+        MailDefault(EmailSettingNames.Smtp.Host, "");
+        MailDefault(EmailSettingNames.Smtp.Port, "465");
+        MailDefault(EmailSettingNames.Smtp.UserName, "");
+        MailDefault(EmailSettingNames.Smtp.Password, "");
+        MailDefault(EmailSettingNames.Smtp.Domain, "");
+        MailDefault(EmailSettingNames.Smtp.EnableSsl, "true");
+        MailDefault(EmailSettingNames.Smtp.UseDefaultCredentials, "false");
+
         IocManager.RegisterIfNot<IChatCommunicator, NullChatCommunicator>();
         //IocManager.Register<IUserDelegationConfiguration, UserDelegationConfiguration>();
 

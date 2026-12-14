@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\CustomerBot.Application\CustomerBot.Application.csproj" />
+    <ProjectReference Include="..\..\src\CustomerBot.Web.Core\CustomerBot.Web.Core.csproj" />
     <ProjectReference Include="..\..\src\CustomerBot.EntityFrameworkCore\CustomerBot.EntityFrameworkCore.csproj" />
   </ItemGroup>
   <ItemGroup>

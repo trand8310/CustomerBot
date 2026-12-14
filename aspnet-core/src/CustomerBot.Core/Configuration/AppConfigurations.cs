@@ -34,7 +34,8 @@ public static class AppConfigurations
             builder = builder.AddJsonFile($"appsettings.{environmentName}.json", optional: true);
         }
 
-        builder = builder.AddEnvironmentVariables();
+        builder = builder.AddJsonFile("appsettings.Local.json", optional: true)
+                         .AddEnvironmentVariables();
 
         if (addUserSecrets)
         {

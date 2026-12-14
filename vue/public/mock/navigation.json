@@ -183,6 +183,14 @@
                 "titleKey": "Tenants",
                 "title": "租户",
                 "icon": "fa-building"
+            },
+            {
+                "type": "page",
+                "page": "system-settings",
+                "path": "system-settings",
+                "titleKey": "SystemSettings",
+                "title": "系统设置",
+                "icon": "fa-sliders"
             }
         ]
     },
@@ -192,6 +200,7 @@
         "path": "settings",
         "titleKey": "PersonalSettings",
         "title": "个人设置",
+        "menu": false,
         "icon": "fa-gear"
     },
     {

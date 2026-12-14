@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { state, hasSupplierRole, initialize, setCookie, t } from '../../api';
 import { initializeNavigation } from '../../router/navigation';
-import { accountApi } from '../../api/account';
+import { accountApi, captchaSetting } from '../../api/account';
+import { readItem, removeItem, writeItem } from '../../api/storage';
 import { saveToken } from '../../api/auth';
 import { useValidation } from '../../composables/validation';
 import { useLanguageOptions } from '../../composables/language';
@@ -23,12 +24,52 @@ const route = useRoute(),
 const isLogin = computed(() => page.value === 'login');
 const { rules, requiredRule } = useValidation(form);
 const { languages, currentLanguage, changingLanguage, selectLanguage } = useLanguageOptions();
+const captchaImage = ref('');
+const captchaVisible = ref(false);
+const captchaLoading = ref(false);
+const captchaKey = 'customerbot.captcha.' + (state.session?.tenant?.id ?? 'host');
+const clientKey = captchaKey + '.client';
+// crypto.randomUUID is unavailable on HTTP intranets.
+const clientId = (
+    readItem(clientKey) ||
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')
+).replace(/^(\w{8})(\w{4})(\w{4})(\w{4})(\w{12})$/, '$1-$2-$3-$4-$5');
+writeItem(clientKey, clientId, false);
+
+async function refreshCaptcha() {
+    if (captchaLoading.value || !isLogin.value) return;
+    captchaVisible.value = true;
+    captchaLoading.value = true;
+    captchaImage.value = '';
+    form.value.captchaCode = '';
+    try {
+        const result = await accountApi.captcha(clientId);
+        if (!isLogin.value) return;
+        if (!result.enabled) {
+            captchaVisible.value = false;
+            removeItem(captchaKey);
+        } else {
+            captchaImage.value = 'data:image/png;base64,' + result.image;
+        }
+    } catch {
+        // Leave the refresh control available if the image could not be loaded.
+    } finally {
+        captchaLoading.value = false;
+    }
+}
 
 watch(
     () => route.path,
     () => {
-        form.value = {};
-    }
+        form.value = { userNameOrEmailAddress: route.query.account ?? '' };
+        captchaVisible.value = false;
+        const mode = String(state.config?.setting?.values?.[captchaSetting] ?? 'auto').toLowerCase();
+        const required = mode === 'enabled' || mode === 'true';
+        const automatic = mode !== 'disabled' && mode !== 'false';
+        if (isLogin.value && (required || (automatic && Number(readItem(captchaKey)) > Date.now())))
+            void refreshCaptcha();
+    },
+    { immediate: true }
 );
 
 async function signIn(userNameOrEmailAddress: string) {
@@ -36,7 +77,10 @@ async function signIn(userNameOrEmailAddress: string) {
         userNameOrEmailAddress,
         password: form.value.password,
         rememberClient: !!form.value.rememberMe,
+        captchaClientId: clientId,
+        captchaCode: captchaVisible.value ? form.value.captchaCode : undefined,
     });
+    removeItem(captchaKey);
     const age = form.value.rememberMe ? r.expireInSeconds : undefined;
     saveToken(r, !!form.value.rememberMe);
     setCookie('Abp.AuthToken', r.accessToken, age);
@@ -58,7 +102,7 @@ async function signIn(userNameOrEmailAddress: string) {
 }
 
 async function submit() {
-    if (busy.value || !(await formRef.value.validate().catch(() => false))) return;
+    if (busy.value || captchaLoading.value || !(await formRef.value.validate().catch(() => false))) return;
     busy.value = true;
     try {
         if (isLogin.value) {
@@ -72,8 +116,18 @@ async function submit() {
             ElMessage.success(t('SuccessfullyRegistered', '注册成功'));
             await router.push('/account/login');
         }
-    } catch {
-        // The API displays the server response. Keep the form available for another attempt.
+    } catch (error: any) {
+        const code = (error.response?.data || error.abp)?.error?.code;
+        if (code === 31001 || code === 31002) {
+            writeItem(captchaKey, String(Date.now() + 15 * 60_000), false);
+            if (!isLogin.value) {
+                await router.push({ name: 'login', query: { account: form.value.userName } });
+            } else {
+                await refreshCaptcha();
+            }
+        } else if (captchaVisible.value) {
+            await refreshCaptcha();
+        }
     } finally {
         busy.value = false;
     }
@@ -243,8 +297,38 @@ async function submit() {
                             </template>
                         </el-input>
                     </el-form-item>
+                    <el-form-item
+                        v-if="isLogin && captchaVisible"
+                        prop="captchaCode"
+                        :label="t('ImageCaptcha')"
+                        :rules="[requiredRule]">
+                        <div class="captcha-row">
+                            <el-input
+                                v-model.trim="form.captchaCode"
+                                autocomplete="off"
+                                autocapitalize="characters"
+                                :maxlength="5"
+                                :placeholder="t('CaptchaHint')" />
+                            <button
+                                type="button"
+                                class="captcha-image"
+                                :aria-label="t('CaptchaRefresh')"
+                                :title="t('CaptchaRefresh')"
+                                :disabled="busy || captchaLoading"
+                                @click="refreshCaptcha">
+                                <img v-if="captchaImage" :src="captchaImage" alt="" />
+                                <i v-else-if="captchaLoading" class="fa-solid fa-spinner fa-spin"></i>
+                                <span v-else>{{ t('Refresh') }}</span>
+                            </button>
+                        </div>
+                    </el-form-item>
                     <el-checkbox v-if="isLogin" v-model="form.rememberMe">{{ t('RememberMe') }}</el-checkbox>
-                    <el-button class="login-button" type="primary" native-type="submit" :loading="busy">
+                    <el-button
+                        class="login-button"
+                        type="primary"
+                        native-type="submit"
+                        :loading="busy"
+                        :disabled="captchaVisible && !captchaImage">
                         {{ t(isLogin ? 'LogIn' : 'Register') }}
                         <svg
                             v-if="!busy"
@@ -603,6 +687,27 @@ async function submit() {
     height: 24px;
     color: #54667e;
     font-weight: 400;
+}
+.captcha-row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 46%;
+    gap: 10px;
+}
+.captcha-image {
+    min-width: 0;
+    border-radius: 8px;
+    border: 1px solid #ccd7e6;
+    background: #eff5fd;
+    color: var(--el-color-primary);
+    padding: 0;
+    cursor: pointer;
+}
+.captcha-image img {
+    display: block;
+    width: 100%;
+    height: clamp(42px, 5.6svh, 52px);
+    object-fit: contain;
 }
 .account-card :deep(.el-checkbox__inner) {
     width: 16px;

@@ -9,7 +9,6 @@ using Abp.Configuration.Startup;
 using Abp.Extensions;
 using Abp.Json;
 using Abp.Net.Mail;
-using Abp.Runtime.Security;
 using Abp.Runtime.Session;
 using Abp.Timing;
 using Abp.UI;
@@ -46,6 +45,20 @@ public class HostSettingsAppService : SettingsAppServiceBase, IHostSettingsAppSe
     }
 
     #region Get Settings
+
+    public async Task<LoginAndEmailSettingsDto> GetLoginAndEmailSettings() => new()
+    {
+        LoginCaptchaMode = await LoginCaptchaMode.GetAsync(SettingManager),
+        Email = await GetEmailSettingsAsync()
+    };
+
+    public Task ChangeLoginCaptcha(CaptchaModeInput input) =>
+        SettingManager.ChangeSettingForApplicationAsync(LoginCaptchaMode.Key, input.Mode);
+
+    [Abp.Auditing.DisableAuditing]
+    public Task SaveEmail(EmailSettingsEditDto input) => UpdateEmailSettingsAsync(input);
+
+    public Task SendTestEmail(SendTestEmailInput input) => SendTestEmailAsync(input);
 
     public async Task<HostSettingsEditDto> GetAllSettings()
     {
@@ -131,8 +144,7 @@ public class HostSettingsAppService : SettingsAppServiceBase, IHostSettingsAppSe
             IsQuickThemeSelectEnabled =
                 await SettingManager.GetSettingValueAsync<bool>(
                     AppSettings.UserManagement.IsQuickThemeSelectEnabled),
-            UseCaptchaOnLogin =
-                await SettingManager.GetSettingValueAsync<bool>(AppSettings.UserManagement.UseCaptchaOnLogin),
+            UseCaptchaOnLogin = await LoginCaptchaMode.GetAsync(SettingManager) == "enabled",
             AllowUsingGravatarProfilePicture =
                 await SettingManager.GetSettingValueAsync<bool>(AppSettings.UserManagement
                     .AllowUsingGravatarProfilePicture),
@@ -180,7 +192,7 @@ public class HostSettingsAppService : SettingsAppServiceBase, IHostSettingsAppSe
             SmtpHost = await SettingManager.GetSettingValueAsync(EmailSettingNames.Smtp.Host),
             SmtpPort = await SettingManager.GetSettingValueAsync<int>(EmailSettingNames.Smtp.Port),
             SmtpUserName = await SettingManager.GetSettingValueAsync(EmailSettingNames.Smtp.UserName),
-            SmtpPassword = SimpleStringCipher.Instance.Decrypt(smtpPassword),
+            HasPassword = !string.IsNullOrEmpty(smtpPassword),
             SmtpDomain = await SettingManager.GetSettingValueAsync(EmailSettingNames.Smtp.Domain),
             SmtpEnableSsl = await SettingManager.GetSettingValueAsync<bool>(EmailSettingNames.Smtp.EnableSsl),
             SmtpUseAuthentication = useAuthentication
@@ -434,10 +446,8 @@ public class HostSettingsAppService : SettingsAppServiceBase, IHostSettingsAppSe
             settings.IsCookieConsentEnabled.ToString().ToLowerInvariant()
         );
 
-        await SettingManager.ChangeSettingForApplicationAsync(
-            AppSettings.UserManagement.UseCaptchaOnLogin,
-            settings.UseCaptchaOnLogin.ToString().ToLowerInvariant()
-        );
+        if (settings.UseCaptchaOnLogin != (await LoginCaptchaMode.GetAsync(SettingManager) == "enabled"))
+            await ChangeLoginCaptcha(new CaptchaModeInput { Mode = settings.UseCaptchaOnLogin ? "enabled" : "disabled" });
 
         await SettingManager.ChangeSettingForApplicationAsync(
             AppSettings.UserManagement.AllowUsingGravatarProfilePicture,
@@ -646,6 +656,7 @@ public class HostSettingsAppService : SettingsAppServiceBase, IHostSettingsAppSe
 
     private async Task UpdateEmailSettingsAsync(EmailSettingsEditDto settings)
     {
+        var password = GetNewSmtpPassword(settings, await GetEmailSettingsAsync());
         await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.DefaultFromAddress,
             settings.DefaultFromAddress);
         await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.DefaultFromDisplayName,
@@ -655,8 +666,8 @@ public class HostSettingsAppService : SettingsAppServiceBase, IHostSettingsAppSe
             settings.SmtpPort.ToString(CultureInfo.InvariantCulture));
         await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.Smtp.UserName,
             settings.SmtpUserName);
-        await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.Smtp.Password,
-            SimpleStringCipher.Instance.Encrypt(settings.SmtpPassword));
+        if (password != null)
+            await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.Smtp.Password, password);
         await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.Smtp.Domain, settings.SmtpDomain);
         await SettingManager.ChangeSettingForApplicationAsync(EmailSettingNames.Smtp.EnableSsl,
             settings.SmtpEnableSsl.ToString().ToLowerInvariant());

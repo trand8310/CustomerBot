@@ -6,6 +6,9 @@ using Abp.HtmlSanitizer;
 using Abp.HtmlSanitizer.Configuration;
 using Abp.Modules;
 using Abp.Reflection.Extensions;
+using Abp.Runtime.Caching.Redis;
+using Abp.Dependency;
+using CustomerBot.Authentication.Captcha;
 using Abp.Threading.BackgroundWorkers;
 using Abp.Zero.Configuration;
 using CustomerBot.Authentication.JwtBearer;
@@ -26,6 +29,7 @@ using System.Text;
 namespace CustomerBot
 {
     [DependsOn(
+         typeof(AbpRedisCacheModule),
          typeof(CustomerBotApplicationModule),
          typeof(CustomerBotEntityFrameworkModule),
          typeof(AbpAspNetCoreModule)
@@ -45,6 +49,23 @@ namespace CustomerBot
 
         public override void PreInitialize()
         {
+            if (_appConfiguration.GetValue<bool>("Redis:Enabled"))
+            {
+                var connection = _appConfiguration["Redis:ConnectionString"];
+                if (string.IsNullOrWhiteSpace(connection))
+                    throw new InvalidOperationException("Redis:ConnectionString is required when Redis is enabled.");
+                Configuration.Caching.UseRedis(options =>
+                {
+                    options.ConnectionString = connection;
+                    options.DatabaseId = _appConfiguration.GetValue<int>("Redis:DatabaseId");
+                });
+                IocManager.Register<ILoginCaptchaStore, RedisLoginCaptchaStore>(DependencyLifeStyle.Singleton);
+            }
+            else
+            {
+                IocManager.Register<ILoginCaptchaStore, MemoryLoginCaptchaStore>(DependencyLifeStyle.Singleton);
+            }
+
             Configuration.DefaultNameOrConnectionString = _appConfiguration.GetConnectionString(
                 CustomerBotConsts.ConnectionStringName
             );

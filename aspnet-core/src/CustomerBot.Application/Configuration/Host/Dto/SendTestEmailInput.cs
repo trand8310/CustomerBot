@@ -5,7 +5,7 @@ namespace CustomerBot.Configuration.Host.Dto;
 
 public class SendTestEmailInput
 {
-    [Required]
+    [Required, EmailAddress]
     [MaxLength(AbpUserBase.MaxEmailAddressLength)]
     public string EmailAddress { get; set; }
 }

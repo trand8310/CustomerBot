@@ -24,14 +24,21 @@ npm run dev -- --port 8082
 # In a third terminal (set BROWSER_PATH if Edge is installed elsewhere):
 node tests/smoke.mjs
 node tests/settings.mjs
+node tests/system-settings.mjs
 node tests/chat-friends.mjs
 ```
 
 The stand-in does not implement SignalR or prove real authentication, permission enforcement, database behavior, or every validation rule. Its assumptions are documented in `postman/simulations/customerbot.context.yaml`.
 
+## System settings
+
+Administrators open `/app/system-settings` from System management. Host and tenant accounts use their respective ABP settings services. Each tenant starts with automatic image verification and its own empty SMTP configuration. Automatic mode requests a five-character code after two failed attempts in 15 minutes. The code expires in two minutes and clicking the image replaces it.
+
+Configure the backend with `Redis__Enabled=true`, `Redis__ConnectionString` and `Redis__DatabaseId` for shared ABP caching. Use a dedicated Redis database. Local development can also use `aspnet-core/src/CustomerBot.Web.Host/appsettings.Local.json` under the `Redis` section. This file is ignored by Git and excluded from publishing. With Redis disabled, the login counters and codes reside in process memory. Debug builds disable email delivery.
+
 ## Personal settings
 
-Buyers and suppliers can open `/app/settings` from the sidebar or account menu. Each section has its own URL, for example `/app/settings?section=tables`. The workspace keeps a single settings tab. Browser history, reload and links retain the current section. An unknown or inaccessible section opens Appearance.
+Buyers and suppliers can open `/app/settings` from the top-right account menu. Each section has its own URL, for example `/app/settings?section=tables`. The workspace keeps a single settings tab. Browser history, reload and links retain the current section. An unknown or inaccessible section opens Appearance.
 
 | Section | Controls |
 | --- | --- |

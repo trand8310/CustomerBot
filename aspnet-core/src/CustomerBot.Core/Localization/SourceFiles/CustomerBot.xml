@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <localizationDictionary culture="en">
   <texts>
+    <text name="SystemSettings" value="System settings" />
+    <text name="CaptchaRequired" value="Enter the image code." />
+    <text name="InvalidCaptcha" value="Incorrect or expired code. Try the new image." />
+    <text name="InvalidMailSettings" value="Check the sender and SMTP settings." />
+    <text name="MailPasswordRequired" value="Enter the password again after changing the SMTP connection or account." />
+    <text name="MailTestSubject" value="CustomerBot email test" />
+    <text name="MailTestBody" value="The outgoing mail settings are working." />
+    <text name="MailTestFailed" value="Test failed. Check the SMTP connection and credentials." />
     <text name="HomePage" value="Home page" />
     <text name="Workbench" value="Workbench" />
     <text name="NewUserRegisteredNotificationDefinition" value="New user registrations" />

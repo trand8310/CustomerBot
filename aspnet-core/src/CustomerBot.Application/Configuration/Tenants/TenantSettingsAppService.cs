@@ -9,7 +9,6 @@ using Abp.Configuration.Startup;
 using Abp.Extensions;
 using Abp.Json;
 using Abp.Net.Mail;
-using Abp.Runtime.Security;
 using Abp.Runtime.Session;
 using Abp.Timing;
 using Abp.UI;
@@ -51,6 +50,30 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
 
     #region Get Settings
 
+    private bool CanChangeEmail => !_multiTenancyConfig.IsEnabled || CustomerBotConsts.AllowTenantsToChangeEmailSettings;
+
+    public async Task<LoginAndEmailSettingsDto> GetLoginAndEmailSettings() => new()
+    {
+        LoginCaptchaMode = await LoginCaptchaMode.GetAsync(SettingManager),
+        Email = CanChangeEmail ? await GetEmailSettingsAsync() : null
+    };
+
+    public Task ChangeLoginCaptcha(CaptchaModeInput input) =>
+        SettingManager.ChangeSettingForTenantAsync(AbpSession.GetTenantId(), LoginCaptchaMode.Key, input.Mode);
+
+    [Abp.Auditing.DisableAuditing]
+    public Task SaveEmail(TenantEmailSettingsEditDto input)
+    {
+        if (!CanChangeEmail) throw new AbpAuthorizationException();
+        return UpdateEmailSettingsAsync(input);
+    }
+
+    public Task SendTestEmail(SendTestEmailInput input)
+    {
+        if (!CanChangeEmail) throw new AbpAuthorizationException();
+        return SendTestEmailAsync(input);
+    }
+
     public async Task<TenantSettingsEditDto> GetAllSettings()
     {
         var settings = new TenantSettingsEditDto
@@ -73,19 +96,6 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
     private async Task<TenantEmailSettingsEditDto> GetEmailSettingsAsync()
     {
         var tenantId = AbpSession.GetTenantId();
-        var useHostDefaultEmailSettings = await SettingManager.GetSettingValueForTenantAsync<bool>(
-            AppSettings.Email.UseHostDefaultEmailSettings,
-            tenantId
-        );
-
-        if (useHostDefaultEmailSettings)
-        {
-            return new TenantEmailSettingsEditDto
-            {
-                UseHostDefaultEmailSettings = true
-            };
-        }
-
         var smtpPassword = await SettingManager.GetSettingValueForTenantAsync(
             EmailSettingNames.Smtp.Password,
             tenantId
@@ -97,7 +107,6 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
 
         return new TenantEmailSettingsEditDto
         {
-            UseHostDefaultEmailSettings = false,
             DefaultFromAddress = await SettingManager.GetSettingValueForTenantAsync(
                 EmailSettingNames.DefaultFromAddress,
                 tenantId),
@@ -113,7 +122,7 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
             SmtpUserName = await SettingManager.GetSettingValueForTenantAsync(
                 EmailSettingNames.Smtp.UserName,
                 tenantId),
-            SmtpPassword = SimpleStringCipher.Instance.Decrypt(smtpPassword),
+            HasPassword = !string.IsNullOrEmpty(smtpPassword),
             SmtpDomain = await SettingManager.GetSettingValueForTenantAsync(
                 EmailSettingNames.Smtp.Domain,
                 tenantId),
@@ -187,9 +196,7 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
                 UseCaptchaOnResetPassword = await SettingManager.GetSettingValueAsync<bool>(
                     AppSettings.UserManagement.UseCaptchaOnResetPassword
                 ),
-                UseCaptchaOnLogin = await SettingManager.GetSettingValueAsync<bool>(
-                    AppSettings.UserManagement.UseCaptchaOnLogin
-                ),
+                UseCaptchaOnLogin = await LoginCaptchaMode.GetAsync(SettingManager) == "enabled",
             },
 
             SessionTimeOutSettings = new SessionTimeOutSettingsEditDto()
@@ -506,56 +513,13 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
 
     private async Task UpdateEmailSettingsAsync(TenantEmailSettingsEditDto input)
     {
-        if (_multiTenancyConfig.IsEnabled && !CustomerBotConsts.AllowTenantsToChangeEmailSettings)
+        if (!CanChangeEmail)
         {
             return;
         }
 
-        var useHostDefaultEmailSettings = _multiTenancyConfig.IsEnabled && input.UseHostDefaultEmailSettings;
-
-        if (useHostDefaultEmailSettings)
-        {
-            var smtpPassword = await SettingManager.GetSettingValueForApplicationAsync(
-                EmailSettingNames.Smtp.Password
-            );
-
-            input = new TenantEmailSettingsEditDto
-            {
-                UseHostDefaultEmailSettings = true,
-                DefaultFromAddress = await SettingManager.GetSettingValueForApplicationAsync(
-                    EmailSettingNames.DefaultFromAddress
-                ),
-                DefaultFromDisplayName = await SettingManager.GetSettingValueForApplicationAsync(
-                    EmailSettingNames.DefaultFromDisplayName
-                ),
-                SmtpHost = await SettingManager.GetSettingValueForApplicationAsync(
-                    EmailSettingNames.Smtp.Host
-                ),
-                SmtpPort = await SettingManager.GetSettingValueForApplicationAsync<int>(
-                    EmailSettingNames.Smtp.Port
-                ),
-                SmtpUserName = await SettingManager.GetSettingValueForApplicationAsync(
-                    EmailSettingNames.Smtp.UserName
-                ),
-                SmtpPassword = SimpleStringCipher.Instance.Decrypt(smtpPassword),
-                SmtpDomain = await SettingManager.GetSettingValueForApplicationAsync(
-                    EmailSettingNames.Smtp.Domain
-                ),
-                SmtpEnableSsl = await SettingManager.GetSettingValueForApplicationAsync<bool>(
-                    EmailSettingNames.Smtp.EnableSsl
-                ),
-                SmtpUseAuthentication = await SettingManager.GetSettingValueForApplicationAsync<bool>(
-                    EmailSettingNames.Smtp.UseDefaultCredentials
-                )
-            };
-        }
-
+        var password = GetNewSmtpPassword(input, await GetEmailSettingsAsync());
         var tenantId = AbpSession.GetTenantId();
-        await SettingManager.ChangeSettingForTenantAsync(
-            tenantId,
-            AppSettings.Email.UseHostDefaultEmailSettings,
-            useHostDefaultEmailSettings.ToString().ToLowerInvariant()
-        );
 
         await SettingManager.ChangeSettingForTenantAsync(
             tenantId,
@@ -587,11 +551,8 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
             input.SmtpUserName
         );
 
-        await SettingManager.ChangeSettingForTenantAsync(
-            tenantId,
-            EmailSettingNames.Smtp.Password,
-            SimpleStringCipher.Instance.Encrypt(input.SmtpPassword)
-        );
+        if (password != null)
+            await SettingManager.ChangeSettingForTenantAsync(tenantId, EmailSettingNames.Smtp.Password, password);
 
         await SettingManager.ChangeSettingForTenantAsync(
             tenantId,
@@ -659,11 +620,8 @@ public class TenantSettingsAppService : SettingsAppServiceBase, ITenantSettingsA
             settings.CaptchaSettings.UseCaptchaOnResetPassword.ToString().ToLowerInvariant()
         );
 
-        await SettingManager.ChangeSettingForTenantAsync(
-            tenantId,
-            AppSettings.UserManagement.UseCaptchaOnLogin,
-            settings.CaptchaSettings.UseCaptchaOnLogin.ToString().ToLowerInvariant()
-        );
+        if (settings.CaptchaSettings.UseCaptchaOnLogin != (await LoginCaptchaMode.GetAsync(SettingManager) == "enabled"))
+            await ChangeLoginCaptcha(new CaptchaModeInput { Mode = settings.CaptchaSettings.UseCaptchaOnLogin ? "enabled" : "disabled" });
 
         await SettingManager.ChangeSettingForTenantAsync(
             tenantId,

@@ -4,6 +4,11 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CustomerBot.Models.TokenAuth
 {
+    public class LoginCaptchaInput
+    {
+        public System.Guid ClientId { get; set; }
+    }
+
     public class AuthenticateModel
     {
         [Required]
@@ -16,5 +21,11 @@ namespace CustomerBot.Models.TokenAuth
         public string Password { get; set; }
 
         public bool RememberClient { get; set; }
+
+        public System.Guid? CaptchaClientId { get; set; }
+
+        [StringLength(16)]
+        [DisableAuditing]
+        public string CaptchaCode { get; set; }
     }
 }

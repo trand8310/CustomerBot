@@ -9,6 +9,10 @@ public class AppSettingProvider : SettingProvider
     {
         return new[]
         {
+            new SettingDefinition(AppSettings.UserManagement.UseCaptchaOnLogin, "auto",
+                scopes: SettingScopes.Application | SettingScopes.Tenant,
+                isInherited: false,
+                clientVisibilityProvider: new VisibleSettingClientVisibilityProvider()),
             new SettingDefinition(AppSettingNames.UiTheme, "red", scopes: SettingScopes.Application | SettingScopes.Tenant | SettingScopes.User, clientVisibilityProvider: new VisibleSettingClientVisibilityProvider()),
 
             // UserManager reads these settings when changing a password. History is opt-in.

@@ -6,7 +6,7 @@ import { usePreferencesStore } from '../store/preferences';
 
 export function availableStartPages(router: Router) {
     return useNavigationStore(pinia).pages.filter(({ page, menu }) => {
-        if (menu === false || page === 'settings' || !router.hasRoute(page)) return false;
+        if (menu === false || page === 'settings' || page === 'system-settings' || !router.hasRoute(page)) return false;
         const permission = router.resolve({ name: page }).meta.permission;
         return !permission || permitted(String(permission));
     });

@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <localizationDictionary culture="ko">
 	<texts>
+		<text name="SystemSettings" value="시스템 설정" />
+		<text name="CaptchaRequired" value="이미지 인증 코드를 입력하세요." />
+		<text name="InvalidCaptcha" value="코드가 틀렸거나 만료되었습니다. 새 코드를 입력하세요." />
+		<text name="InvalidMailSettings" value="발신자 및 SMTP 설정을 확인하세요." />
+		<text name="MailPasswordRequired" value="최초 설정 또는 연결이나 계정 변경 시 비밀번호를 입력하세요." />
+		<text name="MailTestSubject" value="CustomerBot 테스트 메일" />
+		<text name="MailTestBody" value="메일 발송 설정이 정상입니다." />
+		<text name="MailTestFailed" value="SMTP 연결과 인증 정보를 확인하세요." />
 		<text name="HomePage" value="홈페이지" />
 		<text name="Workbench" value="워크벤치" />
 		<text name="NewUserRegisteredNotificationDefinition" value="새 사용자 등록" />

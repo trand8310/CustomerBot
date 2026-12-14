@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <localizationDictionary culture="zh-Hans">
   <texts>
+    <text name="SystemSettings" value="系统设置" />
+    <text name="CaptchaRequired" value="请输入图形验证码" />
+    <text name="InvalidCaptcha" value="验证码错误或已过期，请输入新验证码" />
+    <text name="InvalidMailSettings" value="请检查发件人和 SMTP 服务器设置" />
+    <text name="MailPasswordRequired" value="首次配置或更换 SMTP 服务器、端口、加密方式或账号时，请重新输入密码或授权码" />
+    <text name="MailTestSubject" value="CustomerBot 邮件测试" />
+    <text name="MailTestBody" value="收到此邮件说明发件服务配置成功。" />
+    <text name="MailTestFailed" value="发送失败，请检查服务器地址、端口、加密方式和认证信息" />
     <text name="HomePage" value="主页" />
     <text name="Workbench" value="工作台" />
     <text name="NewUserRegisteredNotificationDefinition" value="新用户注册" />

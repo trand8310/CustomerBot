@@ -4,7 +4,7 @@ namespace CustomerBot.Configuration.Dto;
 
 public class EmailSettingsEditDto
 {
-    //No validation is done, since we may don't want to use email system.
+    public bool HasPassword { get; set; }
 
     public string DefaultFromAddress { get; set; }
 
