@@ -4,6 +4,7 @@ using CustomerBot.Users.Dto;
 using Abp.Zero.Configuration;
 using CustomerBot.Authorization.Accounts.Dto;
 using CustomerBot.Authorization.Users;
+using CustomerBot.Notifications;
 using System.Threading.Tasks;
 
 namespace CustomerBot.Authorization.Accounts;
@@ -14,11 +15,14 @@ public class AccountAppService : CustomerBotAppServiceBase, IAccountAppService
     public const string PasswordRegex = "(?=^.{8,}$)(?=.*\\d)(?=.*[a-z])(?=.*[A-Z])(?!.*\\s)[0-9a-zA-Z!@#$%^&*()]*$";
 
     private readonly UserRegistrationManager _userRegistrationManager;
+    private readonly IAppNotifier _appNotifier;
 
     public AccountAppService(
-        UserRegistrationManager userRegistrationManager)
+        UserRegistrationManager userRegistrationManager,
+        IAppNotifier appNotifier)
     {
         _userRegistrationManager = userRegistrationManager;
+        _appNotifier = appNotifier;
     }
 
     public async Task<IsTenantAvailableOutput> IsTenantAvailable(IsTenantAvailableInput input)
@@ -57,6 +61,7 @@ public class AccountAppService : CustomerBotAppServiceBase, IAccountAppService
         );
 
         var isEmailConfirmationRequiredForLogin = await SettingManager.GetSettingValueAsync<bool>(AbpZeroSettingNames.UserManagement.IsEmailConfirmationRequiredForLogin);
+        await _appNotifier.NewUserRegisteredAsync(user);
 
         return new RegisterOutput
         {

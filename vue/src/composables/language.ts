@@ -1,5 +1,6 @@
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { api, setCookie, state } from '../api';
+import { storageKeys, writeItem } from '../api/storage';
 import { userApi } from '../api/users';
 import { i18n, loadMessages } from '../locales';
 import chinaFlag from '../locales/flags/cn.svg';
@@ -34,6 +35,8 @@ const languageFlags: Record<string, string | undefined> = {
     'famfamfam-flags kr': koreaFlag,
 };
 
+const changingLanguage = ref(false);
+
 export function useLanguageOptions() {
     const languages = computed(() => {
         const configuredLanguages: ConfiguredLanguage[] = state.config?.localization?.languages ?? [];
@@ -49,13 +52,24 @@ export function useLanguageOptions() {
         languages.value.find((language) => language.locale === normalizeLanguageName(i18n.global.locale.value))
     );
 
-    return { languages, currentLanguage };
+    async function selectLanguage(name: string) {
+        if (changingLanguage.value || name === currentLanguage.value?.name) return;
+        changingLanguage.value = true;
+        try {
+            await changeLanguage(name);
+        } catch {
+            // The API layer already displays the server error.
+        } finally {
+            changingLanguage.value = false;
+        }
+    }
+    return { languages, currentLanguage, changingLanguage, selectLanguage };
 }
 
 /**
  * Change the application language without reloading the page.
  * The ABP preference remains the source of truth for authenticated users;
- * the culture cookie also covers anonymous pages and subsequent requests.
+ * web storage and the culture cookie also cover anonymous pages and subsequent requests.
  */
 export async function changeLanguage(languageName: string): Promise<void> {
     const name = languageName.trim();
@@ -68,11 +82,12 @@ export async function changeLanguage(languageName: string): Promise<void> {
     );
 
     if (localization?.languages?.length && !available) return;
-    if (normalizeLanguageName(localization?.currentLanguage?.name) === normalizeLanguageName(name)) return;
+    if (normalizeLanguageName(i18n.global.locale.value) === normalizeLanguageName(name)) return;
 
     // Persist first. Do not change the UI if the server rejects the preference.
     if (state.session?.user) await userApi.changeLanguage(name);
 
+    writeItem(storageKeys.culture, name);
     setCookie('Abp.Localization.CultureName', name, 5 * 365 * 86400);
 
     // Reload ABP localization resources using the new culture cookie.

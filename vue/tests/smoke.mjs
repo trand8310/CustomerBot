@@ -4,11 +4,17 @@ const browser = await chromium.launch({
     headless: true,
     args: ['--no-sandbox'],
 });
-const page = await browser.newPage();
+const base = process.env.TEST_BASE_URL || 'http://localhost:8082/';
+async function chinesePage() {
+    const page = await browser.newPage();
+    await page.context().addCookies([{ url: base, name: 'Abp.Localization.CultureName', value: 'zh-CN' }]);
+    return page;
+}
+const page = await chinesePage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 try {
-    await page.goto(process.env.TEST_BASE_URL || 'http://localhost:8082/');
+    await page.goto(base);
     await page.getByPlaceholder('用户名或邮箱').fill('admin');
     await page.getByPlaceholder('密码', { exact: true }).fill('password');
     await page.getByRole('button', { name: '登录', exact: true }).click();
@@ -74,14 +80,14 @@ try {
     await tenantRow.getByRole('button', { name: '删除' }).click();
     await page.locator('.el-message-box__btns .el-button--primary').click();
     await page.getByText('删除成功').first().waitFor();
-    await page.goto((process.env.TEST_BASE_URL || 'http://localhost:8082/') + 'app/update-password');
+    await page.goto(base + 'app/update-password');
     await page.getByLabel('当前密码').fill('password');
     await page.getByLabel('新密码', { exact: true }).fill('Password2');
     await page.getByLabel('确认新密码').fill('Password2');
     await page.getByRole('button', { name: '保存' }).click();
     await page.waitForURL('**/app/home');
-    const guest = await browser.newPage();
-    await guest.goto((process.env.TEST_BASE_URL || 'http://localhost:8082/') + '?abp_tenancy_name=Default');
+    const guest = await chinesePage();
+    await guest.goto(base + '?abp_tenancy_name=Default');
     await guest.getByRole('link', { name: '注册' }).click();
     await guest.getByPlaceholder('名称').fill('New');
     await guest.getByPlaceholder('用户名', { exact: true }).fill('newuser');

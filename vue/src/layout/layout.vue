@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, watch } from 'vue';
-import { useLocalStorage, useMediaQuery } from '@vueuse/core';
+import { computed, onScopeDispose, watch, watchSyncEffect } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
+import { VxeUI } from 'vxe-table';
 import { useRoute, useRouter } from 'vue-router';
 import WorkspaceTabs from '../components/workspace-tabs/workspace-tabs.vue';
 import { useWorkspaceTabs } from '../store/workspace-tabs';
+import { accountKey, usePreferencesStore } from '../store/preferences';
+import { useThemeStore } from '../store/theme';
 import dayjs from 'dayjs';
 import { state, permitted, logout, t } from '../api';
 import { usePermissionSync } from '../composables/permission-sync';
@@ -17,6 +20,19 @@ const route = useRoute(),
     router = useRouter();
 
 usePermissionSync();
+const theme = useThemeStore();
+const root = document.documentElement;
+watchSyncEffect(() => {
+    const dark = theme.current === 'black';
+    root.dataset.theme = theme.current;
+    root.classList.toggle('dark', dark);
+    VxeUI.setTheme(dark ? 'dark' : 'light');
+});
+onScopeDispose(() => {
+    delete root.dataset.theme;
+    root.classList.remove('dark');
+    VxeUI.setTheme('light');
+});
 const workspace = useWorkspaceTabs();
 const navigation = useNavigationStore();
 const pages = computed(
@@ -31,37 +47,37 @@ const pages = computed(
         )
 );
 
-const storageKey =
-    'customerbot:workspace:v1:' +
-    JSON.stringify([
-        state.session?.tenant?.id ?? state.session?.tenant?.tenancyName ?? null,
-        state.session?.user?.id ?? state.session?.user?.userName,
-    ]);
+const preferences = usePreferencesStore();
+const storageKey = 'customerbot:workspace:v1:' + accountKey();
 workspace.visit('home', router.resolve({ name: 'home' }).fullPath);
-workspace.restore(
-    storageKey,
-    (tab) => pages.value.has(tab.name) && tab.fullPath.startsWith('/') && router.resolve(tab.fullPath).name === tab.name
-);
-const stopSaving = workspace.$subscribe(
-    () => {
-        try {
-            sessionStorage.setItem(storageKey, JSON.stringify(workspace.tabs));
-        } catch {
-            // Keep the live workspace usable when browser storage is full or disabled.
-        }
-    },
-    { flush: 'sync' }
-);
+if (preferences.restoreTabs) {
+    workspace.restore(
+        storageKey,
+        (tab) =>
+            pages.value.has(tab.name) && tab.fullPath.startsWith('/') && router.resolve(tab.fullPath).name === tab.name
+    );
+}
+function saveWorkspace(enabled: boolean) {
+    try {
+        if (enabled) {
+            const tabs = preferences.rememberListState
+                ? workspace.tabs
+                : workspace.tabs.map(({ name, fullPath }) => ({ name, fullPath }));
+            sessionStorage.setItem(storageKey, JSON.stringify(tabs));
+        } else sessionStorage.removeItem(storageKey);
+    } catch {
+        // Keep the live workspace usable when browser storage is full or disabled.
+    }
+}
+const stopSaving = watchSyncEffect(() => saveWorkspace(preferences.restoreTabs));
 onScopeDispose(() => {
     stopSaving();
     workspace.$reset();
 });
 function logoutWorkspace() {
-    try {
-        sessionStorage.removeItem(storageKey);
-    } finally {
-        logout();
-    }
+    stopSaving();
+    saveWorkspace(false);
+    logout();
 }
 
 watch(
@@ -87,25 +103,33 @@ const topbarPages = computed(() =>
 );
 
 const mobile = useMediaQuery('(max-width: 700px)');
-const desktopSidebarOpen = useLocalStorage('customerbot:sidebar:desktop-open', true);
-const mobileSidebarOpen = useLocalStorage('customerbot:sidebar:mobile-open', false);
 const sidebarOpen = computed({
-    get: () => (mobile.value ? mobileSidebarOpen.value : desktopSidebarOpen.value),
+    get: () => (mobile.value ? preferences.mobileSidebarOpen : preferences.desktopSidebarOpen),
     set: (open: boolean) => {
-        if (mobile.value) mobileSidebarOpen.value = open;
-        else desktopSidebarOpen.value = open;
+        if (mobile.value) preferences.mobileSidebarOpen = open;
+        else preferences.desktopSidebarOpen = open;
     },
 });
 
 watch(
     () => route.path,
     () => {
-        if (mobile.value) mobileSidebarOpen.value = false;
+        if (mobile.value) preferences.mobileSidebarOpen = false;
     }
 );
 </script>
 <template>
-    <div v-if="state.session?.user" class="customerbot-layout" :class="{ collapsed: !sidebarOpen }">
+    <div
+        v-if="state.session?.user"
+        class="customerbot-layout"
+        :data-density="preferences.density"
+        :class="{
+            collapsed: !sidebarOpen,
+            'header-fixed': preferences.stickyHeader,
+            'tabs-hidden': !preferences.showTabs,
+            'striped-rows': preferences.stripedRows,
+            'no-row-highlight': !preferences.highlightRow,
+        }">
         <button
             v-if="sidebarOpen"
             class="sidebar-backdrop"
@@ -124,6 +148,8 @@ watch(
             <div class="sidebar-wrapper">
                 <el-menu
                     router
+                    :key="String(preferences.singleMenu)"
+                    :unique-opened="preferences.singleMenu"
                     popper-class="sidebar-menu-popper"
                     :collapse="!mobile && !sidebarOpen"
                     :collapse-transition="false"
@@ -143,14 +169,14 @@ watch(
                 aria-label="Toggle sidebar">
                 <i class="fa-solid fa-bars" aria-hidden="true"></i>
             </el-button>
-            <NavigationBreadcrumb />
+            <NavigationBreadcrumb v-if="preferences.breadcrumbs" />
             <router-link v-for="page in topbarPages" :key="page.page" :to="{ name: page.page }">
                 {{ page.titleKey ? t(page.titleKey, page.title) : page.title }}
             </router-link>
             <span class="topbar-spacer"></span>
             <TopbarActions @logout="logoutWorkspace" />
         </header>
-        <WorkspaceTabs />
+        <WorkspaceTabs v-if="preferences.showTabs" />
         <main class="app-main">
             <div class="app-content">
                 <router-view v-slot="{ Component }">
@@ -163,28 +189,42 @@ watch(
                 </router-view>
             </div>
         </main>
-        <footer class="app-footer">
+        <footer v-if="preferences.showFooter" class="app-footer">
             <strong>Copyright © {{ new Date().getFullYear() }} CustomerBot.</strong>
             <span class="footer-version">
                 {{ t('Version', '版本') }} {{ state.session.application?.version }}
                 <template v-if="state.session.application?.releaseDate">
-                    [{{ dayjs(state.session.application.releaseDate).format('YYYYDDMM') }}]
+                    [{{ dayjs(state.session.application.releaseDate).format('YYYY-MM-DD') }}]
                 </template>
             </span>
         </footer>
-        <ChatWidget />
+        <ChatWidget :class="{ 'footer-chat': route.name === 'settings' }" />
     </div>
 </template>
 <style>
 .customerbot-layout {
     --topbar-height: 56px;
+    --tabs-height: 36px;
     --sidebar-width: 232px;
     --workspace-gutter: clamp(12px, 1.5vw, 20px);
     display: grid;
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-    grid-template-rows: var(--topbar-height) 36px 1fr auto;
+    grid-template-rows: var(--topbar-height) var(--tabs-height) 1fr auto;
     grid-template-areas: 'sidebar topbar' 'sidebar tabs' 'sidebar main' 'sidebar footer';
     min-height: 100dvh;
+}
+.customerbot-layout.tabs-hidden {
+    --tabs-height: 0px;
+}
+.header-fixed .topbar,
+.header-fixed .workspace-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+.header-fixed .workspace-tabs {
+    top: var(--topbar-height);
+    z-index: 19;
 }
 @media (min-width: 701px) {
     .customerbot-layout.collapsed {
@@ -217,8 +257,8 @@ watch(
     box-sizing: border-box;
     height: 100dvh;
     overflow: auto;
-    background: #162e50;
-    color: #b7c8d6;
+    background: var(--app-sidebar);
+    color: var(--app-sidebar-text);
 }
 .sidebar-brand {
     display: flex;
@@ -250,7 +290,7 @@ watch(
     width: 30px;
     height: 30px;
     flex: 0 0 30px;
-    background: #3977d4;
+    background: var(--app-brand);
     color: #fff;
     border-radius: 8px;
     font-size: 13px;
@@ -271,8 +311,8 @@ watch(
 }
 .app-sidebar .el-menu {
     --el-menu-bg-color: transparent;
-    --el-menu-text-color: #b7c8d6;
-    --el-menu-hover-bg-color: #223e62;
+    --el-menu-text-color: var(--app-sidebar-text);
+    --el-menu-hover-bg-color: var(--app-sidebar-hover);
     --el-menu-active-color: #fff;
     --el-menu-item-font-size: 14px;
 }
@@ -313,7 +353,7 @@ watch(
     padding: 5px;
 }
 .app-sidebar .el-menu-item.is-active {
-    background: #24599e;
+    background: var(--app-sidebar-active);
     font-weight: 500;
 }
 .app-sidebar .el-sub-menu .el-menu-item.is-active::after {
@@ -323,7 +363,7 @@ watch(
     height: 5px;
     margin-inline-start: auto;
     border-radius: 50%;
-    background: #c3ddff;
+    background: #ffffffcb;
 }
 .app-sidebar .el-sub-menu .el-menu-item.is-active .menu-label {
     margin-inline-end: 8px;
@@ -371,7 +411,9 @@ watch(
 .app-footer {
     grid-area: footer;
     padding: 14px var(--workspace-gutter);
+    padding-right: 148px;
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
@@ -380,6 +422,15 @@ watch(
 }
 .app-footer strong {
     font-weight: 500;
+}
+/* Keep the launcher clear of the switches at the right edge of the settings page. */
+.customerbot-layout .footer-chat {
+    grid-area: footer;
+    position: relative;
+    inset: auto;
+    align-self: center;
+    justify-self: right;
+    margin: 0 var(--workspace-gutter) 12px;
 }
 .sidebar-backdrop {
     display: none;

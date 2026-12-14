@@ -9,7 +9,6 @@ using Abp.Authorization;
 using Abp.Authorization.Users;
 using Abp.BackgroundJobs;
 using Abp.Collections.Extensions;
-using Abp.Configuration;
 using Abp.Domain.Repositories;
 using Abp.Domain.Uow;
 using Abp.Linq;
@@ -29,9 +28,8 @@ namespace CustomerBot.Notifications;
 [AbpAuthorize]
 public class NotificationAppService : CustomerBotAppServiceBase, INotificationAppService
 {
-    private readonly INotificationDefinitionManager _notificationDefinitionManager;
+    private readonly INotificationPreferencesAppService _preferences;
     private readonly IUserNotificationManager _userNotificationManager;
-    private readonly INotificationSubscriptionManager _notificationSubscriptionManager;
     private readonly IRepository<User, long> _userRepository;
     private readonly IRepository<OrganizationUnit, long> _organizationUnitRepository;
     private readonly IAppNotifier _appNotifier;
@@ -45,9 +43,8 @@ public class NotificationAppService : CustomerBotAppServiceBase, INotificationAp
     public IAsyncQueryableExecuter AsyncQueryableExecuter { get; set; }
 
     public NotificationAppService(
-        INotificationDefinitionManager notificationDefinitionManager,
+        INotificationPreferencesAppService preferences,
         IUserNotificationManager userNotificationManager,
-        INotificationSubscriptionManager notificationSubscriptionManager,
         IRepository<User, long> userRepository,
         IRepository<OrganizationUnit, long> organizationUnitRepository,
         IAppNotifier appNotifier,
@@ -58,9 +55,8 @@ public class NotificationAppService : CustomerBotAppServiceBase, INotificationAp
         IRepository<NotificationInfo, Guid> notificationRepository,
         IRepository<TenantNotificationInfo, Guid> tenantNotificationRepository)
     {
-        _notificationDefinitionManager = notificationDefinitionManager;
+        _preferences = preferences;
         _userNotificationManager = userNotificationManager;
-        _notificationSubscriptionManager = notificationSubscriptionManager;
         _userRepository = userRepository;
         _organizationUnitRepository = organizationUnitRepository;
         _appNotifier = appNotifier;
@@ -167,50 +163,9 @@ public class NotificationAppService : CustomerBotAppServiceBase, INotificationAp
         return new SetNotificationAsReadOutput(true);
     }
 
-    public async Task<GetNotificationSettingsOutput> GetNotificationSettings()
-    {
-        var output = new GetNotificationSettingsOutput();
+    public Task<GetNotificationSettingsOutput> GetNotificationSettings() => _preferences.GetSettings();
 
-        output.ReceiveNotifications =
-            await SettingManager.GetSettingValueAsync<bool>(NotificationSettingNames.ReceiveNotifications);
-
-        //Get general notifications, not entity related notifications.
-        var notificationDefinitions =
-            (await _notificationDefinitionManager.GetAllAvailableAsync(AbpSession.ToUserIdentifier())).Where(nd =>
-                nd.EntityType == null);
-
-        output.Notifications =
-            ObjectMapper.Map<List<NotificationSubscriptionWithDisplayNameDto>>(notificationDefinitions);
-
-        var subscribedNotifications = (await _notificationSubscriptionManager
-                .GetSubscribedNotificationsAsync(AbpSession.ToUserIdentifier()))
-            .Select(ns => ns.NotificationName)
-            .ToList();
-
-        output.Notifications.ForEach(n => n.IsSubscribed = subscribedNotifications.Contains(n.Name));
-
-        return output;
-    }
-
-    public async Task UpdateNotificationSettings(UpdateNotificationSettingsInput input)
-    {
-        await SettingManager.ChangeSettingForUserAsync(AbpSession.ToUserIdentifier(),
-            NotificationSettingNames.ReceiveNotifications, input.ReceiveNotifications.ToString());
-
-        foreach (var notification in input.Notifications)
-        {
-            if (notification.IsSubscribed)
-            {
-                await _notificationSubscriptionManager.SubscribeAsync(AbpSession.ToUserIdentifier(),
-                    notification.Name);
-            }
-            else
-            {
-                await _notificationSubscriptionManager.UnsubscribeAsync(AbpSession.ToUserIdentifier(),
-                    notification.Name);
-            }
-        }
-    }
+    public Task UpdateNotificationSettings(UpdateNotificationSettingsInput input) => _preferences.SaveSettings(input);
 
     public async Task DeleteNotification(EntityDto<Guid> input)
     {

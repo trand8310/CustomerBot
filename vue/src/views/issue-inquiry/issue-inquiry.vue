@@ -9,14 +9,18 @@ import { getProducts, getSuppliers } from '../../api/catalog';
 import type { Product, Supplier } from '../../api/procurement';
 import { purchaseInquiries, type Attachment, type InquiryDraft } from '../../api/procurement-workflow';
 import { encodeProcurementFiles, selectProcurementFiles } from '../../composables/procurement-files';
+import { useBusinessPreferencesStore } from '../../store/business-preferences';
 import ProcurementPanel from '../../components/procurement-panel/procurement-panel.vue';
 const router = useRouter();
 const route = useRoute();
+const business = useBusinessPreferencesStore();
 const isEdit = route.name === 'edit-inquiry';
-const editId = computed(() =>
-    isEdit && route.name === 'edit-inquiry' ? Number(route.query.id) || undefined : undefined
-);
 const editVersion = ref<string>();
+const editId = computed<number | undefined>((previous) => {
+    if (isEdit && route.name === 'edit-inquiry') return Number(route.query.id) || undefined;
+    // Keep a loaded draft in its workspace tab until the user cancels or saves.
+    return editVersion.value ? previous : undefined;
+});
 const editLoading = ref(false);
 const editError = ref('');
 const retainedFiles = ref<Attachment[]>([]);
@@ -75,16 +79,19 @@ const newLine = () => ({
     delivery: '',
     supplierIds: [] as string[],
 });
-const blank = () => ({
-    title: '',
-    closesAt: '',
-    sealedBids: false,
-    requiresInvoice: false,
-    deliveryAddress: '',
-    notes: '',
-    supplierIds: [] as string[],
-    lines: [newLine()],
-});
+function blank() {
+    const defaults = isEdit ? undefined : business.defaults;
+    return {
+        title: '',
+        closesAt: defaults?.deadlineDays ? dayjs().add(defaults.deadlineDays, 'day').format('YYYY-MM-DDTHH:mm:ss') : '',
+        sealedBids: defaults?.sealedBids ?? false,
+        requiresInvoice: defaults?.requiresInvoice ?? false,
+        deliveryAddress: defaults?.deliveryAddress ?? '',
+        notes: defaults?.inquiryNotes ?? '',
+        supplierIds: [] as string[],
+        lines: [newLine()],
+    };
+}
 const draft = reactive(blank());
 const products = ref<Product[]>([]);
 const suppliers = ref<Supplier[]>([]);
@@ -115,6 +122,10 @@ watch(
     },
     { immediate: true }
 );
+async function leaveInquiry() {
+    const query = isEdit ? { id: editId.value } : {};
+    if (!(await router.push({ name: 'purchase-inquiries', query }))) editVersion.value = undefined;
+}
 async function submit() {
     if (loading.value || loadFailed.value || saving.value || (isEdit && !editVersion.value)) return;
     if (
@@ -137,6 +148,7 @@ async function submit() {
         return;
     }
     saving.value = true;
+    const request = editRequest;
     try {
         const draftInput: InquiryDraft = {
             title: draft.title.trim(),
@@ -157,15 +169,18 @@ async function submit() {
                 throw error;
             }),
         };
-        const inquiry =
-            isEdit && editId.value && editVersion.value
-                ? await purchaseInquiries.update({
-                      ...draftInput,
-                      id: editId.value,
-                      version: editVersion.value,
-                      retainAttachmentIds: retainedFiles.value.map((file) => file.id),
-                  })
-                : await purchaseInquiries.create(draftInput);
+        // Another record can be opened while attachments are encoded or the save is pending.
+        if (request !== editRequest || (isEdit && (!editId.value || !editVersion.value))) return;
+        const inquiry = isEdit
+            ? await purchaseInquiries.update({
+                  ...draftInput,
+                  id: editId.value,
+                  version: editVersion.value,
+                  retainAttachmentIds: retainedFiles.value.map((file) => file.id),
+              })
+            : await purchaseInquiries.create(draftInput);
+        if (request !== editRequest) return;
+        editVersion.value = undefined;
         Object.assign(draft, blank());
         files.value = [];
         retainedFiles.value = [];
@@ -190,7 +205,7 @@ async function submit() {
             </div>
         </template>
         <template #actions>
-            <el-button @click="router.push({ name: 'purchase-inquiries', query: isEdit ? { id: editId } : {} })">
+            <el-button @click="leaveInquiry">
                 <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
                 {{ t(isEdit ? 'BackToInquiry' : 'BackToList') }}
             </el-button>
@@ -376,7 +391,7 @@ async function submit() {
             </section>
             <div class="form-actions">
                 <span>{{ t('InquiryPublicationHint') }}</span>
-                <el-button @click="router.push({ name: 'purchase-inquiries', query: isEdit ? { id: editId } : {} })">
+                <el-button @click="leaveInquiry">
                     {{ t('Cancel') }}
                 </el-button>
                 <el-button
@@ -430,8 +445,8 @@ async function submit() {
     flex: none;
     place-items: center;
     border-radius: 8px;
-    background: #eaf1fd;
-    color: #3262ad;
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
     font-size: 12px;
     font-weight: 700;
 }
@@ -458,12 +473,12 @@ async function submit() {
 }
 .required::after {
     content: ' *';
-    color: #d35151;
+    color: var(--el-color-danger);
 }
 .invoice-field .el-checkbox {
     min-height: 40px;
     padding: 0 12px;
-    border: 1px solid #d5deea;
+    border: 1px solid var(--md-outline-variant);
     border-radius: 7px;
     margin: 0;
 }
@@ -473,15 +488,15 @@ async function submit() {
     gap: 12px;
     min-height: 68px;
     padding: 10px 14px;
-    border: 1px dashed #9bb6db;
+    border: 1px dashed var(--el-color-primary-light-5);
     border-radius: 8px;
-    background: #f7faff;
-    color: #3062a6;
+    background: var(--app-canvas);
+    color: var(--app-accent);
     cursor: pointer;
 }
 .upload-zone:hover {
     border-color: var(--app-accent);
-    background: #eef5ff;
+    background: var(--el-color-primary-light-9);
 }
 .upload-zone > i {
     font-size: 20px;
@@ -510,7 +525,7 @@ async function submit() {
     min-width: 0;
     padding: 4px 8px;
     border-radius: 5px;
-    background: #f3f6fa;
+    background: var(--app-canvas);
     font-size: 12px;
 }
 .file-item :deep(.attachment-file) {
@@ -541,9 +556,9 @@ async function submit() {
 }
 .line-entry {
     padding: 16px 18px;
-    border: 1px solid #dce4ef;
+    border: 1px solid var(--app-border);
     border-radius: 9px;
-    background: #fbfcfe;
+    background: color-mix(in srgb, var(--app-canvas) 45%, var(--app-surface));
     margin-bottom: 10px;
 }
 .line-heading {
@@ -553,7 +568,7 @@ async function submit() {
     margin-bottom: 16px;
 }
 .line-heading strong {
-    color: #28466d;
+    color: var(--app-text);
     font-size: 13px;
 }
 .line-heading :deep(.el-button) {
@@ -588,10 +603,10 @@ async function submit() {
     width: 100%;
     height: 42px;
     margin-top: 2px;
-    border: 1px dashed #9eb4d1;
+    border: 1px dashed var(--el-color-primary-light-5);
     border-radius: 7px;
-    background: #f8fbff;
-    color: #2b5d9d;
+    background: var(--app-canvas);
+    color: var(--app-accent);
 }
 .add-line i {
     margin-inline-end: 8px;

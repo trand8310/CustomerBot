@@ -28,34 +28,16 @@ public class AppNotifier : CustomerBotDomainServiceBase, IAppNotifier
         );
     }
 
-    public async Task NewUserRegisteredAsync(User user)
-    {
-        var notificationData = new LocalizableMessageNotificationData(
-            new LocalizableString(
-                "NewUserRegisteredNotificationMessage",
-                CustomerBotConsts.LocalizationSourceName
-            )
-        );
+    public Task NewUserRegisteredAsync(User user) =>
+        _notificationPublisher.PublishAsync(AppNotificationNames.NewUserRegistered,
+            RegistrationTitle(AppNotificationProvider.NewUserRegisteredTitle), tenantIds: [user.TenantId]);
 
-        notificationData["userName"] = user.UserName;
-        notificationData["emailAddress"] = user.EmailAddress;
+    public Task NewTenantRegisteredAsync(Tenant tenant) =>
+        _notificationPublisher.PublishAsync(AppNotificationNames.NewTenantRegistered,
+            RegistrationTitle(AppNotificationProvider.NewTenantRegisteredTitle), tenantIds: [null]);
 
-        await _notificationPublisher.PublishAsync(AppNotificationNames.NewUserRegistered, notificationData,
-            tenantIds: new[] { user.TenantId });
-    }
-
-    public async Task NewTenantRegisteredAsync(Tenant tenant)
-    {
-        var notificationData = new LocalizableMessageNotificationData(
-            new LocalizableString(
-                "NewTenantRegisteredNotificationMessage",
-                CustomerBotConsts.LocalizationSourceName
-            )
-        );
-
-        notificationData["tenancyName"] = tenant.TenancyName;
-        await _notificationPublisher.PublishAsync(AppNotificationNames.NewTenantRegistered, notificationData);
-    }
+    private static LocalizableMessageNotificationData RegistrationTitle(string key) =>
+        new(new LocalizableString(key, CustomerBotConsts.LocalizationSourceName));
 
     public async Task GdprDataPrepared(UserIdentifier user, Guid binaryObjectId)
     {

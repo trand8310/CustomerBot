@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { state, permitted } from '../api';
+import { startPage } from './start-page';
 
 const notFound = () => import('../views/errors/not-found.vue');
 const router = createRouter({
@@ -33,7 +34,7 @@ router.beforeEach((to) => {
     if (!state.config) return true;
     if (to.matched.some((record) => record.name === 'app') && !state.session?.user)
         return { name: 'login', query: { redirect: to.fullPath } };
-    if (to.name === 'app' && router.hasRoute('home')) return { name: 'home', query: to.query, hash: to.hash };
+    if (to.name === 'app' && router.hasRoute('home')) return { name: startPage(router), query: to.query, hash: to.hash };
     if (to.meta.permission && !permitted(String(to.meta.permission))) return { name: 'home' };
     if ((to.name === 'login' || to.name === 'register') && state.session?.user && !to.query.account)
         return { name: 'app' };

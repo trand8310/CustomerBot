@@ -13,7 +13,7 @@
 <style scoped>
 .procurement-panel {
     min-width: 0;
-    background: #fff;
+    background: var(--app-surface);
     border: 1px solid var(--app-border);
     border-radius: 16px;
     box-shadow: 0 2px 8px #1831520d;
@@ -56,7 +56,7 @@ header {
     justify-content: flex-end;
     min-width: 0;
     gap: 7px;
-    color: #364b65;
+    color: var(--app-text);
     font-size: 13px;
     font-weight: 550;
 }

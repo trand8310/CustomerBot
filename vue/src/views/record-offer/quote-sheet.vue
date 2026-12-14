@@ -5,6 +5,7 @@ import { t } from '../../api';
 import { money } from '../../api/procurement';
 import { supplierQuotes, type Inquiry, type InquiryLine, type QuoteDraft } from '../../api/procurement-workflow';
 import { createQuoteLineDraft, type QuoteLineDraft } from './quote-line-draft';
+import { useBusinessPreferencesStore } from '../../store/business-preferences';
 import InquiryRequirements from './inquiry-requirements.vue';
 import RecordOffer from './record-offer.vue';
 
@@ -13,9 +14,10 @@ const emit = defineEmits<{ submitted: [] }>();
 const selected = ref(props.lines.map((line) => line.id));
 const expanded = ref<number>();
 const draftsById = reactive(new Map<number, QuoteLineDraft>());
+const business = useBusinessPreferencesStore();
 watchEffect(() => {
     for (const line of props.lines) {
-        if (!draftsById.has(line.id)) draftsById.set(line.id, createQuoteLineDraft(line));
+        if (!draftsById.has(line.id)) draftsById.set(line.id, createQuoteLineDraft(line, business.defaults));
     }
 });
 const rows = computed(() => props.lines.map((line) => ({ line, draft: draftsById.get(line.id)! })));

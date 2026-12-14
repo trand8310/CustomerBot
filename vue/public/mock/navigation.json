@@ -188,6 +188,14 @@
     },
     {
         "type": "page",
+        "page": "settings",
+        "path": "settings",
+        "titleKey": "PersonalSettings",
+        "title": "个人设置",
+        "icon": "fa-gear"
+    },
+    {
+        "type": "page",
         "page": "update-password",
         "path": "update-password",
         "titleKey": "UpdatePassword",

@@ -3,6 +3,9 @@
 	<texts>
 		<text name="HomePage" value="首頁" />
 		<text name="Workbench" value="工作台" />
+		<text name="NewUserRegisteredNotificationDefinition" value="新使用者註冊" />
+		<text name="NewTenantRegisteredNotificationDefinition" value="新租戶註冊" />
+		<text name="InvalidNotificationSubscription" value="通知選項無效或已無法使用，請重新整理頁面後再試。" />
 		<text name="About" value="關於我們" />
 		<text name="WelcomeMessage" value="歡迎使用 CustomerBot!" />
 		<text name="FormIsNotValidMessage" value="部分輸入資訊不符合要求，請檢查並修正。" />

@@ -3,9 +3,38 @@
  * Backend translations always take precedence. Placeholders use ABP's {0}, {1} style.
  * To support another language, add a dictionary keyed by its two-letter code.
  */
+import { settingsMessages } from './settings';
+import { businessMessages } from './business-settings';
+
 export type MessageDictionary = Record<string, string>;
 
 const en: MessageDictionary = {
+    PersonalSettings: 'Personal settings',
+    InterfaceTheme: 'Interface theme',
+    SwitchTheme: 'Switch theme',
+    ThemeSynced: 'Theme synced to your account',
+    ThemeLocal: 'Theme saved in this browser',
+    ThemeBlue: 'Classic blue',
+    ThemeTeal: 'Turquoise',
+    ThemePurple: 'Iris purple',
+    ThemeAmber: 'Amber orange',
+    ThemeRed: 'Vermilion',
+    ThemeBlack: 'Midnight black',
+    WorkspacePreferences: 'Workspace',
+    ExpandDesktopSidebar: 'Expand sidebar on desktop',
+    DesktopSidebarHint: 'Stays in sync with the menu button in the top bar.',
+    RestoreWorkspaceTabs: 'Restore tabs on refresh',
+    RestoreWorkspaceHint: 'Keep the workspace tabs open in this window.',
+    DefaultPageSize: 'Default rows per page',
+    PageSizeHint: 'Applies to newly opened lists.',
+    RowsPerPage: '{0} per page',
+    GeneralSettings: 'General settings',
+    InterfaceLanguage: 'Interface language',
+    PopupNotifications: 'In-app pop-up notifications',
+    PopupNotificationsHint: 'You can still view messages in the notification center when pop-ups are off.',
+    LoginPassword: 'Login password',
+    SavingPreferences: 'Saving…',
+    SettingsAutoSave: 'Changes are saved automatically',
     ChatFriendBlocked: 'Blocked',
     ChatFriendPendingOutgoing: 'Awaiting approval',
     ChatFriendPendingIncoming: 'Wants to add you as a friend',
@@ -527,6 +556,32 @@ const en: MessageDictionary = {
 };
 
 const zh: MessageDictionary = {
+    PersonalSettings: '个人设置',
+    InterfaceTheme: '界面主题',
+    SwitchTheme: '切换主题',
+    ThemeSynced: '主题随账号同步',
+    ThemeLocal: '主题保存在此浏览器',
+    ThemeBlue: '经典蓝',
+    ThemeTeal: '松石青',
+    ThemePurple: '鸢尾紫',
+    ThemeAmber: '琥珀橙',
+    ThemeRed: '朱砂红',
+    ThemeBlack: '午夜黑',
+    WorkspacePreferences: '工作区偏好',
+    ExpandDesktopSidebar: '展开桌面侧栏',
+    DesktopSidebarHint: '与顶部菜单按钮同步',
+    RestoreWorkspaceTabs: '刷新后恢复标签页',
+    RestoreWorkspaceHint: '保留当前窗口中打开的工作区标签页',
+    DefaultPageSize: '默认每页条数',
+    PageSizeHint: '适用于新打开的列表',
+    RowsPerPage: '每页 {0} 条',
+    GeneralSettings: '通用设置',
+    InterfaceLanguage: '界面语言',
+    PopupNotifications: '站内通知弹窗',
+    PopupNotificationsHint: '关闭后仍可在通知中心查看消息',
+    LoginPassword: '登录密码',
+    SavingPreferences: '正在保存…',
+    SettingsAutoSave: '更改后自动保存',
     ChatFriendBlocked: '已屏蔽',
     ChatFriendPendingOutgoing: '等待对方同意',
     ChatFriendPendingIncoming: '请求添加你为好友',
@@ -1046,7 +1101,13 @@ const zh: MessageDictionary = {
     SetPasswordAndActivate: '设置密码并激活',
 };
 
-export const builtInMessages: Record<string, MessageDictionary> = { en, zh };
+function withPreferences(language: string, messages: MessageDictionary): MessageDictionary {
+    return { ...messages, ...settingsMessages[language], ...businessMessages[language] };
+}
+export const builtInMessages: Record<string, MessageDictionary> = {
+    en: withPreferences('en', en),
+    zh: withPreferences('zh', zh),
+};
 
 // Load additional language dictionaries only when the corresponding language is selected.
 const languageLoaders: Record<string, () => Promise<{ default: MessageDictionary }>> = {
@@ -1059,5 +1120,5 @@ export async function loadBuiltInMessages(language?: string): Promise<MessageDic
     if (!language) return builtInMessages.en;
     if (builtInMessages[language]) return builtInMessages[language];
     const loader = languageLoaders[language];
-    return loader ? (await loader()).default : builtInMessages.en;
+    return loader ? withPreferences(language, (await loader()).default) : builtInMessages.en;
 }

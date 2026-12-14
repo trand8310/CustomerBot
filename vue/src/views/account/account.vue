@@ -7,7 +7,7 @@ import { initializeNavigation } from '../../router/navigation';
 import { accountApi } from '../../api/account';
 import { saveToken } from '../../api/auth';
 import { useValidation } from '../../composables/validation';
-import { changeLanguage, useLanguageOptions } from '../../composables/language';
+import { useLanguageOptions } from '../../composables/language';
 import { startNotifications } from '../../services/notifications';
 import ChangeTenantDialog from './change-tenant-dialog.vue';
 
@@ -20,21 +20,7 @@ const route = useRoute(),
     form = ref<any>({ userNameOrEmailAddress: route.query.account ?? '' });
 
 const { rules, requiredRule } = useValidation(form);
-const changingLanguage = ref(false);
-const { languages, currentLanguage } = useLanguageOptions();
-
-async function selectLanguage(name: string) {
-    if (changingLanguage.value || name === currentLanguage.value?.name) return;
-
-    changingLanguage.value = true;
-    try {
-        await changeLanguage(name);
-    } catch {
-        // The API layer already displays the server error.
-    } finally {
-        changingLanguage.value = false;
-    }
-}
+const { languages, currentLanguage, changingLanguage, selectLanguage } = useLanguageOptions();
 
 watch(
     () => route.path,
@@ -56,17 +42,19 @@ async function login() {
         saveToken(r, !!form.value.rememberMe);
         setCookie('Abp.AuthToken', r.accessToken, age);
         setCookie('enc_auth_token', r.encryptedAccessToken, age);
+        const switchingAccount = !!state.session?.user;
         await initialize();
-        if (hasSupplierRole()) {
-            location.replace(router.resolve('/app/supplier-inquiries').href);
-            return;
-        }
-        await initializeNavigation();
-        startNotifications();
         const redirect =
             typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/app/')
                 ? route.query.redirect
                 : { name: 'app' };
+        if (switchingAccount || hasSupplierRole()) {
+            // Rebuild the role-specific menu and notification connection for this account.
+            location.replace(router.resolve(redirect).href);
+            return;
+        }
+        await initializeNavigation();
+        startNotifications();
         await router.push(redirect);
     } finally {
         busy.value = false;

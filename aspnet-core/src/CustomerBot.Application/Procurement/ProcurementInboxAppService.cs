@@ -7,6 +7,7 @@ using Abp.Authorization;
 using Abp.Notifications;
 using Abp.Runtime.Session;
 using Abp.UI;
+using CustomerBot.Notifications;
 
 namespace CustomerBot.Procurement;
 
@@ -28,7 +29,12 @@ public class ProcurementInboxAppService : CustomerBotAppServiceBase
             Items = items.Select(item => new InboxItemDto
             {
                 Id = item.Id, State = item.State.ToString(), At = item.Notification.CreationTime,
-                Message = item.Notification.Data is MessageNotificationData message ? message.Message : "通知",
+                Message = item.Notification.NotificationName switch
+                {
+                    AppNotificationNames.NewUserRegistered => L(AppNotificationProvider.NewUserRegisteredTitle),
+                    AppNotificationNames.NewTenantRegistered => L(AppNotificationProvider.NewTenantRegisteredTitle),
+                    _ => item.Notification.Data is MessageNotificationData message ? message.Message : "通知"
+                },
                 Path = item.Notification.Data?.Properties?.TryGetValue("Path", out var path) == true ? path?.ToString() : null
             }).ToList()
         };

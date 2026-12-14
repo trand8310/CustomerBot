@@ -45,6 +45,7 @@ const pages = {
     users: { component: () => import('../views/users/users.vue'), permission: 'Pages.Administration.Users' },
     roles: { component: () => import('../views/roles/roles.vue'), permission: 'Pages.Administration.Roles' },
     tenants: { component: () => import('../views/tenants/tenants.vue'), permission: 'Pages.Tenants' },
+    settings: { component: () => import('../views/settings/settings.vue') },
     'update-password': { component: () => import('../views/change-password/change-password.vue') },
 } as const;
 

@@ -23,9 +23,30 @@ $env:VITE_API_BASE_URL='http://localhost:5100/api'
 npm run dev -- --port 8082
 # In a third terminal (set BROWSER_PATH if Edge is installed elsewhere):
 node tests/smoke.mjs
+node tests/settings.mjs
 ```
 
 The stand-in does not implement SignalR or prove real authentication, permission enforcement, database behavior, or every validation rule. Its assumptions are documented in `postman/simulations/customerbot.context.yaml`.
+
+## Personal settings
+
+Buyers and suppliers can open `/app/settings` from the sidebar or account menu. Each section has its own URL, for example `/app/settings?section=tables`. The workspace keeps a single settings tab. Browser history, reload and links retain the current section. An unknown or inaccessible section opens Appearance.
+
+| Section | Controls |
+| --- | --- |
+| `appearance` | Six palettes, automatic dark appearance, language, top bar palette shortcut and fullscreen when supported. The palette list lives in `src/store/theme.ts` and colors in `src/styles/palettes.css`. |
+| `workspace` | Authorized start page, sidebar, menu behavior, fixed header, breadcrumbs, tab bar, tab restoration, footer, charts and workflow guide. Explicit links take precedence over the start page. |
+| `tables` | Page size for new management and procurement lists, filter and sort restoration for management and catalog lists, row spacing, alternate rows and selection highlighting. Saved list state takes precedence over the default size. |
+| `business` | Visible to users who can create inquiries, products, suppliers or quotes. Defaults prefill new forms. Deadline and validity days accept 0–3650 with 0 leaving the date blank. |
+| `notifications` | Account subscriptions, inbox badge, pop-ups and duration, browser notifications and message previews. The browser can require permission for desktop notifications. |
+| `chat` | Send shortcut, contact order, unread badge, image loading and time separators. |
+| `account` | Account details, optional Gravatar and password change. Passwords require explicit submission. The existing `/app/update-password` route stays available. |
+
+Deploy the Vue app and ASP.NET services together. `NotificationPreferences/GetSettings` lists available subscriptions. `NotificationPreferences/SaveSettings` accepts partial updates. `Session/ChangeGravatarPreference` checks the organization policy and permits opting out. Language and password use the existing account services.
+
+The account theme uses `App.UiTheme` and `Configuration/ChangeUiTheme`. The server default is red. A failed save restores the previous palette. Unknown theme IDs display classic blue. Older installations without the setting use browser storage.
+
+Browser preferences and business defaults are scoped by tenant and user, except for the existing device-wide sidebar settings. Tab snapshots belong to the current browser tab. Disabling restoration deletes its saved snapshot and keeps open pages intact. Fullscreen lasts for the current document. Application and tenant policies remain administrator-controlled.
 
 ## Source structure
 

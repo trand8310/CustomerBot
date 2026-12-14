@@ -37,10 +37,16 @@ http.createServer(async (req, res) => {
     };
     if (req.method === 'OPTIONS') return send(200, {});
     const ok = (x) => send(200, wrap(x));
+    const supplierToken = 'mock.' + Buffer.from(JSON.stringify({ role: 'Supplier' })).toString('base64url') + '.mock';
+    const isSupplier = req.headers.authorization === 'Bearer ' + supplierToken;
+    const identity = `${req.headers['abp.tenantid'] || 'host'}.${isSupplier ? 2 : 1}`;
+    const themeKey = 'customerbot.theme.' + identity;
+    const gravatarKey = 'customerbot.gravatar.' + identity;
     if (url.pathname === '/AbpUserConfiguration/GetAll')
         return ok({
+            setting: { values: { 'App.UiTheme': (req.headers.authorization && (await pm.state.get(themeKey))) || 'red' } },
             auth: {
-                grantedPermissions: {
+                grantedPermissions: isSupplier ? {} : {
                     'Pages.Administration.Users': true,
                     'Pages.Administration.Roles': true,
                     'Pages.Tenants': true,
@@ -62,8 +68,13 @@ http.createServer(async (req, res) => {
                 currentLanguage: { name: currentCulture },
             },
         });
-    const supplierToken = 'mock.' + Buffer.from(JSON.stringify({ role: 'Supplier' })).toString('base64url') + '.mock';
-    const isSupplier = req.headers.authorization === 'Bearer ' + supplierToken;
+    if (url.pathname === '/api/services/app/Configuration/ChangeUiTheme' && req.method === 'POST') {
+        if (!req.headers.authorization) return send(401, { success: false });
+        if (typeof body.theme !== 'string' || !body.theme.trim() || body.theme.length > 32)
+            return send(400, { success: false, error: { message: 'Invalid theme.' } });
+        await pm.state.set(themeKey, body.theme);
+        return ok(null);
+    }
     if (url.pathname === '/api/TokenAuth/Authenticate')
         return ok({
             accessToken: body.userNameOrEmailAddress === 'procurement-supplier' ? supplierToken : 'test-token',
@@ -74,12 +85,42 @@ http.createServer(async (req, res) => {
         return ok({
             application: { version: 'test' },
             user: isSupplier
-                ? { id: 2, userName: 'procurement-supplier', name: 'Demo Supplier' }
+                ? { id: 2, userName: 'procurement-supplier', name: 'Demo Supplier', emailAddress: 'supplier@example.com', allowGravatar: false, useGravatar: false }
                 : req.headers.authorization
-                  ? { id: 1, userName: 'admin', name: 'Admin User' }
+                  ? { id: 1, userName: 'admin', name: 'Admin User', emailAddress: 'admin@example.com', allowGravatar: true, useGravatar: !!(await pm.state.get(gravatarKey)) }
                   : null,
             tenant: req.headers['abp.tenantid'] ? { id: 1, tenancyName: 'Default', name: 'Default' } : null,
         });
+    if (url.pathname === '/api/services/app/Session/ChangeGravatarPreference' && req.method === 'POST') {
+        if (!req.headers.authorization) return send(401, { success: false });
+        if (typeof body.useGravatar !== 'boolean' || (isSupplier && body.useGravatar))
+            return send(400, { success: false, error: { message: 'Invalid avatar preference.' } });
+        await pm.state.set(gravatarKey, body.useGravatar);
+        return ok(null);
+    }
+    if (url.pathname.startsWith('/api/services/app/NotificationPreferences/')) {
+        if (!req.headers.authorization) return send(401, { success: false });
+        const key = 'customerbot.notifications.' + identity;
+        const names = isSupplier ? [] : ['App.NewUserRegistered', 'App.NewTenantRegistered'];
+        const settings = (await pm.state.get(key)) || {
+            receiveNotifications: true,
+            notifications: names.map((name) => ({ name, displayName: name, description: null, isSubscribed: false })),
+        };
+        if (url.pathname.endsWith('/GetSettings') && req.method === 'GET') return ok(settings);
+        if (url.pathname.endsWith('/SaveSettings') && req.method === 'POST') {
+            const changes = body.notifications ?? [];
+            const allowed = new Set(names);
+            if ((body.receiveNotifications != null && typeof body.receiveNotifications !== 'boolean') ||
+                !Array.isArray(changes) || changes.some((item) => typeof item?.isSubscribed !== 'boolean' || !allowed.delete(item.name)))
+                return send(400, { success: false, error: { message: 'Invalid subscription.' } });
+            settings.receiveNotifications = body.receiveNotifications ?? settings.receiveNotifications;
+            for (const item of changes)
+                settings.notifications.find((entry) => entry.name === item.name).isSubscribed = item.isSubscribed;
+            await pm.state.set(key, settings);
+            return ok(null);
+        }
+        return send(404, { success: false });
+    }
     if (url.pathname === '/api/services/app/Account/IsTenantAvailable')
         return ok(body.tenancyName === 'Default' ? { state: 1, tenantId: 1 } : { state: 3 });
     if (url.pathname === '/api/services/app/Account/ChangePassword' && req.method === 'POST') {
@@ -99,6 +140,8 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/services/app/SupplierMember/GetMyAccess')
         return ok(isSupplier ? { supplierId: 1, supplierName: '演示厂商', isManager: false, canQuote: true } : null);
+    if (url.pathname === '/api/services/app/Chat/GetUserChatFriendsWithSettings')
+        return ok({ friends: [], currentUserProfilePictureContent: null, serverTime: new Date().toISOString() });
     if (url.pathname === '/api/services/app/ProcurementInbox/GetRecent')
         return ok({ unread: 0, items: [] });
     if (url.pathname.startsWith('/api/services/app/ProcurementInbox/Mark')) return ok(null);

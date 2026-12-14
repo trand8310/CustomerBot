@@ -12,6 +12,7 @@ using CustomerBot.Authorization.Roles;
 using CustomerBot.Authorization.Users;
 using CustomerBot.Editions;
 using CustomerBot.MultiTenancy.Dto;
+using CustomerBot.Notifications;
 using Microsoft.AspNetCore.Identity;
 using System.Linq;
 using System.Linq.Dynamic.Core;
@@ -27,6 +28,7 @@ public class TenantAppService : AsyncCrudAppService<Tenant, TenantDto, int, Page
     private readonly UserManager _userManager;
     private readonly RoleManager _roleManager;
     private readonly IAbpZeroDbMigrator _abpZeroDbMigrator;
+    private readonly IAppNotifier _appNotifier;
 
     public TenantAppService(
         IRepository<Tenant, int> repository,
@@ -34,7 +36,8 @@ public class TenantAppService : AsyncCrudAppService<Tenant, TenantDto, int, Page
         EditionManager editionManager,
         UserManager userManager,
         RoleManager roleManager,
-        IAbpZeroDbMigrator abpZeroDbMigrator)
+        IAbpZeroDbMigrator abpZeroDbMigrator,
+        IAppNotifier appNotifier)
         : base(repository)
     {
         _tenantManager = tenantManager;
@@ -42,6 +45,7 @@ public class TenantAppService : AsyncCrudAppService<Tenant, TenantDto, int, Page
         _userManager = userManager;
         _roleManager = roleManager;
         _abpZeroDbMigrator = abpZeroDbMigrator;
+        _appNotifier = appNotifier;
     }
 
     public override async Task<TenantDto> CreateAsync(CreateTenantDto input)
@@ -89,6 +93,7 @@ public class TenantAppService : AsyncCrudAppService<Tenant, TenantDto, int, Page
             await CurrentUnitOfWork.SaveChangesAsync();
         }
 
+        await _appNotifier.NewTenantRegisteredAsync(tenant);
         return MapToEntityDto(tenant);
     }
 

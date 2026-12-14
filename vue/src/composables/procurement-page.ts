@@ -1,5 +1,6 @@
 import { onActivated, ref, shallowRef } from 'vue';
 import type { InquiryQuery, Page } from '../api/procurement-workflow';
+import { usePreferencesStore } from '../store/preferences';
 
 export function useProcurementPage<T>(
     fetchPage: (query: InquiryQuery) => Promise<Page<T>>,
@@ -11,7 +12,7 @@ export function useProcurementPage<T>(
     const keyword = ref('');
     const loading = ref(false);
     const failed = ref(false);
-    const pageSize = 10;
+    const pageSize = usePreferencesStore().pageSize;
     let requestId = 0;
     async function load() {
         const id = ++requestId;

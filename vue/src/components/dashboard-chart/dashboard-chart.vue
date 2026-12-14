@@ -6,8 +6,10 @@ import * as echarts from 'echarts/core';
 import { LineChart, PieChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
+import { useThemeStore } from '../../store/theme';
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
 const { t, locale } = useI18n();
+const theme = useThemeStore();
 const props = defineProps<{
     title: string;
     trend?: { date: string; inquiries: number; offers: number }[];
@@ -18,16 +20,26 @@ let chart: echarts.ECharts | undefined;
 function render() {
     if (!container.value?.clientWidth) return;
     chart ??= echarts.init(container.value);
+    const style = getComputedStyle(container.value);
+    const color = (name: string) => style.getPropertyValue(name).trim();
+    const text = color('--app-text');
+    const muted = color('--app-muted');
+    const border = color('--app-border');
+    const axis = { axisLabel: { color: muted }, axisLine: { lineStyle: { color: border } } };
+    const tooltip = {
+        backgroundColor: color('--app-surface'),
+        borderColor: border,
+        textStyle: { color: text },
+    };
     const trend = props.trend;
     const seriesNames = [t('InquiryCount'), t('QuoteSubmissions')];
     const option = trend
         ? {
-              color: ['#3268b8', '#168578'],
-              legend: { bottom: 0 },
+              color: [color('--app-accent'), color('--app-chart-secondary')],
               grid: { left: 44, right: 22, top: 18, bottom: 56 },
-              tooltip: { trigger: 'axis' },
-              xAxis: { type: 'category', data: trend.map((x) => x.date) },
-              yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#e4eaf1' } } },
+              tooltip: { ...tooltip, trigger: 'axis' },
+              xAxis: { ...axis, type: 'category', data: trend.map((x) => x.date) },
+              yAxis: { ...axis, type: 'value', minInterval: 1, splitLine: { lineStyle: { color: border } } },
               series: seriesNames.map((name, i) => ({
                   name,
                   type: 'line',
@@ -36,13 +48,13 @@ function render() {
               })),
           }
         : {
-              color: ['#bc7a24', '#4377bd', '#288578', '#8896a7'],
+              color: ['--metric-waiting', '--metric-quoted', '--metric-awarded', '--metric-closed'].map(color),
               tooltip: {
+                  ...tooltip,
                   trigger: 'item',
                   formatter: (params: { name: string; value: number; percent: number }) =>
                       `${params.name}: ${params.value} ${t('Items')} (${params.percent}%)`,
               },
-              legend: { bottom: 0 },
               series: [
                   {
                       type: 'pie',
@@ -54,9 +66,16 @@ function render() {
                   },
               ],
           };
-    chart.setOption({ ...option, textStyle: { fontFamily: getComputedStyle(container.value).fontFamily } }, true);
+    chart.setOption(
+        {
+            ...option,
+            legend: { bottom: 0, textStyle: { color: text } },
+            textStyle: { fontFamily: style.fontFamily, color: text },
+        },
+        true
+    );
 }
-watch(() => [locale.value, props.trend, props.distribution], render, { flush: 'post' });
+watch(() => [locale.value, theme.current, props.trend, props.distribution], render, { flush: 'post' });
 useResizeObserver(container, () => {
     if (container.value?.clientWidth) {
         chart?.resize();

@@ -3,6 +3,9 @@
   <texts>
     <text name="HomePage" value="ホームページ" />
     <text name="Workbench" value="ワークスペース" />
+    <text name="NewUserRegisteredNotificationDefinition" value="新規ユーザー登録" />
+    <text name="NewTenantRegisteredNotificationDefinition" value="新規テナント登録" />
+    <text name="InvalidNotificationSubscription" value="通知の選択が無効か、利用できなくなりました。ページを再読み込みしてやり直してください。" />
     <text name="About" value="我々について" />
     <text name="WelcomeMessage" value="ようこそ CustomerBot へ!" />
 

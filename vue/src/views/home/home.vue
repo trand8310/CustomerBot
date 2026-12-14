@@ -3,6 +3,7 @@ import { computed, onActivated, ref } from 'vue';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import dayjs from 'dayjs';
 import DashboardChart from '../../components/dashboard-chart/dashboard-chart.vue';
+import { usePreferencesStore } from '../../store/preferences';
 import { hasSupplierRole, permitted, state, t } from '../../api';
 import {
     purchaseInquiries,
@@ -12,6 +13,7 @@ import {
 } from '../../api/procurement-workflow';
 
 const router = useRouter();
+const preferences = usePreferencesStore();
 const supplier = computed(() => hasSupplierRole());
 const allowed = computed(() => (supplier.value ? !!state.supplierAccess : permitted('Pages.Administration.PurchaseInquiries')));
 const api = computed(() => (supplier.value ? supplierQuotes : purchaseInquiries));
@@ -317,12 +319,12 @@ onActivated(refresh);
                     </div>
                 </section>
             </div>
-            <div v-if="summary" class="columns" :aria-label="t('InquiryCharts')">
+            <div v-if="summary && preferences.charts" class="columns" :aria-label="t('InquiryCharts')">
                 <DashboardChart :title="t('RecentSevenDayTrend')" :trend="summary.trend" />
                 <DashboardChart :title="t('InquiryStatusDistribution')" :distribution="distribution" />
             </div>
         </template>
-        <section v-if="workflow.length" class="panel guide">
+        <section v-if="preferences.workflow && workflow.length" class="panel guide">
             <header>
                 <h2>{{ supplier ? t('SupplierWorkflow') : t('PurchaseWorkflow') }}</h2>
             </header>
@@ -375,7 +377,7 @@ onActivated(refresh);
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #edf3fd;
+    background: var(--el-color-primary-light-9);
     color: var(--app-accent);
     font-weight: 650;
 }
@@ -413,10 +415,21 @@ onActivated(refresh);
     }
 }
 .workbench {
+    /* Keep the status cards and distribution chart on the same palette. */
+    --metric-waiting: #a56a16;
+    --metric-quoted: #366abc;
+    --metric-awarded: #25806c;
+    --metric-closed: #63758b;
     --card-gap: clamp(10px, 1.3vw, 20px);
     display: grid;
     gap: clamp(16px, 2vw, 24px);
     color: var(--app-text);
+}
+html.dark .workbench {
+    --metric-waiting: #f3bd67;
+    --metric-quoted: #82b2ff;
+    --metric-awarded: #59d5ae;
+    --metric-closed: #9eabbe;
 }
 .page-header,
 .actions,
@@ -462,7 +475,7 @@ a {
 }
 .primary {
     background: var(--app-accent);
-    color: white;
+    color: var(--app-on-accent);
     padding: 8px 14px;
     border-radius: 5px;
 }
@@ -502,22 +515,19 @@ a {
     aspect-ratio: 1;
     border-radius: 28%;
     font-size: clamp(20px, 13cqi, 32px);
+    background: color-mix(in srgb, currentColor 12%, var(--app-surface));
 }
 .amber {
-    color: #a56a16;
-    background: #fff1d7;
+    color: var(--metric-waiting);
 }
 .blue {
-    color: #366abc;
-    background: #eaf1ff;
+    color: var(--metric-quoted);
 }
 .green {
-    color: #25806c;
-    background: #e1f4ec;
+    color: var(--metric-awarded);
 }
 .gray {
-    color: #63758b;
-    background: #edf1f6;
+    color: var(--metric-closed);
 }
 .metric strong {
     font-size: 30px;
@@ -535,7 +545,7 @@ a {
 }
 .metric a:hover,
 .metric a:focus-visible {
-    background: #3977d40a;
+    background: color-mix(in srgb, var(--app-accent) 6%, transparent);
     color: var(--app-accent);
     outline-offset: -2px;
 }

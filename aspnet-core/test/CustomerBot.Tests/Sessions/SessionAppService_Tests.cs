@@ -1,4 +1,10 @@
+using Abp.Authorization;
+using Abp.Configuration;
+using Abp.Runtime.Session;
+using CustomerBot.Authorization.Users.Profile;
+using CustomerBot.Configuration;
 using CustomerBot.Sessions;
+using CustomerBot.Sessions.Dto;
 using Shouldly;
 using System.Threading.Tasks;
 using Xunit;
@@ -12,6 +18,50 @@ public class SessionAppService_Tests : CustomerBotTestBase
     public SessionAppService_Tests()
     {
         _sessionAppService = Resolve<ISessionAppService>();
+    }
+
+    [Fact]
+    public async Task Gravatar_requires_both_tenant_permission_and_user_opt_in()
+    {
+        var settings = Resolve<ISettingManager>();
+        var factory = Resolve<ProfileImageServiceFactory>();
+        var owner = AbpSession.ToUserIdentifier();
+        var enable = new ChangeGravatarPreferenceInput { UseGravatar = true };
+        const string permission = AppSettings.UserManagement.AllowUsingGravatarProfilePicture;
+
+        var initial = (await _sessionAppService.GetCurrentLoginInformations()).User;
+        initial.AllowGravatar.ShouldBeFalse();
+        initial.UseGravatar.ShouldBeFalse();
+        await Should.ThrowAsync<AbpAuthorizationException>(() => _sessionAppService.ChangeGravatarPreference(enable));
+
+        await settings.ChangeSettingForTenantAsync(AbpSession.GetTenantId(), permission, "true");
+        var allowed = (await _sessionAppService.GetCurrentLoginInformations()).User;
+        allowed.AllowGravatar.ShouldBeTrue();
+        allowed.UseGravatar.ShouldBeFalse();
+        using (var local = await factory.Get(owner))
+        {
+            local.Object.ShouldBeAssignableTo<LocalProfileImageService>();
+        }
+
+        await _sessionAppService.ChangeGravatarPreference(enable);
+        (await _sessionAppService.GetCurrentLoginInformations()).User.UseGravatar.ShouldBeTrue();
+        // Resolve the selection without requesting an image from the external service.
+        using (var remote = await factory.Get(owner))
+        {
+            remote.Object.ShouldBeAssignableTo<GravatarProfileImageService>();
+        }
+
+        await settings.ChangeSettingForTenantAsync(AbpSession.GetTenantId(), permission, "false");
+        using (var local = await factory.Get(owner))
+        {
+            local.Object.ShouldBeAssignableTo<LocalProfileImageService>();
+        }
+
+        var revoked = (await _sessionAppService.GetCurrentLoginInformations()).User;
+        revoked.AllowGravatar.ShouldBeFalse();
+        revoked.UseGravatar.ShouldBeTrue();
+        await _sessionAppService.ChangeGravatarPreference(new ChangeGravatarPreferenceInput { UseGravatar = false });
+        (await _sessionAppService.GetCurrentLoginInformations()).User.UseGravatar.ShouldBeFalse();
     }
 
     [MultiTenantFact]

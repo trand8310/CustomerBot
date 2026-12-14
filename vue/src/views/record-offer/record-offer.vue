@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { t } from '../../api';
 import dayjs from 'dayjs';
 import { createQuoteLineDraft, type QuoteLineDraft } from './quote-line-draft';
+import { useBusinessPreferencesStore } from '../../store/business-preferences';
 import InquiryRequirements from './inquiry-requirements.vue';
 import ProcurementAttachment from '../../components/procurement-panel/procurement-attachment.vue';
 import { units, scopes, money, type Unit } from '../../api/procurement';
@@ -19,7 +20,7 @@ import { selectProcurementFiles, encodeProcurementFiles } from '../../composable
 const props = defineProps<{ line: InquiryLine; inquiry: Inquiry; grouped?: boolean; draft?: QuoteLineDraft }>();
 const emit = defineEmits<{ submitted: [] }>();
 const prior = props.line.invitations[0]?.quote;
-const form = ref(props.draft ?? createQuoteLineDraft(props.line));
+const form = ref(props.draft ?? createQuoteLineDraft(props.line, useBusinessPreferencesStore().defaults));
 const retainedFiles = ref([...((prior?.isWithdrawn ? [] : prior?.attachments) ?? [])]);
 const files = ref<File[]>([]);
 const fileCount = computed(() => retainedFiles.value.length + files.value.length);
@@ -195,13 +196,13 @@ async function submit() {
     flex-wrap: wrap;
     margin: 24px 0 0;
     padding: 14px 18px;
-    background: #edf3fc;
+    background: var(--el-color-primary-light-9);
     border-radius: 6px;
-    color: #36567c;
+    color: var(--app-text);
 }
 .quote-total strong {
     font-size: 21px;
-    color: #184f9b;
+    color: var(--app-accent);
     font-variant-numeric: tabular-nums;
 }
 .offer-notes {

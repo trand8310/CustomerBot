@@ -6,7 +6,9 @@ import { permitted, t } from '../../api';
 import { z } from 'zod';
 import { productSchema, supplierSchema, units, type Product } from '../../api/procurement';
 import { catalogApi, renewSupplierActivation, type ProductArchive, type SupplierArchive } from '../../api/catalog';
+import { useBusinessPreferencesStore } from '../../store/business-preferences';
 const props = defineProps<{ kind: 'products' | 'suppliers' }>();
+const business = useBusinessPreferencesStore();
 const emit = defineEmits<{ saved: [] }>();
 const visible = ref(false);
 const saving = ref(false);
@@ -34,6 +36,8 @@ const blank = () => ({
 const form = ref(blank());
 function open(row?: ProductArchive | SupplierArchive) {
     form.value = { ...blank(), ...row };
+    if (!row && props.kind === 'products') form.value.unit = business.defaults.productUnit;
+    if (!row && props.kind === 'suppliers') form.value.terms = business.defaults.paymentTerms;
     accountMode.value = !row && props.kind === 'suppliers' && canManageAccounts() ? 'new' : 'none';
     visible.value = true;
 }

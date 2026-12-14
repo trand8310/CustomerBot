@@ -10,19 +10,6 @@ import StartupGate from './components/startup-gate/startup-gate.vue';
 <style>
 :root {
     --card-header-height: 56px;
-    --app-text: #16283a;
-    --app-muted: #526579;
-    --app-surface: #fff;
-    --app-canvas: #f3f6fa;
-    --app-border: #dee6ed;
-    --app-accent: #245dc1;
-    --el-color-primary: var(--app-accent);
-    --el-color-primary-light-3: #477ad0;
-    --el-color-primary-light-5: #7da2df;
-    --el-color-primary-light-7: #b6cef1;
-    --el-color-primary-light-8: #d3e2f6;
-    --el-color-primary-light-9: #edf3fd;
-    --el-color-primary-dark-2: #164b9e;
     --el-border-radius-base: 5px;
     --app-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC Variable", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
     --el-font-family: var(--app-font-family);
@@ -91,7 +78,7 @@ a:hover {
 }
 button:focus-visible,
 a:focus-visible {
-    outline: 2px solid #245dc1;
+    outline: 2px solid var(--app-accent);
     outline-offset: 3px;
 }
 h1,
@@ -132,11 +119,31 @@ h3 {
     --vxe-ui-font-family: var(--app-font-family);
     --vxe-ui-font-color: var(--app-text);
     --vxe-ui-font-primary-color: var(--app-accent);
-    --vxe-ui-table-header-background-color: #edf2f8;
-    --vxe-ui-table-row-hover-background-color: #f0f5ff;
-    --vxe-ui-table-row-current-background-color: #dceaff;
-    --vxe-ui-table-row-hover-current-background-color: #d2e4ff;
+    --vxe-ui-layout-background-color: var(--app-surface);
+    --vxe-ui-table-header-background-color: color-mix(in srgb, var(--app-canvas) 96%, var(--app-accent));
+    --vxe-ui-table-row-hover-background-color: var(--el-color-primary-light-9);
+    --vxe-ui-table-row-current-background-color: var(--el-color-primary-light-8);
+    --vxe-ui-table-row-hover-current-background-color: var(--el-color-primary-light-7);
     --vxe-ui-table-border-color: var(--app-border);
+}
+[data-density='compact'] .app-content .vxe-table {
+    --vxe-ui-table-row-height-small: 34px;
+    --vxe-ui-table-cell-padding-small: 4px;
+}
+[data-density='relaxed'] .app-content .vxe-table {
+    --vxe-ui-table-row-height-small: 52px;
+    --vxe-ui-table-cell-padding-small: 14px;
+}
+.no-row-highlight .app-content .vxe-table {
+    --vxe-ui-table-row-current-background-color: transparent;
+    --vxe-ui-table-row-hover-current-background-color: var(--el-color-primary-light-9);
+}
+.no-row-highlight .app-content .row--current > .row-gutter::before {
+    display: none;
+}
+.striped-rows .app-content .vxe-body--row:nth-child(even):not(.row--current, .row--hover),
+.striped-rows.no-row-highlight .app-content .vxe-body--row:nth-child(even):not(.row--hover) {
+    background-color: color-mix(in srgb, var(--app-canvas) 75%, var(--app-surface));
 }
 .app-content .vxe-table :is(.vxe-body--column, .vxe-header--column) > .vxe-cell {
     padding-inline: clamp(12px, 1.2vw, 18px);
@@ -146,8 +153,9 @@ h3 {
     font-variant-numeric: tabular-nums;
     color: var(--app-muted);
 }
-.app-content .vxe-body--row:not(.row--current):not(.row--hover) > .row-gutter {
-    background-color: #f5f7fa;
+.app-content .vxe-body--row:not(.row--current):not(.row--hover) > .row-gutter,
+.no-row-highlight .app-content .vxe-body--row:not(.row--hover) > .row-gutter {
+    background-color: var(--app-canvas);
 }
 .app-content .vxe-table .row-gutter > .vxe-cell {
     padding-inline: 7px 3px;
@@ -160,14 +168,6 @@ h3 {
     transform: translateY(-50%);
     border-block: 4px solid transparent;
     border-inline-start: 5px solid var(--app-accent);
-}
-:root {
-    --md-primary: #235ba6;
-    --md-on-surface: #19212c;
-    --md-surface: #fff;
-    --md-container: #edf2fa;
-    --md-outline: #768292;
-    --md-outline-variant: #c4cbd6;
 }
 :is(.business-form, .el-dialog .el-form, .app-content .el-form, .portal-login .el-form) {
     --el-component-size: 48px;
@@ -196,7 +196,7 @@ h3 {
     inset-inline-start: 12px;
     padding-inline: 4px;
     background: var(--field-surface);
-    color: #445264;
+    color: var(--app-muted);
     font-size: 12px;
     font-weight: 500;
     line-height: 14px;
@@ -213,7 +213,7 @@ h3 {
 }
 :is(.el-dialog .el-form, .app-content .el-form) .el-form-item__label {
     font-weight: 500;
-    color: #364b65;
+    color: var(--app-text);
 }
 :is(.business-form, .catalog-form, .portal-login) .el-button {
     height: 40px;
@@ -226,16 +226,16 @@ h3 {
     border-color: var(--md-primary);
 }
 :is(.business-form, .catalog-form, .portal-login) .el-button--primary:not(.is-disabled):hover {
-    background: #184e96;
+    background: var(--el-color-primary-dark-2);
     box-shadow: 0 2px 6px #19345230;
 }
 :is(.business-form, .catalog-form, .portal-login) .el-button--primary:not(.is-disabled):active {
-    background: #123d77;
+    background: color-mix(in srgb, var(--app-accent) 60%, var(--app-text));
 }
 .el-dialog:has(.el-form) {
     --dialog-gutter: clamp(16px, 3vw, 24px);
     padding: 0;
-    border: 1px solid #dce3ed;
+    border: 1px solid var(--app-border);
     border-radius: 14px;
     box-shadow:
         0 18px 60px #13263c29,
@@ -259,8 +259,8 @@ h3 {
 .el-dialog .el-form {
     --el-component-size: 38px;
     --el-border-radius-base: 7px;
-    --el-border-color: #cbd4df;
-    --el-border-color-hover: #91a3ba;
+    --el-border-color: var(--md-outline-variant);
+    --el-border-color-hover: var(--md-outline);
 }
 .el-dialog .el-form .el-form-item {
     margin-bottom: 20px;
@@ -281,7 +281,7 @@ h3 {
     :is(.el-input__wrapper.is-focus, .el-select__wrapper.is-focused, .el-textarea__inner:focus) {
     box-shadow:
         inset 0 0 0 1px var(--md-primary),
-        0 0 0 3px #245dc112;
+        0 0 0 3px var(--el-color-primary-light-9);
 }
 .el-dialog .el-form .is-error :is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner) {
     box-shadow: inset 0 0 0 1px var(--el-color-danger);
@@ -296,7 +296,7 @@ h3 {
     padding: 14px var(--dialog-gutter);
     border-top: 1px solid var(--app-border);
     border-radius: 0 0 14px 14px;
-    background: #f8fafc;
+    background: var(--app-canvas);
 }
 .el-dialog:has(.el-form) .el-dialog__footer .el-button {
     min-width: 76px;

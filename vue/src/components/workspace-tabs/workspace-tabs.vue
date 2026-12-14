@@ -193,8 +193,12 @@ async function run(command: Command, name = target.value) {
     overflow: clip;
     min-width: 0;
     padding: 4px var(--workspace-gutter) 0;
-    background: linear-gradient(180deg, #f8fafd 0%, #f2f5fa 100%);
-    border-bottom: 1px solid #dfe6ef;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--app-surface) 50%, var(--app-canvas)),
+        var(--app-canvas)
+    );
+    border-bottom: 1px solid var(--app-border);
 }
 
 .workspace-tab.overflowed {
@@ -210,7 +214,7 @@ async function run(command: Command, name = target.value) {
     flex: none;
     height: 32px;
     margin-top: 0;
-    color: #687b91;
+    color: var(--app-muted);
     background: transparent;
     border: 1px solid transparent;
     border-bottom-color: transparent;
@@ -225,11 +229,11 @@ async function run(command: Command, name = target.value) {
 .workspace-tab.active {
     min-width: 0;
     z-index: 1;
-    color: #245dc1;
-    background: #fff;
-    border-color: #dce5f0;
+    color: var(--app-accent);
+    background: var(--app-surface);
+    border-color: var(--app-border);
     border-bottom-width: 2px;
-    border-bottom-color: #3977d4;
+    border-bottom-color: var(--app-accent);
     box-shadow: 0 -2px 8px #1d3c5a08;
     font-weight: 600;
 }
@@ -265,14 +269,14 @@ async function run(command: Command, name = target.value) {
 }
 
 .workspace-tab.active a > i {
-    color: #3977d4;
+    color: var(--app-accent);
     opacity: 1;
 }
 
 .workspace-tab:not(.active):hover {
-    color: #245dc1;
-    background: rgba(255, 255, 255, 0.78);
-    border-color: #e5ebf3;
+    color: var(--app-accent);
+    background: var(--app-surface);
+    border-color: var(--app-border);
     transform: translateY(-1px);
 }
 
@@ -313,8 +317,8 @@ async function run(command: Command, name = target.value) {
 
 .workspace-tab button:hover,
 .workspace-tab button:focus-visible {
-    color: #164b9e;
-    background: #e4edfa;
+    color: var(--el-color-primary-dark-2);
+    background: var(--el-color-primary-light-9);
     opacity: 1;
 }
 
@@ -329,10 +333,10 @@ async function run(command: Command, name = target.value) {
     width: var(--more-width);
     height: 26px;
     padding: 0;
-    border: 1px solid #dfe7f1;
+    border: 1px solid var(--app-border);
     border-radius: 7px;
-    background: rgba(255, 255, 255, 0.85);
-    color: #60758f;
+    background: var(--app-surface);
+    color: var(--app-muted);
     cursor: pointer;
     transition:
         color 160ms ease,
@@ -342,14 +346,14 @@ async function run(command: Command, name = target.value) {
 
 .more-button:hover,
 .more-button:focus-visible {
-    color: #245dc1;
-    background: #fff;
-    border-color: #b9cce6;
+    color: var(--app-accent);
+    background: var(--app-surface);
+    border-color: var(--el-color-primary-light-7);
 }
 
 .workspace-tab a:focus-visible,
 .more-button:focus-visible {
-    outline: 2px solid #7da2df;
+    outline: 2px solid var(--app-accent);
     outline-offset: -2px;
 }
 

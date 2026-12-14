@@ -1,0 +1,109 @@
+/* The preview illustrations and the workspace share these palette values. */
+:root,
+[data-theme] {
+    --app-text: #16283a;
+    --app-muted: #526579;
+    --app-surface: #fff;
+    --app-canvas: #f3f6fa;
+    --app-border: #dee6ed;
+    --app-accent: #245dc1;
+    --app-on-accent: #fff;
+    --app-sidebar: #162e50;
+    --app-sidebar-active: #24599e;
+    --app-brand: #3977d4;
+    --app-chart-secondary: #168578;
+}
+[data-theme='teal'] {
+    --app-text: #173531;
+    --app-muted: #4d6a65;
+    --app-canvas: #eff6f4;
+    --app-border: #d5e5e0;
+    --app-accent: #087969;
+    --app-sidebar: #103d38;
+    --app-sidebar-active: #126f62;
+    --app-brand: #15947f;
+    --app-chart-secondary: #6561ca;
+}
+[data-theme='deep-purple'] {
+    --app-text: #26223e;
+    --app-muted: #655f7d;
+    --app-canvas: #f5f3fb;
+    --app-border: #e2dff0;
+    --app-accent: #7041c6;
+    --app-sidebar: #302555;
+    --app-sidebar-active: #6443ac;
+    --app-brand: #8962db;
+}
+[data-theme='amber'] {
+    --app-text: #392c23;
+    --app-muted: #725e4b;
+    --app-canvas: #faf6ef;
+    --app-border: #eae1d4;
+    --app-accent: #ac5304;
+    --app-sidebar: #403124;
+    --app-sidebar-active: #985215;
+    --app-brand: #d37a18;
+    --app-chart-secondary: #3279ad;
+}
+[data-theme='red'] {
+    --app-text: #36232a;
+    --app-muted: #755b62;
+    --app-canvas: #faf4f4;
+    --app-border: #ebdfe0;
+    --app-accent: #b53143;
+    --app-sidebar: #432431;
+    --app-sidebar-active: #a53347;
+    --app-brand: #d04655;
+}
+[data-theme='black'] {
+    --app-text: #e4ebf5;
+    --app-muted: #a8b6ca;
+    --app-surface: #1b2637;
+    --app-canvas: #101826;
+    --app-border: #344357;
+    --app-accent: #86b9ff;
+    --app-on-accent: #0f2036;
+    --app-sidebar: #0a101c;
+    --app-sidebar-active: #254875;
+    --app-brand: #406daa;
+    --app-chart-secondary: #5bdbc2;
+}
+
+:root,
+:root.dark {
+    --app-sidebar-text: color-mix(in srgb, white 76%, var(--app-sidebar));
+    --app-sidebar-hover: color-mix(in srgb, white 8%, var(--app-sidebar));
+    --el-color-primary: var(--app-accent);
+    --el-color-primary-light-3: color-mix(in srgb, var(--app-accent) 84%, var(--app-surface));
+    --el-color-primary-light-5: color-mix(in srgb, var(--app-accent) 60%, var(--app-surface));
+    --el-color-primary-light-7: color-mix(in srgb, var(--app-accent) 32%, var(--app-surface));
+    --el-color-primary-light-8: color-mix(in srgb, var(--app-accent) 20%, var(--app-surface));
+    --el-color-primary-light-9: color-mix(in srgb, var(--app-accent) 9%, var(--app-surface));
+    --el-color-primary-dark-2: color-mix(in srgb, var(--app-accent) 80%, var(--app-text));
+    --el-text-color-primary: var(--app-text);
+    --el-text-color-regular: var(--app-text);
+    --el-text-color-secondary: var(--app-muted);
+    --el-border-color-light: var(--app-border);
+    --el-bg-color: var(--app-surface);
+    --el-bg-color-overlay: var(--app-surface);
+    --el-bg-color-page: var(--app-canvas);
+    --el-fill-color-blank: var(--app-surface);
+    --el-fill-color-light: var(--app-canvas);
+    --md-primary: var(--app-accent);
+    --md-on-surface: var(--app-text);
+    --md-surface: var(--app-surface);
+    --md-container: var(--el-color-primary-light-9);
+    --md-outline: color-mix(in srgb, var(--app-muted) 80%, var(--app-surface));
+    --md-outline-variant: color-mix(in srgb, var(--app-muted) 22%, var(--app-border));
+}
+:root.dark {
+    --el-border-color: #45566e;
+    --el-border-color-lighter: var(--app-border);
+    --el-fill-color: #2c3a4f;
+    --el-fill-color-lighter: #233044;
+    --el-mask-color-extra-light: rgb(16 24 38 / 75%);
+}
+html.dark .el-button--primary:not(.is-link, .is-text, .is-plain),
+html.dark .el-pagination.is-background .el-pager li.is-active {
+    color: var(--app-on-accent);
+}

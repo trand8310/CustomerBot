@@ -43,9 +43,11 @@ function clearSearch() {
     return search();
 }
 const acting = ref(false);
-const id = computed(() =>
-    route.name === routeName && Number(route.query.id) > 0 ? Number(route.query.id) : undefined
-);
+// Keep the quote editor mounted while another workspace tab owns the route.
+const id = computed<number | undefined>((previous) => {
+    if (route.name !== routeName) return previous;
+    return Number(route.query.id) > 0 ? Number(route.query.id) : undefined;
+});
 let detailRequest = 0;
 async function loadDetail() {
     const request = ++detailRequest;
@@ -130,7 +132,9 @@ watch(id, (current, previous) => {
     void loadDetail();
     if (props.supplier && previous && !current && route.name === routeName) void load();
 });
-onActivated(loadDetail);
+onActivated(() => {
+    if (!detailLoading.value && (!editing.value || !state.supplierAccess?.canQuote)) void loadDetail();
+});
 
 function view(id?: number) {
     return router.push({ name: routeName, query: id ? { id } : {} });

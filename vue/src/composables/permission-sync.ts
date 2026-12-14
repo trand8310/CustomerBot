@@ -1,6 +1,7 @@
 import { useEventListener, useIntervalFn } from '@vueuse/core';
 import { onScopeDispose } from 'vue';
-import { api, state } from '../api';
+import { api, hasSupplierRole, state } from '../api';
+import { getSupplierAccess } from '../api/supplier-members';
 
 export function usePermissionSync() {
     let pending = false;
@@ -12,6 +13,10 @@ export function usePermissionSync() {
             const config = await api('/AbpUserConfiguration/GetAll', { background: true });
             if (!disposed && state.config && config?.auth?.grantedPermissions) {
                 state.config.auth = config.auth;
+            }
+            if (!disposed && hasSupplierRole()) {
+                const access = await getSupplierAccess();
+                if (!disposed) state.supplierAccess = access;
             }
         } catch {
             // Retry on focus or the next interval with the last known permissions.

@@ -3,6 +3,9 @@
   <texts>
     <text name="HomePage" value="Home page" />
     <text name="Workbench" value="Workbench" />
+    <text name="NewUserRegisteredNotificationDefinition" value="New user registrations" />
+    <text name="NewTenantRegisteredNotificationDefinition" value="New tenant registrations" />
+    <text name="InvalidNotificationSubscription" value="This notification selection is invalid or no longer available. Refresh the page and try again." />
     <text name="About" value="About" />
     <text name="WelcomeMessage" value="Welcome to CustomerBot!" />
     <text name="FormIsNotValidMessage" value="Form is not valid. Please check and fix errors." />

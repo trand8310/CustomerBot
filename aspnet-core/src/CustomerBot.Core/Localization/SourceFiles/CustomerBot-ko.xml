@@ -3,6 +3,9 @@
 	<texts>
 		<text name="HomePage" value="홈페이지" />
 		<text name="Workbench" value="워크벤치" />
+		<text name="NewUserRegisteredNotificationDefinition" value="새 사용자 등록" />
+		<text name="NewTenantRegisteredNotificationDefinition" value="새 테넌트 등록" />
+		<text name="InvalidNotificationSubscription" value="알림 설정이 잘못되었거나 더 이상 사용할 수 없습니다. 페이지를 새로 고친 후 다시 시도하세요." />
 		<text name="About" value="소개" />
 		<text name="WelcomeMessage" value="CustomerBot에 오신 것을 환영합니다!" />
 		<text name="FormIsNotValidMessage" value="입력한 정보 중 일부가 올바르지 않습니다. 오류를 확인하고 수정해 주세요." />

@@ -11,6 +11,16 @@ public class AppSettingProvider : SettingProvider
         {
             new SettingDefinition(AppSettingNames.UiTheme, "red", scopes: SettingScopes.Application | SettingScopes.Tenant | SettingScopes.User, clientVisibilityProvider: new VisibleSettingClientVisibilityProvider()),
 
+            // UserManager reads these settings when changing a password. History is opt-in.
+            new SettingDefinition(
+                AppSettings.UserManagement.Password.EnableCheckingLastXPasswordWhenPasswordChange,
+                "false",
+                scopes: SettingScopes.Application | SettingScopes.Tenant),
+            new SettingDefinition(
+                AppSettings.UserManagement.Password.CheckingLastXPasswordCount,
+                "0",
+                scopes: SettingScopes.Application | SettingScopes.Tenant),
+
             // Gravatar profile picture settings.
             new SettingDefinition(
                 AppSettings.UserManagement.AllowUsingGravatarProfilePicture,

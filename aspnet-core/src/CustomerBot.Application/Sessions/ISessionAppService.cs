@@ -9,4 +9,5 @@ public interface ISessionAppService : IApplicationService
 {
     Task<GetCurrentLoginInformationsOutput> GetCurrentLoginInformations();
     Task ChangeLanguage(ChangeUserLanguageDto input);
+    Task ChangeGravatarPreference(ChangeGravatarPreferenceInput input);
 }

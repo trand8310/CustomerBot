@@ -7,7 +7,9 @@ import ElementPlus from 'element-plus';
 import { VxeUI } from 'vxe-table';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import 'element-plus/dist/index.css';
+import 'element-plus/theme-chalk/dark/css-vars.css';
 import 'vxe-table/lib/style.css';
+import './styles/palettes.css';
 
 import App from './app.vue';
 import { pinia } from './store';

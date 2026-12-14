@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { t } from '../api';
 import { useWorkspaceTabs } from '../store/workspace-tabs';
+import { pageSizes, usePreferencesStore } from '../store/preferences';
 import type { crudApi } from '../api/crud';
 export interface ManagementOptions {
     kind: 'User' | 'Role' | 'Tenant' | 'Product' | 'Supplier';
@@ -12,12 +13,13 @@ export interface ManagementOptions {
 export function useManagement<Row = any>(options: ManagementOptions) {
     const route = useRoute();
     const tab = useWorkspaceTabs().tabs.find((item) => item.name === route.name);
-    const saved = tab?.list;
+    const preferences = usePreferencesStore();
+    const saved = preferences.rememberListState ? tab?.list : undefined;
     const busy = ref(false),
         rows = shallowRef<Row[]>([]),
         total = ref(0),
         pageNum = ref(saved?.pageNum ?? 1),
-        pageSize = ref(saved?.pageSize ?? 10),
+        pageSize = ref(saved && pageSizes.includes(saved.pageSize) ? saved.pageSize : preferences.pageSize),
         keyword = ref(saved?.keyword ?? String(route.query[options.kind === 'User' ? 'filterText' : 'keyword'] || '')),
         active = ref<boolean | '' | undefined>(saved?.active ?? ''),
         sort = ref(saved?.sort ?? '');

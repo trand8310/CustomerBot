@@ -55,6 +55,7 @@ import { t } from '../../api';
 }
 
 .not-found-card {
+    --illustration-shadow: color-mix(in srgb, var(--app-accent) 12%, transparent);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -63,11 +64,11 @@ import { t } from '../../api';
     min-height: 510px;
     overflow: hidden;
     padding: 34px 32px 0;
-    border: 1px solid #e3eaf3;
+    border: 1px solid var(--app-border);
     border-radius: 20px;
     background:
-        radial-gradient(ellipse at 50% 26%, #eaf2ff 0%, #f5f8fe 35%, transparent 68%),
-        linear-gradient(145deg, #fff 0%, #f9fbff 100%);
+        radial-gradient(ellipse at 50% 26%, var(--el-color-primary-light-9) 0%, transparent 68%),
+        linear-gradient(145deg, var(--app-surface) 0%, var(--app-canvas) 100%);
     box-shadow: 0 12px 40px #183b6510, 0 2px 8px #183b6508;
 }
 
@@ -82,7 +83,7 @@ import { t } from '../../api';
 
 .visual-orbit {
     position: absolute;
-    border: 1px solid #cbdcf3;
+    border: 1px solid var(--el-color-primary-light-7);
     border-radius: 50%;
 }
 
@@ -96,7 +97,7 @@ import { t } from '../../api';
 .orbit-two {
     width: 164px;
     height: 164px;
-    border-color: #dce7f6;
+    border-color: var(--el-color-primary-light-8);
 }
 
 .visual-core {
@@ -105,12 +106,12 @@ import { t } from '../../api';
     display: flex;
     align-items: center;
     gap: 7px;
-    color: #244f89;
+    color: color-mix(in srgb, var(--app-accent) 65%, var(--app-text));
     font-size: 86px;
     font-weight: 750;
     line-height: 1;
     letter-spacing: -7px;
-    text-shadow: 0 5px 18px #315e951b;
+    text-shadow: 0 5px 18px var(--illustration-shadow);
 }
 
 .digit {
@@ -123,24 +124,24 @@ import { t } from '../../api';
     width: 67px;
     height: 91px;
     place-items: center;
-    border: 10px solid #3977d4;
+    border: 10px solid var(--app-accent);
     border-radius: 50%;
-    background: linear-gradient(145deg, #f9fcff, #dceaff);
-    box-shadow: inset 0 2px 8px #24599e12, 0 6px 16px #24599e18;
+    background: linear-gradient(145deg, var(--app-surface), var(--el-color-primary-light-8));
+    box-shadow: inset 0 2px 8px var(--illustration-shadow), 0 6px 16px var(--illustration-shadow);
 }
 
 .zero-inner {
     width: 13px;
     height: 13px;
     border-radius: 50%;
-    background: #8fb4e8;
+    background: var(--el-color-primary-light-5);
 }
 
 .float-dot {
     position: absolute;
     border-radius: 50%;
-    background: #6e9cda;
-    box-shadow: 0 0 0 5px #6e9cda18;
+    background: var(--el-color-primary-light-3);
+    box-shadow: 0 0 0 5px var(--illustration-shadow);
 }
 
 .dot-one {
@@ -162,12 +163,12 @@ import { t } from '../../api';
     left: 25px;
     width: 4px;
     height: 4px;
-    background: #a6bedf;
+    background: var(--el-color-primary-light-5);
 }
 
 .float-cross {
     position: absolute;
-    color: #91acd1;
+    color: var(--el-color-primary-light-5);
     font-size: 20px;
     font-weight: 300;
 }
@@ -192,7 +193,7 @@ import { t } from '../../api';
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    color: #6682a8;
+    color: var(--app-muted);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 2.4px;
@@ -202,12 +203,12 @@ import { t } from '../../api';
     width: 20px;
     height: 2px;
     border-radius: 2px;
-    background: #3977d4;
+    background: var(--app-accent);
 }
 
 .message h1 {
     margin: 12px 0 9px;
-    color: #192f4b;
+    color: var(--app-text);
     font-size: clamp(23px, 3vw, 28px);
     font-weight: 650;
     line-height: 1.4;
@@ -216,7 +217,7 @@ import { t } from '../../api';
 
 .message p {
     margin: 0;
-    color: #718198;
+    color: var(--app-muted);
     font-size: 14px;
     line-height: 1.8;
 }
@@ -235,11 +236,11 @@ import { t } from '../../api';
     min-width: 174px;
     height: 44px;
     padding: 0 17px;
-    border: 1px solid #326dc1;
+    border: 1px solid var(--app-accent);
     border-radius: 8px;
-    background: linear-gradient(135deg, #397bd5, #245cae);
-    box-shadow: 0 4px 12px #24599e30;
-    color: #fff;
+    background: linear-gradient(135deg, var(--app-accent), var(--el-color-primary-dark-2));
+    box-shadow: 0 4px 12px var(--illustration-shadow);
+    color: var(--app-on-accent);
     font-size: 14px;
     font-weight: 550;
     text-decoration: none;
@@ -248,9 +249,9 @@ import { t } from '../../api';
 
 .home-button:hover {
     transform: translateY(-2px);
-    background: linear-gradient(135deg, #4889e2, #2d68bd);
-    box-shadow: 0 7px 18px #24599e35;
-    color: #fff;
+    background: var(--app-accent);
+    box-shadow: 0 7px 18px var(--illustration-shadow);
+    color: var(--app-on-accent);
     text-decoration: none;
 }
 
@@ -273,8 +274,8 @@ import { t } from '../../api';
     width: calc(100% + 64px);
     min-height: 48px;
     margin-top: auto;
-    border-top: 1px solid #e9eef5;
-    color: #98a7b9;
+    border-top: 1px solid var(--app-border);
+    color: var(--app-muted);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1.1px;
@@ -286,8 +287,8 @@ import { t } from '../../api';
     height: 19px;
     place-items: center;
     border-radius: 5px;
-    background: #eaf1fb;
-    color: #4777b5;
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
     font-size: 10px;
 }
 
@@ -295,7 +296,7 @@ import { t } from '../../api';
     width: 3px;
     height: 3px;
     border-radius: 50%;
-    background: #bdc9d8;
+    background: var(--app-border);
 }
 
 @media (max-width: 700px) {

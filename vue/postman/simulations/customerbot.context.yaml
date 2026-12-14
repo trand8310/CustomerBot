@@ -16,6 +16,20 @@ assumptions:
       verification: On 2026-12-07 Chromium exercised a first configuration request returning HTTP 503 or hanging past the 10-second timeout, followed by the normal local simulation response. The workspace opened automatically. Browser offline and online events paused and resumed requests, and repeated manual clicks did not overlap. An invalid menu required manual retry.
       source: ../../src/components/startup-gate/startup-gate.vue, ../mocks/customerbot/default.js
       updated_at: '2026-12-07'
+    - id: user-theme
+      status: supported
+      claim: The Vue workspace reads App.UiTheme and saves a theme ID through Configuration/ChangeUiTheme for each simulated account.
+      reason: ConfigurationAppService writes the user setting. AppSettingProvider exposes it to the client and defaults to red. The local mock keeps separate buyer and supplier values and supplies an empty chat contact list on startup.
+      verification: On 2026-12-14 the browser exercised six palettes, reload, switching languages, separate buyer and supplier accounts, and a rejected write simulated with an HTTP 503. Removing the setting from the simulated response exercised browser storage. Live database persistence and SignalR delivery remain unverified.
+      source: ../../../aspnet-core/src/CustomerBot.Application/Configuration/ConfigurationAppService.cs, ../../../aspnet-core/src/CustomerBot.Core/Configuration/AppSettingProvider.cs, ../mocks/customerbot/default.js, ../../tests/settings.mjs
+      updated_at: '2026-12-14'
+    - id: personal-settings
+      status: supported
+      claim: The Vue settings pages handle account subscriptions, optional Gravatar, role-specific defaults and local preferences.
+      reason: The local stand-in models the repository's session and notification contracts. It grants the buyer both registration subscriptions and Gravatar access for testing. Its supplier can quote and has no administrative subscriptions. Actual deployments can disable Gravatar or multi-tenancy.
+      verification: On 2026-12-14 Chromium exercised all seven sections, browser history, reload, account switching, a denied business section, password change, partial subscription updates and Gravatar changes. The simulation returned HTTP 200 for the corresponding settings requests. Locally supplied inquiry fixtures exercised draft preservation. No external avatar service, live database or SignalR connection was tested.
+      source: ../../../aspnet-core/src/CustomerBot.Application/Notifications/NotificationPreferencesAppService.cs, ../../../aspnet-core/src/CustomerBot.Application/Sessions/SessionAppService.cs, ../mocks/customerbot/default.js, ../../tests/settings.mjs
+      updated_at: '2026-12-14'
     - id: session-and-permissions
       status: unknown
       claim: Authentication, permissions, tenant resolution and SignalR behave correctly with a real deployment.

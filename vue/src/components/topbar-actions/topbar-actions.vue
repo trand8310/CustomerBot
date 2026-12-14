@@ -4,16 +4,21 @@ import { useFullscreen } from '@vueuse/core';
 import { useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import { state, t } from '../../api';
-import { changeLanguage, useLanguageOptions } from '../../composables/language';
+import { useLanguageOptions } from '../../composables/language';
+import { themes, useThemeStore } from '../../store/theme';
 import { useNotificationsStore } from '../../store/notifications';
+import { usePreferencesStore } from '../../store/preferences';
 import { markAllNotificationsRead, markNotificationRead, refreshNotifications } from '../../services/notifications';
 
 defineEmits<{ logout: [] }>();
 const router = useRouter();
 const { isFullscreen, isSupported, toggle } = useFullscreen();
 const notifications = useNotificationsStore();
+const preferences = usePreferencesStore();
 const inboxOpen = ref(false);
-const { languages, currentLanguage } = useLanguageOptions();
+const theme = useThemeStore();
+const { languages, currentLanguage, changingLanguage, selectLanguage } = useLanguageOptions();
+const saving = computed(() => changingLanguage.value || !!theme.pending);
 const languageLabel = computed(() =>
     currentLanguage.value ? `${t('Language', '语言')} · ${currentLanguage.value.displayName}` : t('Language', '语言')
 );
@@ -24,14 +29,6 @@ async function openNotice(item: { id: string; path: string | null; read: boolean
     if (!item.read) await markNotificationRead(item.id);
     inboxOpen.value = false;
     if (item.path?.startsWith('/app/')) await router.push(item.path);
-}
-
-async function selectLanguage(languageName: string) {
-    try {
-        await changeLanguage(languageName);
-    } catch {
-        // The API layer already displays the server error.
-    }
 }
 </script>
 <template>
@@ -45,7 +42,25 @@ async function selectLanguage(languageName: string) {
             @click="toggle()">
             <i :class="['fa-solid', isFullscreen ? 'fa-compress' : 'fa-expand']" aria-hidden="true"></i>
         </button>
-        <el-dropdown v-if="languages.length" trigger="click" @command="selectLanguage">
+        <el-dropdown v-if="preferences.quickTheme" trigger="click" :disabled="saving" @command="theme.select">
+            <button type="button" class="tool" :title="t('SwitchTheme')" :aria-label="t('SwitchTheme')">
+                <i class="fa-solid fa-palette" aria-hidden="true"></i>
+            </button>
+            <template #dropdown>
+                <el-dropdown-menu class="theme-menu">
+                    <el-dropdown-item
+                        v-for="option in themes"
+                        :key="option.id"
+                        :command="option.id"
+                        :aria-current="theme.current === option.id ? 'true' : undefined">
+                        <span class="theme-swatch" :data-theme="option.id" aria-hidden="true"></span>
+                        {{ t(option.label) }}
+                        <i v-if="theme.current === option.id" class="fa-solid fa-check" aria-hidden="true"></i>
+                    </el-dropdown-item>
+                </el-dropdown-menu>
+            </template>
+        </el-dropdown>
+        <el-dropdown v-if="languages.length" trigger="click" :disabled="saving" @command="selectLanguage">
             <button type="button" class="tool" :aria-label="languageLabel" :title="languageLabel">
                 <img v-if="currentLanguage?.flag" :src="currentLanguage.flag" class="language-flag" alt="" />
                 <i v-else class="fa-solid fa-globe" aria-hidden="true"></i>
@@ -76,11 +91,11 @@ async function selectLanguage(languageName: string) {
                     type="button"
                     class="tool"
                     :aria-label="
-                        t('Notifications', '通知') + (notifications.unread ? ' (' + notifications.unread + ')' : '')
+                        t('Notifications', '通知') + (preferences.inboxBadge && notifications.unread ? ' (' + notifications.unread + ')' : '')
                     "
                     :title="t('Notifications', '通知')">
                     <i class="fa-regular fa-bell" aria-hidden="true"></i>
-                    <span v-if="notifications.unread" class="unread">
+                    <span v-if="preferences.inboxBadge && notifications.unread" class="unread">
                         {{ notifications.unread > 99 ? '99+' : notifications.unread }}
                     </span>
                 </button>
@@ -126,6 +141,9 @@ async function selectLanguage(languageName: string) {
                     <el-dropdown-item v-if="state.session?.tenant" disabled>
                         {{ state.session.tenant.tenancyName }}
                     </el-dropdown-item>
+                    <el-dropdown-item v-if="router.hasRoute('settings')" @click="router.push({ name: 'settings' })">
+                        {{ t('PersonalSettings') }}
+                    </el-dropdown-item>
                     <el-dropdown-item
                         v-if="router.hasRoute('update-password')"
                         @click="router.push({ name: 'update-password' })">
@@ -165,6 +183,24 @@ async function selectLanguage(languageName: string) {
     height: 32px;
     font-size: 15px;
 }
+.theme-menu :deep(.el-dropdown-menu__item) {
+    gap: 10px;
+    min-width: 156px;
+    min-height: 38px;
+}
+.theme-menu [aria-current] {
+    color: var(--app-accent);
+    font-weight: 600;
+}
+.theme-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: linear-gradient(115deg, var(--app-sidebar) 45%, var(--app-brand) 46%);
+}
+.theme-menu .fa-check {
+    margin-inline: auto 0;
+}
 .language-flag,
 .language-fallback {
     flex: none;
@@ -196,8 +232,8 @@ async function selectLanguage(languageName: string) {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #faf0df;
-    color: #b78448;
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
 }
 .account-menu {
     width: max-content;
@@ -223,8 +259,8 @@ async function selectLanguage(languageName: string) {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: #faf0df;
-    color: #b78448;
+    background: var(--el-color-primary-light-9);
+    color: var(--app-accent);
     font-size: 17px;
 }
 .profile-details {
