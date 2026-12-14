@@ -9,16 +9,8 @@ import { saveToken } from '../../api/auth';
 import { useValidation } from '../../composables/validation';
 import { useLanguageOptions } from '../../composables/language';
 import { startNotifications } from '../../services/notifications';
+import QuoteFlow from './quote-flow.vue';
 import ChangeTenantDialog from './change-tenant-dialog.vue';
-
-const products = [
-    'AccountRinglock',
-    'AccountSteelPlank',
-    'AccountTubesCouplers',
-    'AccountScaffoldAccessories',
-    'AccountFormwork',
-    'AccountNewScaffolding',
-];
 
 const route = useRoute(),
     router = useRouter(),
@@ -90,17 +82,17 @@ async function submit() {
 <template>
     <div class="account-page" :class="{ register: !isLogin }">
         <div class="factory" aria-hidden="true">
-            <img src="./ringlock.webp" alt="" fetchpriority="high" />
+            <img src="./architectural-metals.webp" alt="" fetchpriority="high" />
         </div>
         <header class="account-header">
             <div class="wordmark">
                 <svg viewBox="0 0 44 48" width="44" height="48" fill="none" aria-hidden="true">
-                    <path d="M22 1 42 12.5 34 17 22 10 10 17 2 12.5Z" fill="#ffffff" />
-                    <path d="M2 12.5 10 17v14L22 38v9L2 35.5z" fill="#d9dce0" />
-                    <path d="M22 38 42 26.5v9L22 47z" fill="#f1f2f3" />
-                    <path d="M14 19.5 22 15l8 4.5-8 4.6Z" fill="#ffffff" />
-                    <path d="M14 19.5 22 24v9l-8-4.6Z" fill="#f6f7f8" />
-                    <path d="M22 24 42 12.5v9L22 33z" fill="#c4c8ce" />
+                    <path d="M22 1 42 12.5 34 17 22 10 10 17 2 12.5Z" fill="#8ae7ff" />
+                    <path d="M2 12.5 10 17v14L22 38v9L2 35.5z" fill="#448fff" />
+                    <path d="M22 38 42 26.5v9L22 47z" fill="#68d5ff" />
+                    <path d="M14 19.5 22 15l8 4.5-8 4.6Z" fill="#dbf7ff" />
+                    <path d="M14 19.5 22 24v9l-8-4.6Z" fill="#5abaff" />
+                    <path d="M22 24 42 12.5v9L22 33z" fill="#287aff" />
                 </svg>
                 <span class="product-name" lang="en">CustomerBot</span>
                 <div class="product-type">
@@ -165,11 +157,13 @@ async function submit() {
         </header>
         <main class="account-shell">
             <div class="brand-intro">
-                <h2>{{ t('AccountProductTitle') }}</h2>
-                <ul class="product-list">
-                    <li v-for="product in products" :key="product">{{ t(product) }}</li>
-                </ul>
+                <h2>
+                    <span>{{ t('AccountBuildTitle') }}</span>
+                    <span>{{ t('AccountGlobalTitle') }}</span>
+                </h2>
+                <p>{{ t('AccountBuildSummary') }}</p>
             </div>
+            <QuoteFlow class="process" />
             <section class="account-card" aria-labelledby="account-title">
                 <header class="account-heading">
                     <h1 id="account-title">{{ t(isLogin ? 'AccountWelcome' : 'AccountCreate') }}</h1>
@@ -291,30 +285,36 @@ async function submit() {
     padding-inline: var(--inset);
     min-height: 100svh;
     color: white;
-    --el-color-primary: #c8101c;
-    --el-color-primary-light-3: #a70d17;
-    --el-color-primary-dark-2: #980e17;
-    background: #191b1e;
+    background: #04132c;
 }
 .factory {
     position: absolute;
     z-index: -1;
     pointer-events: none;
     inset: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 72% 48%, #0d3e76, transparent 62%), linear-gradient(#041941, #051a3b 62%, #020d21);
 }
 .factory img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 35% center;
+    position: absolute;
+    /* Leave the profile ends visible above the quote workflow. */
+    width: min(100%, 153svh);
+    height: auto;
+    top: max(0px, 43% - 28.14vw);
+    inset-inline-start: 0;
+    mask-image:
+        linear-gradient(to bottom, transparent, black 10%, black 87%, transparent 100%),
+        linear-gradient(to right, black 65%, transparent 100%);
+    mask-composite: intersect;
 }
 .factory::after {
     content: '';
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(180deg, #0d1118b8, transparent 26%, transparent 50%, #0d1118df 90%),
-        linear-gradient(90deg, #12161b26, transparent 33%, #12161b78);
+        radial-gradient(ellipse 54% 24% at 14% 18%, #031538a8, transparent),
+        linear-gradient(0deg, #020d21 0%, #020d2185 12%, transparent 20%);
 }
 .account-header,
 .wordmark,
@@ -351,7 +351,7 @@ async function submit() {
     margin-inline-start: 8px;
     border-inline-start: 1px solid #d8ebff66;
     letter-spacing: 0.02em;
-    color: #f1f1f1;
+    color: #e1edff;
     font-weight: 500;
 }
 .product-type span + span::before {
@@ -362,31 +362,31 @@ async function submit() {
 .language-trigger {
     height: 40px;
     padding-inline: 14px;
-    border: 1px solid #ffffff66;
+    border: 1px solid #c7e3ff42;
     border-radius: 9px;
-    background: #10141838;
+    background: #83beff0e;
     cursor: pointer;
     font-size: 14px;
     gap: 9px;
-    color: #ffffff;
+    color: #f1f7ff;
     transition:
         background-color 0.2s,
         border-color 0.2s;
 }
 .language-trigger:hover,
 .language-trigger[aria-expanded='true'] {
-    background: #ffffff20;
-    border-color: #ffffffad;
+    background: #b3dcff1c;
+    border-color: #c7e3ff87;
 }
 .language-trigger:focus-visible {
-    outline-color: #ffffff;
+    outline-color: #82d9ff;
 }
 .language-trigger[aria-disabled='true'] {
     cursor: wait;
 }
 .language-chevron {
     font-size: 11px;
-    color: #ffffff;
+    color: #c3d9f4;
 }
 .language-globe,
 .language-check {
@@ -456,61 +456,72 @@ async function submit() {
 .account-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--card-width);
+    grid-template-rows: 1fr auto;
     column-gap: 4vw;
     margin-inline-end: 2.2vw;
 }
 .brand-intro {
-    align-self: end;
-    padding-bottom: 4svh;
-    text-shadow: 0 2px 12px #0005;
+    padding-top: clamp(18px, 2.8svh, 76px);
+    align-self: start;
+    text-shadow: 0 2px 16px #00205c85;
 }
 .brand-intro h2 {
+    display: flex;
+    gap: 0.48em;
     margin: 0;
-    font-size: clamp(32px, min(3.8vw, 6.6svh), 76px);
-    font-weight: 650;
-    line-height: 1.25;
+    font-size: clamp(36px, min(4.2vw, 7svh), 88px);
+    font-weight: 700;
+    line-height: 1.23;
     letter-spacing: 0.04em;
-    text-wrap: balance;
+}
+.brand-intro h2 span + span {
+    color: #70ccff;
+    background: linear-gradient(112deg, #a1edff 0%, #66ccff 46%, #659dff 100%);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
 }
 .brand-intro:lang(en) h2 {
-    font-size: clamp(24px, 3.25vw, 64px);
-    letter-spacing: -0.025em;
+    font-size: clamp(29px, min(3.15vw, 5.4svh), 67px);
+    letter-spacing: -0.04em;
 }
-.product-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em 1.6em;
-    margin: 1.1em 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: clamp(14px, 1.16vw, 22px);
-    color: #f0f1f2;
-    line-height: 1.5;
-    overflow: hidden;
+.brand-intro:is(:lang(ja), :lang(ko)) h2 {
+    font-size: clamp(30px, 3.55vw, 72px);
 }
-.product-list li {
-    position: relative;
+.brand-intro p {
+    margin: clamp(10px, 1.8svh, 24px) 0 0;
+    color: #d0e4fc;
+    font-size: clamp(15px, 1.25vw, 22px);
+    line-height: 1.65;
+    letter-spacing: 0.05em;
+    text-wrap: balance;
 }
-.product-list li::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: -0.8em;
-    top: 0.3em;
-    height: 0.9em;
-    border-inline-start: 1px solid #ffffff73;
+.brand-intro p:lang(en) {
+    letter-spacing: normal;
+}
+.process {
+    grid-column: 1;
+    grid-row: 2;
+    width: min(100%, 50vw, 940px);
+    margin-inline-start: -2.6vw;
+    transform: translateY(2.6svh);
 }
 .account-card {
-    --el-border-radius-base: 6px;
+    --el-color-primary: #1464e7;
+    --el-border-radius-base: 9px;
     --el-text-color-regular: #263e5e;
     --el-text-color-placeholder: #8395ad;
     grid-column: 2;
+    grid-row: 1 / 3;
     align-self: center;
     min-width: 0;
     padding: clamp(34px, 4.9svh, 58px) clamp(32px, 3vw, 54px);
-    border-radius: 14px;
-    color: #1e232a;
-    background: white;
-    box-shadow: 0 16px 56px #0003;
+    border-radius: 22px;
+    color: #111f36;
+    background: linear-gradient(148deg, #fff 69%, #f4f8ff);
+    box-shadow:
+        0 22px 80px #010c2970,
+        0 1px 1px #071c452b;
 }
 .account-heading {
     margin-bottom: clamp(22px, 3.1svh, 38px);
@@ -525,25 +536,25 @@ async function submit() {
 .account-heading p {
     margin: 9px 0 0;
     font-size: clamp(14px, 1vw, 16px);
-    color: #646d79;
+    color: #697992;
     text-wrap: pretty;
 }
 .tenant-line {
     padding: 11px 14px;
-    background: #f4f5f6;
+    background: #eff5ff;
     border-radius: 8px;
     gap: 8px;
-    color: #505964;
+    color: #526582;
     margin-bottom: clamp(18px, 2.6svh, 30px);
     font-size: 13px;
 }
 .tenant-line svg {
     flex: none;
-    color: #68717d;
+    color: #456eb5;
 }
 .tenant-line strong {
     font-weight: 550;
-    color: #232831;
+    color: #203b65;
     overflow-wrap: anywhere;
 }
 .tenant-line .el-button {
@@ -559,15 +570,15 @@ async function submit() {
 }
 .account-card :deep(.el-form-item__label) {
     font-size: 14px;
-    color: #323a43;
+    color: #283b56;
     font-weight: 550;
     margin-bottom: 9px;
 }
 .account-card :deep(.el-input__wrapper) {
     min-height: clamp(46px, 5.8svh, 54px);
     padding-inline: 15px;
-    --el-input-border-color: #d4d8dd;
-    --el-input-hover-border-color: #8c96a4;
+    --el-input-border-color: #ccd7e6;
+    --el-input-hover-border-color: #89a9d9;
 }
 .account-card :deep(.el-input__inner) {
     font-size: 15px;
@@ -575,12 +586,12 @@ async function submit() {
 .account-card :deep(.el-input__wrapper.is-focus) {
     box-shadow:
         0 0 0 1px var(--el-color-primary) inset,
-        0 0 0 3px #c8101c16;
+        0 0 0 3px #438aff1f;
 }
 .field-icon {
     width: 19px;
     height: 19px;
-    stroke: #7a848e;
+    stroke: #7c8ea8;
     stroke-width: 1.7;
     stroke-linecap: round;
     fill: none;
@@ -611,14 +622,18 @@ async function submit() {
     font-size: 16px;
     font-weight: 600;
     border: 0;
-    background: var(--el-color-primary);
-    transition: filter 0.2s;
+    background: linear-gradient(105deg, #176efa, #0c58e5);
+    box-shadow: 0 7px 15px #125bf626;
+    transition:
+        filter 0.2s,
+        box-shadow 0.2s;
 }
 .login-button svg {
     margin-inline-start: 12px;
 }
 .login-button:hover:not(.is-loading) {
-    filter: brightness(0.92);
+    filter: brightness(1.06);
+    box-shadow: 0 8px 20px #125bf640;
 }
 .login-button:active {
     filter: brightness(0.9);
@@ -640,7 +655,7 @@ footer {
     align-items: center;
     font-size: 12px;
     letter-spacing: 0.025em;
-    color: #d9dce0;
+    color: #9db1ce;
 }
 .register .account-card {
     padding-block: clamp(24px, 3.3svh, 38px);
@@ -705,57 +720,68 @@ footer {
         column-gap: 3vw;
     }
     .brand-intro h2 {
-        font-size: 4vw;
+        font-size: 4.8vw;
     }
-    .product-list {
-        max-width: 25em;
+    .brand-intro:lang(en) h2 {
+        font-size: 3.1vw;
+    }
+    .brand-intro p {
+        max-width: 95%;
+        font-size: 1.45vw;
+    }
+    .process {
+        width: 100%;
+        margin-inline-start: -2.2vw;
     }
 }
 @media (max-width: 900px) and (orientation: portrait), (max-width: 759px) {
     .account-page {
         --inset: clamp(16px, 5vw, 42px);
         --nav-height: 72px;
-        --art-height: clamp(280px, 100svh - 520px, 480px);
+        --art-height: clamp(218px, 100svh - 526px, 480px);
         grid-template-rows: var(--nav-height) 1fr auto;
     }
     .factory {
         height: var(--art-height);
     }
     .factory img {
-        object-position: 20% center;
+        width: min(100%, var(--art-height) * 1.777);
+        height: 100%;
+        object-fit: cover;
+        object-position: left center;
+        top: 0;
+        mask-image: linear-gradient(black 88%, transparent), linear-gradient(to right, black 72%, transparent);
     }
     .factory::after {
-        background: linear-gradient(#0d1118cc, transparent 36%, #191b1e26 48%, #191b1ef5 84%, #191b1e);
+        background: linear-gradient(#020f28aa, transparent 54%);
     }
     .account-shell {
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: flex-start;
     }
     .brand-intro {
-        width: min(100%, 460px);
-        min-height: calc(var(--art-height) - var(--nav-height));
-        align-self: center;
-        display: flex;
-        flex-direction: column;
-        justify-content: end;
-        padding-block: 1em 1.4em;
+        width: 100%;
+        padding-top: 1vw;
+        min-height: calc(var(--art-height) - var(--nav-height) - 10px);
     }
     .brand-intro h2 {
-        font-size: clamp(25px, 5vw, 36px);
+        font-size: clamp(26px, 5.7vw, 42px);
     }
     .brand-intro:lang(en) h2 {
-        font-size: clamp(20px, 5.2vw, 31px);
+        font-size: clamp(19px, 4.25vw, 32px);
     }
-    .product-list {
-        margin-top: 0.7em;
-        font-size: clamp(12px, 3.3vw, 15px);
-        gap: 0.25em 1.6em;
+    .brand-intro:is(:lang(ja), :lang(ko)) h2 {
+        font-size: clamp(21px, 4.5vw, 36px);
+    }
+    .brand-intro p {
+        display: none;
     }
     .account-card {
         width: min(100%, 460px);
         padding: 28px clamp(22px, 6vw, 40px);
-        border-radius: 12px;
+        border-radius: 18px;
     }
     .account-heading h1 {
         font-size: 27px;
@@ -770,6 +796,12 @@ footer {
     .login-button {
         margin-top: 18px;
     }
+    .process {
+        order: 1;
+        width: min(100%, 520px);
+        margin: 30px 0 0;
+        transform: none;
+    }
     footer {
         padding: 24px 0;
         justify-content: center;
@@ -778,7 +810,7 @@ footer {
 @media (max-width: 640px) {
     .account-page {
         --nav-height: 64px;
-        --art-height: clamp(258px, 100svh - 548px, 350px);
+        --art-height: clamp(max(218px, 51vw), 100svh - 598px, 350px);
     }
     .wordmark {
         display: grid;
@@ -804,8 +836,19 @@ footer {
     .product-type span + span::before {
         margin-inline-end: 4px;
     }
-    .product-list {
-        max-width: 23em;
+    .factory img {
+        width: min(100%, (var(--art-height) - 36px) * 1.777);
+        height: calc(100% - 36px);
+        top: 36px;
+        mask-image:
+            linear-gradient(transparent, black 19%, black 87%, transparent 100%),
+            linear-gradient(to right, black 72%, transparent);
+    }
+    .factory::after {
+        background: linear-gradient(#031635b8, #01102d77 35%, transparent 60%);
+    }
+    .brand-intro {
+        padding-top: 0;
     }
     .language-trigger {
         padding-inline: 8px;
@@ -829,6 +872,9 @@ footer {
     .login-button {
         min-height: 46px;
     }
+    .process {
+        margin-top: 22px;
+    }
     footer {
         padding-block: 16px;
     }
@@ -837,10 +883,14 @@ footer {
     .product-type:not(:lang(zh)) span + span {
         display: none;
     }
+    .process:lang(en),
+    .process:lang(ja) {
+        font-size: 10px;
+    }
 }
 @media (max-height: 720px) and (max-width: 640px) {
     .account-page {
-        --art-height: 222px;
+        --art-height: max(216px, 51vw);
         --nav-height: 58px;
     }
     .account-card {
@@ -859,6 +909,15 @@ footer {
     }
     .account-card {
         padding: 24px;
+    }
+    .brand-intro p {
+        font-size: 13px;
+    }
+    .brand-intro:lang(ja) h2 {
+        font-size: 3.4vw;
+    }
+    .process:lang(en) {
+        font-size: 10px;
     }
 }
 </style>
