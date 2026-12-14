@@ -10,7 +10,7 @@ function normalizeLocale(name?: string): string {
     return (name || 'en').trim().replaceAll('_', '-');
 }
 
-function builtInLanguage(locale: string): string | undefined {
+export function builtInLanguage(locale: string) {
     const name = locale.toLowerCase();
     if (name === 'zh' || /^zh-(cn|hans)(-|$)/.test(name)) return 'zh';
     if (/^zh-(tw|hk|mo|hant)(-|$)/.test(name)) return 'zh-tw';

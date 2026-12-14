@@ -88,7 +88,7 @@ export async function api(
 }
 export const service = (name: string, action: string, options?: Parameters<typeof api>[1]) =>
     api(`/api/services/app/${name}/${action}`, options);
-export async function initialize() {
+export async function initialize(options: { background?: boolean } = {}) {
     const template = import.meta.env.VITE_APP_BASE_URL || '';
     let tenantName = new URLSearchParams(location.search).get('abp_tenancy_name');
     if (template.includes('{TENANCY_NAME}')) {
@@ -101,14 +101,15 @@ export async function initialize() {
     }
     if (tenantName) {
         const tenant = await service('Account', 'IsTenantAvailable', {
+            ...options,
             method: 'POST',
             data: { tenancyName: tenantName },
         });
         if (tenant.state === 1) setCookie('Abp.TenantId', tenant.tenantId);
     }
-    state.config = await api('/AbpUserConfiguration/GetAll');
+    state.config = await api('/AbpUserConfiguration/GetAll', options);
     if (state.config) await loadMessages(state.config);
-    state.session = await service('Session', 'GetCurrentLoginInformations');
+    state.session = await service('Session', 'GetCurrentLoginInformations', options);
 }
 export function t(key: string, fallback?: string, ...args: any[]) {
     const locale = i18n.global.locale.value;

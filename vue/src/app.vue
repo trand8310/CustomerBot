@@ -1,46 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { hasSupplierRole, initialize, state, t } from './api';
-import { initializeNavigation } from './router/navigation';
-import { startNotifications } from './services/notifications';
 import { elementLocale } from './locales';
-
-const loading = ref(true),
-    route = useRoute(),
-    router = useRouter();
-
-async function boot() {
-    loading.value = true;
-    try {
-        if (route.name === 'supplier-activation') return;
-        await initialize();
-        await initializeNavigation(hasSupplierRole());
-        // The first match may be the fallback before the server-provided routes are registered.
-        await router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
-        if (state.session?.user) startNotifications();
-    } catch {
-        state.config = null;
-    } finally {
-        loading.value = false;
-    }
-}
-
-onMounted(boot);
+import StartupGate from './components/startup-gate/startup-gate.vue';
 </script>
 <template>
     <el-config-provider :locale="elementLocale">
-        <div v-loading="loading" :element-loading-text="t('ConnectingToServer', 'Connecting to the server...')">
-            <div
-                v-if="!loading && !state.config && route.name !== 'login' && route.name !== 'supplier-activation'"
-                class="login-wrap">
-                <div class="panel">
-                    {{ t('AppLoadFailed', 'The application could not be loaded. Check the backend connection or the menu configuration.') }}
-                    <el-button @click="boot">{{ t('Retry', 'Retry') }}</el-button>
-                </div>
-            </div>
-            <router-view v-else-if="!loading" />
-        </div>
+        <StartupGate><router-view /></StartupGate>
     </el-config-provider>
 </template>
 <style>

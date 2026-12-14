@@ -39,7 +39,7 @@ const itemSchema: z.ZodType<NavigationItem> = z.lazy(() =>
 );
 
 export async function fetchNavigation(supplier = false) {
-    const response = await axios.get<unknown>(import.meta.env.BASE_URL + 'mock/navigation.json');
+    const response = await axios.get<unknown>(import.meta.env.BASE_URL + 'mock/navigation.json', { timeout: 10000 });
     return z
         .array(itemSchema)
         .parse(response.data)

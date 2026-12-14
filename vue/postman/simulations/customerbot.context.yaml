@@ -9,6 +9,13 @@ assumptions:
       verification: On 2026-11-11 a browser run exercised login, listing, user creation and editing, sorting request, password reset, role and tenant CRUD, password change, tenant query resolution and registration against the local stand-in. On 2026-12-01 the browser smoke suite passed again against the same stand-in after the layout redesign. This run covered the simulated HTTP flows. It did not exercise the live backend.
       source: ../../../angular/src/shared/service-proxies/service-proxies.ts; ../../../aspnet-core/src/CustomerBot.Application; ../../tests/smoke.mjs
       updated_at: '2026-12-01'
+    - id: startup-reconnection
+      status: supported
+      claim: The workspace resumes at the requested URL when its startup service becomes reachable.
+      reason: The Vue startup screen retries transient failures and keeps manual recovery available for invalid navigation data.
+      verification: On 2026-12-07 Chromium exercised a first configuration request returning HTTP 503 or hanging past the 10-second timeout, followed by the normal local simulation response. The workspace opened automatically. Browser offline and online events paused and resumed requests, and repeated manual clicks did not overlap. An invalid menu required manual retry.
+      source: ../../src/components/startup-gate/startup-gate.vue, ../mocks/customerbot/default.js
+      updated_at: '2026-12-07'
     - id: session-and-permissions
       status: unknown
       claim: Authentication, permissions, tenant resolution and SignalR behave correctly with a real deployment.

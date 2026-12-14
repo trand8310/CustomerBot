@@ -11,6 +11,7 @@ using Abp.Runtime.Security;
 using Abp.Timing;
 using Abp.Zero;
 using Abp.Zero.Configuration;
+using Castle.MicroKernel.Registration;
 using CustomerBot.Authorization.PasswordlessLogin;
 using CustomerBot.Authorization.Roles;
 using CustomerBot.Authorization.Users;
@@ -22,6 +23,7 @@ using CustomerBot.Friendships;
 using CustomerBot.Friendships.Cache;
 using CustomerBot.Localization;
 using CustomerBot.MultiTenancy;
+using CustomerBot.Net.Emailing;
 using CustomerBot.Notifications;
 using CustomerBot.Timing;
 using MailKit.Security;
@@ -74,33 +76,33 @@ public class CustomerBotCoreModule : AbpModule
 
         // MailKit configuration
         Configuration.Modules.AbpMailKit().SecureSocketOption = SecureSocketOptions.Auto;
-        //Configuration.ReplaceService<IMailKitSmtpBuilder, AbpZeroTemplateMailKitSmtpBuilder>(DependencyLifeStyle.Transient);
+        Configuration.ReplaceService<IMailKitSmtpBuilder, CustomerBotMailKitSmtpBuilder>(DependencyLifeStyle.Transient);
 
-        ////Configure roles
-        //AppRoleConfig.Configure(Configuration.Modules.Zero().RoleManagement);
+        //Configure roles
+        AppRoleConfig.Configure(Configuration.Modules.Zero().RoleManagement);
 
-        //if (DebugHelper.IsDebug)
-        //{
-        //    //Disabling email sending in debug mode
-        //    Configuration.ReplaceService<IEmailSender, NullEmailSender>(DependencyLifeStyle.Transient);
-        //}
+        if (DebugHelper.IsDebug)
+        {
+            //Disabling email sending in debug mode
+            Configuration.ReplaceService<IEmailSender, NullEmailSender>(DependencyLifeStyle.Transient);
+        }
 
-        //Configuration.ReplaceService(typeof(IEmailSenderConfiguration), () =>
-        //{
-        //    Configuration.IocManager.IocContainer.Register(
-        //        Component.For<IEmailSenderConfiguration, ISmtpEmailSenderConfiguration>()
-        //                 .ImplementedBy<AbpZeroTemplateSmtpEmailSenderConfiguration>()
-        //                 .LifestyleTransient()
-        //    );
-        //});
+        Configuration.ReplaceService(typeof(IEmailSenderConfiguration), () =>
+        {
+            Configuration.IocManager.IocContainer.Register(
+                Component.For<IEmailSenderConfiguration, ISmtpEmailSenderConfiguration>()
+                         .ImplementedBy<CustomerBotSmtpEmailSenderConfiguration>()
+                         .LifestyleTransient()
+            );
+        });
 
         // Configures caching with sliding expiration times for  cache items.
         ConfigureCaching();
 
         //IocManager.Register<DashboardConfiguration>();
 
-        ///Configuration.Notifications.Notifiers.Add<SmsRealTimeNotifier>();
-        //Configuration.Notifications.Notifiers.Add<EmailRealTimeNotifier>();
+        Configuration.Notifications.Notifiers.Add<SmsRealTimeNotifier>();
+        Configuration.Notifications.Notifiers.Add<EmailRealTimeNotifier>();
 
 
 
