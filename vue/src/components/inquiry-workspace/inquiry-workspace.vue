@@ -3,7 +3,7 @@ import { computed, onActivated, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useMediaQuery } from '@vueuse/core';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { VxeColumn, VxeTable } from 'vxe-table';
+import { VxeColumn, VxeTable } from '../../plugins/vxe-table';
 import dayjs from 'dayjs';
 import { state, t } from '../../api';
 import {

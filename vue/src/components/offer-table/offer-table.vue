@@ -2,7 +2,7 @@
 import dayjs from 'dayjs';
 import { t } from '../../api';
 import { onDeactivated, ref, shallowRef } from 'vue';
-import { VxeColumn, VxeTable } from 'vxe-table';
+import { VxeColumn, VxeTable } from '../../plugins/vxe-table';
 import { money } from '../../api/procurement';
 import { supplierQuotes, purchaseInquiries, type Quote } from '../../api/procurement-workflow';
 import ProcurementAttachment from '../../components/procurement-panel/procurement-attachment.vue';

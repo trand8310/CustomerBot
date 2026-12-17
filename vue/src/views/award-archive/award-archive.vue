@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { t } from '../../api';
 import { useRoute } from 'vue-router';
 import dayjs from 'dayjs';
-import { VxeTable, VxeColumn } from 'vxe-table';
+import { VxeTable, VxeColumn } from '../../plugins/vxe-table';
 import { money } from '../../api/procurement';
 import { purchaseInquiries } from '../../api/procurement-workflow';
 import { useProcurementPage } from '../../composables/procurement-page';

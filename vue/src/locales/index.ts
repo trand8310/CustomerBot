@@ -73,7 +73,12 @@ function resolveDayjsLocale(locale: string): string {
 export async function loadMessages(config: LocaleConfig): Promise<void> {
     const locale = normalizeLocale(config?.localization?.currentLanguage?.name);
     const builtInKey = builtInLanguage(locale);
-    const builtIn = await loadBuiltInMessages(builtInKey);
+    const dateLocale = resolveDayjsLocale(locale);
+    const [builtIn, element] = await Promise.all([
+        loadBuiltInMessages(builtInKey),
+        loadElementLocale(locale),
+        dayjsLoaders[dateLocale]?.(),
+    ]);
     const backend = config?.localization?.sources?.CustomerBot || {};
     const messages = mergeMessages(builtIn, backend);
 
@@ -84,10 +89,6 @@ export async function loadMessages(config: LocaleConfig): Promise<void> {
     root.lang = locale;
     root.dir = ['ar', 'fa', 'he', 'ur'].includes(locale.split('-')[0].toLowerCase()) ? 'rtl' : 'ltr';
 
-    elementLocale.value = await loadElementLocale(locale);
-
-    const dateLocale = resolveDayjsLocale(locale);
-    const loader = dayjsLoaders[dateLocale];
-    if (loader) await loader();
+    elementLocale.value = element;
     dayjs.locale(dateLocale);
 }

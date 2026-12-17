@@ -12,6 +12,16 @@ npm run build
 
 Set `VITE_API_BASE_URL` to the backend origin. The backend must allow the Vue origin in CORS and the browser must trust its HTTPS certificate. The default development URL is http://localhost:8081.
 
+## IIS deployment
+
+For a standalone IIS site, install [IIS URL Rewrite](https://www.iis.net/downloads/microsoft/url-rewrite) and set `VITE_API_BASE_URL` to the production API origin before building. Deploy the contents of `dist` to the site root, including `web.config` next to `index.html`. If the site already has a configuration file, merge the rewrite and cache settings from `public/web.config` into it.
+
+IIS caches files under `assets/` for one year. Reserve that directory for Vite's hashed filenames. Keep the entry HTML and navigation JSON outside it so browsers revalidate them after a release.
+
+Verify that opening and refreshing `/account/login?redirect=/app` returns the Vue entry page with the query intact. Missing assets such as `/assets/missing.js` should still return 404.
+
+Run `pnpm build` followed by `node tests/loading.mjs` to check the production build in Edge with simulated backend responses. The test covers login, workspace loading, charts near the viewport and the first VXE table.
+
 ## Verification against a local stand-in
 
 The real backend and database are still required for integration verification. A limited, stateful Postman stand-in based on the Angular service proxies and server DTOs supports the browser smoke test:

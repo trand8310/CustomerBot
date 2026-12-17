@@ -1,8 +1,13 @@
+import { defineAsyncComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import { state, permitted } from '../api';
 import { startPage } from './start-page';
 
 const notFound = () => import('../views/errors/not-found.vue');
+// The initial "/" redirect matches /app before the session check. Only mount
+// the workspace (including chat and notifications) after StartupGate admits it.
+export const loadWorkspace = () => import('../layout/layout.vue');
+const Workspace = defineAsyncComponent(loadWorkspace);
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
     routes: [
@@ -23,7 +28,7 @@ const router = createRouter({
         {
             path: '/app',
             name: 'app',
-            component: () => import('../layout/layout.vue'),
+            component: { render: () => h(Workspace) },
             children: [{ path: ':pathMatch(.*)*', name: 'app-not-found', component: notFound }],
         },
         { path: '/:pathMatch(.*)*', name: 'not-found', component: notFound },

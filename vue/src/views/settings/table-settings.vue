@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { VxeColumn, VxeTable } from 'vxe-table';
+import { VxeColumn, VxeTable } from '../../plugins/vxe-table';
 import { t } from '../../api';
 import { densities, pageSizes, usePreferencesStore } from '../../store/preferences';
 import SettingSwitch from './setting-switch.vue';

@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, watch, watchSyncEffect } from 'vue';
+import { computed, onMounted, onScopeDispose, watch, watchSyncEffect } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
-import { VxeUI } from 'vxe-table';
+import '@fortawesome/fontawesome-free/css/fontawesome.min.css';
+import '@fortawesome/fontawesome-free/css/solid.min.css';
+import '@fortawesome/fontawesome-free/css/regular.min.css';
+import 'element-plus/es/components/message-box/style/css';
+import { startNotifications } from '../services/notifications';
 import { useRoute, useRouter } from 'vue-router';
 import WorkspaceTabs from '../components/workspace-tabs/workspace-tabs.vue';
 import { useWorkspaceTabs } from '../store/workspace-tabs';
@@ -20,18 +24,17 @@ const route = useRoute(),
     router = useRouter();
 
 usePermissionSync();
+onMounted(() => void startNotifications());
 const theme = useThemeStore();
 const root = document.documentElement;
 watchSyncEffect(() => {
     const dark = theme.current === 'black';
     root.dataset.theme = theme.current;
     root.classList.toggle('dark', dark);
-    VxeUI.setTheme(dark ? 'dark' : 'light');
 });
 onScopeDispose(() => {
     delete root.dataset.theme;
     root.classList.remove('dark');
-    VxeUI.setTheme('light');
 });
 const workspace = useWorkspaceTabs();
 const navigation = useNavigationStore();
@@ -424,7 +427,7 @@ watch(
     font-weight: 500;
 }
 /* Keep the launcher clear of the switches at the right edge of the settings page. */
-.customerbot-layout .footer-chat {
+.customerbot-layout .footer-chat:not(.positioned) {
     grid-area: footer;
     position: relative;
     inset: auto;

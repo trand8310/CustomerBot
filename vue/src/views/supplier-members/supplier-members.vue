@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onActivated, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
-import { VxeColumn, VxeTable } from 'vxe-table';
+import { VxeColumn, VxeTable } from '../../plugins/vxe-table';
 import { z } from 'zod';
 import { state, t } from '../../api';
 import { supplierMemberApi, type SupplierMember } from '../../api/supplier-members';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ListWorkspace from '../../components/list-workspace/list-workspace.vue';
-import { VxeColumn, VxeTable } from 'vxe-table';
+import { VxeColumn, VxeTable } from '../../plugins/vxe-table';
 import { ref } from 'vue';
 import { tenantApi } from '../../api/tenants';
 import { useManagement } from '../../composables/management';

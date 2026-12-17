@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, defineAsyncComponent, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { t } from '../../api';
 import { useLanguageOptions } from '../../composables/language';
@@ -8,12 +8,12 @@ import { useBusinessPreferencesStore } from '../../store/business-preferences';
 import { useThemeStore } from '../../store/theme';
 import AppearanceSettings from './appearance-settings.vue';
 import WorkspaceSettings from './workspace-settings.vue';
-import TableSettings from './table-settings.vue';
 import BusinessSettings from './business-settings.vue';
 import NotificationSettings from './notification-settings.vue';
 import ChatSettings from './chat-settings.vue';
 import AccountSettings from './account-settings.vue';
 
+const TableSettings = defineAsyncComponent(() => import('./table-settings.vue'));
 const route = useRoute();
 const router = useRouter();
 const theme = useThemeStore();

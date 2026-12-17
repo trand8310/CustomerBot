@@ -107,9 +107,14 @@ export async function initialize(options: { background?: boolean } = {}) {
         });
         if (tenant.state === 1) setCookie('Abp.TenantId', tenant.tenantId);
     }
-    state.config = await api('/AbpUserConfiguration/GetAll', options);
-    if (state.config) await loadMessages(state.config);
-    state.session = await service('Session', 'GetCurrentLoginInformations', options);
+    // Both requests use the tenant resolved above and the same authentication headers.
+    const [config, session] = await Promise.all([
+        api('/AbpUserConfiguration/GetAll', options),
+        service('Session', 'GetCurrentLoginInformations', options),
+    ]);
+    if (config) await loadMessages(config);
+    state.config = config;
+    state.session = session;
 }
 export function t(key: string, fallback?: string, ...args: any[]) {
     const locale = i18n.global.locale.value;

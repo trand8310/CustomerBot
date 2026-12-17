@@ -4,6 +4,7 @@ import dayjs from 'dayjs';
 import { ElMessage, ElMessageBox, type DropdownInstance } from 'element-plus';
 import { state, t } from '../../api';
 import { usePreferencesStore } from '../../store/preferences';
+import { useChatLauncher } from './use-chat-launcher';
 import {
     getChatFriends, getChatMessages, markChatMessagesRead, sendChatMessage,
     findNonFriends, createFriendshipRequest, acceptFriendshipRequest, rejectFriendshipRequest, cancelFriendshipRequest, removeFriend,
@@ -17,6 +18,9 @@ import {
 
 const preferences = usePreferencesStore();
 const visible = ref(false);
+const { launcher, panel, widgetStyle, panelStyle, launcherEvents, headerEvents } = useChatLauncher(() =>
+    visible.value ? closeChat() : openChat()
+);
 const friends = ref<ChatFriend[]>([]);
 const currentUserProfilePictureContent = ref<string | null>(null);
 const activeFriend = ref<ChatFriend | null>(null);
@@ -1002,19 +1006,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="chat-widget">
-        <button class="chat-launcher" type="button" @click="visible ? closeChat() : openChat()">
+    <div class="chat-widget" :class="{ positioned: widgetStyle }" :style="widgetStyle">
+        <button ref="launcher" class="chat-launcher" type="button" v-on="launcherEvents">
             <i class="fa-solid fa-comments" aria-hidden="true"></i>
             <span>{{ t('ChatPreferences') }}</span>
             <span v-if="preferences.chatBadge && unreadTotal" class="launcher-badge">{{ unreadTotal > 99 ? '99+' : unreadTotal }}</span>
         </button>
-        <section v-if="visible" class="chat-panel" role="dialog" aria-label="CustomerBot chat" @paste="handleChatPaste" @dragover.prevent @drop.prevent="handleChatDrop">
-            <header class="chat-header">
+        <section v-if="visible" ref="panel" :style="panelStyle" class="chat-panel" role="dialog" aria-label="CustomerBot chat" @paste="handleChatPaste" @dragover.prevent @drop.prevent="handleChatDrop">
+            <header class="chat-header" v-on="headerEvents">
                 <div class="chat-heading">
                     <strong>{{ t('Chat', '消息中心') }}</strong>
                     <small :class="connectionState">{{ connectionState === 'connected' ? t('Connected', '已连接') : connectionState === 'reconnecting' ? t('Reconnecting', '正在重连') : t('Disconnected', '未连接') }}</small>
                 </div>
-                <div class="chat-header-actions">
+                <div class="chat-header-actions" @pointerdown.stop>
                     <button type="button" :title="t('Refresh', '刷新')" @click="loadFriends(); startChat().catch(() => { connectionState = 'disconnected'; })"><i class="fa-solid fa-rotate"></i></button>
                     <button type="button" :title="t('Close', '关闭')" @click="closeChat"><i class="fa-solid fa-xmark"></i></button>
                 </div>
@@ -1205,6 +1209,27 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.chat-widget.positioned {
+    inset: auto;
+    width: max-content;
+}
+.chat-launcher {
+    touch-action: none;
+    user-select: none;
+}
+.chat-widget .chat-launcher:active {
+    cursor: grabbing;
+}
+@media (width > 600px) {
+    .chat-header {
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+    }
+    .chat-header:active {
+        cursor: grabbing;
+    }
+}
 .friend-actions {
     margin-inline-start: auto;
     flex: none;

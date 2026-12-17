@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { t } from '../../api';
-import { VxeTable, VxeColumn } from 'vxe-table';
+import { VxeTable, VxeColumn } from '../../plugins/vxe-table';
 import ListWorkspace from '../list-workspace/list-workspace.vue';
 import RowNumber from '../procurement-panel/row-number.vue';
 import CatalogEditor from './catalog-editor.vue';

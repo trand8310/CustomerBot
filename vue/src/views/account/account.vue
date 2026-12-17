@@ -9,7 +9,7 @@ import { readItem, removeItem, writeItem } from '../../api/storage';
 import { saveToken } from '../../api/auth';
 import { useValidation } from '../../composables/validation';
 import { useLanguageOptions } from '../../composables/language';
-import { startNotifications } from '../../services/notifications';
+import { ArrowDown, Check, Location, Loading } from '@element-plus/icons-vue';
 import QuoteFlow from './quote-flow.vue';
 import ChangeTenantDialog from './change-tenant-dialog.vue';
 
@@ -97,7 +97,6 @@ async function signIn(userNameOrEmailAddress: string) {
         return;
     }
     await initializeNavigation();
-    startNotifications();
     await router.push(redirect);
 }
 
@@ -186,7 +185,7 @@ async function submit() {
                     <span class="language-name" dir="auto">
                         {{ currentLanguage?.displayName || t('Language', '语言') }}
                     </span>
-                    <i class="fa-solid fa-chevron-down language-chevron" aria-hidden="true"></i>
+                    <el-icon class="language-chevron" aria-hidden="true"><ArrowDown /></el-icon>
                 </button>
                 <template #dropdown>
                     <el-dropdown-menu class="language-menu">
@@ -197,13 +196,12 @@ async function submit() {
                             :aria-current="language.name === currentLanguage?.name ? 'true' : undefined">
                             <span class="language-option-name">
                                 <img v-if="language.flag" :src="language.flag" class="language-flag" alt="" />
-                                <i v-else class="fa-solid fa-globe language-globe" aria-hidden="true"></i>
+                                <el-icon v-else class="language-globe" aria-hidden="true"><Location /></el-icon>
                                 <span :lang="language.locale" dir="auto">{{ language.displayName }}</span>
                             </span>
-                            <i
-                                v-if="language.name === currentLanguage?.name"
-                                class="fa-solid fa-check language-check"
-                                aria-hidden="true"></i>
+                            <el-icon v-if="language.name === currentLanguage?.name" class="language-check" aria-hidden="true">
+                                <Check />
+                            </el-icon>
                         </el-dropdown-item>
                     </el-dropdown-menu>
                 </template>
@@ -317,7 +315,7 @@ async function submit() {
                                 :disabled="busy || captchaLoading"
                                 @click="refreshCaptcha">
                                 <img v-if="captchaImage" :src="captchaImage" alt="" />
-                                <i v-else-if="captchaLoading" class="fa-solid fa-spinner fa-spin"></i>
+                                <el-icon v-else-if="captchaLoading" class="is-loading"><Loading /></el-icon>
                                 <span v-else>{{ t('Refresh') }}</span>
                             </button>
                         </div>

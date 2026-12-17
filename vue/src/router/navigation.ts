@@ -1,4 +1,4 @@
-import router from './index';
+import router, { loadWorkspace } from './index';
 import { getSupplierAccess } from '../api/supplier-members';
 import { hasSupplierRole, state } from '../api';
 import { settingsScope } from '../api/account';
@@ -68,6 +68,7 @@ export async function initializeNavigation(supplier = false) {
     const [navigationItems, access] = await Promise.all([
         fetchNavigation(supplier),
         supplier && hasSupplierRole() ? getSupplierAccess().catch(() => null) : null,
+        loadWorkspace(),
     ]);
     state.supplierAccess = access;
     const filterManagerPages = (items: typeof navigationItems): typeof navigationItems =>

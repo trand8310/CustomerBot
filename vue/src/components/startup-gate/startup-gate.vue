@@ -8,7 +8,7 @@ import { readItem, storageKeys } from '../../api/storage';
 import { builtInLanguage } from '../../locales';
 import { startupMessages } from '../../locales/startup';
 import { initializeNavigation } from '../../router/navigation';
-import { startNotifications } from '../../services/notifications';
+import { OfficeBuilding, RefreshRight } from '@element-plus/icons-vue';
 
 type Phase = 'connecting' | 'waiting' | 'offline' | 'failed' | 'ready';
 const route = useRoute();
@@ -51,12 +51,11 @@ async function connect(manual = false) {
         await initialize({ background: true });
         if (disposed) return;
         if (!state.config) throw new Error('Missing startup configuration');
-        await initializeNavigation(hasSupplierRole());
+        if (state.session?.user) await initializeNavigation(hasSupplierRole());
         if (disposed) return;
         await router.replace({ path: route.path, query: route.query, hash: route.hash, force: true });
         if (disposed) return;
         phase.value = 'ready';
-        if (state.session?.user) void startNotifications();
     } catch (error) {
         if (disposed) return;
         preferredLanguage.value = state.config?.localization?.currentLanguage?.name || preferredLanguage.value;
@@ -99,7 +98,7 @@ onScopeDispose(() => {
     <main v-else-if="visible" class="startup-screen" :lang="language">
         <section class="startup-card" aria-labelledby="startup-title">
             <div class="startup-brand">
-                <i class="fa-solid fa-industry" aria-hidden="true"></i>
+                <el-icon aria-hidden="true"><OfficeBuilding /></el-icon>
                 {{ copy.brand }}
             </div>
             <div role="status" aria-live="polite" aria-atomic="true">
@@ -108,7 +107,7 @@ onScopeDispose(() => {
             </div>
             <div v-if="phase === 'connecting'" class="connection-track" aria-hidden="true"><span></span></div>
             <el-button v-else type="primary" :disabled="pending" @click="connect(true)">
-                <i class="fa-solid fa-arrow-rotate-right" aria-hidden="true"></i>{{ copy.retry }}
+                <el-icon aria-hidden="true"><RefreshRight /></el-icon>{{ copy.retry }}
             </el-button>
         </section>
     </main>

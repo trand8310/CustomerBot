@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onActivated, ref } from 'vue';
+import { computed, defineAsyncComponent, onActivated, ref } from 'vue';
+import { useIntersectionObserver } from '@vueuse/core';
 import { useRouter, type RouteLocationRaw } from 'vue-router';
 import dayjs from 'dayjs';
-import DashboardChart from '../../components/dashboard-chart/dashboard-chart.vue';
 import { usePreferencesStore } from '../../store/preferences';
 import { hasSupplierRole, permitted, state, t } from '../../api';
 import {
@@ -12,6 +12,18 @@ import {
     type ProcurementDashboard,
 } from '../../api/procurement-workflow';
 
+const DashboardChart = defineAsyncComponent(() => import('../../components/dashboard-chart/dashboard-chart.vue'));
+const chartArea = ref<HTMLElement>();
+const showCharts = ref(false);
+const { stop, isSupported } = useIntersectionObserver(
+    chartArea,
+    (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        showCharts.value = true;
+        stop();
+    },
+    { rootMargin: '160px 0px' }
+);
 const router = useRouter();
 const preferences = usePreferencesStore();
 const supplier = computed(() => hasSupplierRole());
@@ -319,9 +331,11 @@ onActivated(refresh);
                     </div>
                 </section>
             </div>
-            <div v-if="summary && preferences.charts" class="columns" :aria-label="t('InquiryCharts')">
-                <DashboardChart :title="t('RecentSevenDayTrend')" :trend="summary.trend" />
-                <DashboardChart :title="t('InquiryStatusDistribution')" :distribution="distribution" />
+            <div v-if="summary && preferences.charts" ref="chartArea" class="columns charts" :aria-label="t('InquiryCharts')">
+                <template v-if="showCharts || !isSupported">
+                    <DashboardChart :title="t('RecentSevenDayTrend')" :trend="summary.trend" />
+                    <DashboardChart :title="t('InquiryStatusDistribution')" :distribution="distribution" />
+                </template>
             </div>
         </template>
         <section v-if="preferences.workflow && workflow.length" class="panel guide">
@@ -558,6 +572,11 @@ a {
 .inquiry-panels {
     align-items: stretch;
 }
+.charts {
+    /* Reserve the chart row while the renderer downloads. */
+    --chart-height: calc(var(--card-header-height) + 228px + clamp(14px, 2vw, 22px) + 2px);
+    min-height: var(--chart-height);
+}
 .panel {
     min-width: 0;
     overflow: hidden;
@@ -604,6 +623,9 @@ a {
     border-top: 1px solid var(--app-border);
 }
 @media (max-width: 850px) {
+    .charts {
+        min-height: calc(2 * var(--chart-height) + var(--card-gap));
+    }
     .columns {
         grid-template-columns: minmax(0, 1fr);
     }
